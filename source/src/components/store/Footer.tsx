@@ -15,9 +15,9 @@ export function Footer({ site, content: c, categories, langs }: { langs: Lang[];
     [c.footerAboutTitle || site.name, c.footerAbout.map((l) => [l.label, l.href] as const)],
   ];
   return (
-    <footer className="no-print lacquer mt-24 overflow-hidden text-white">
+    <footer className="no-print lacquer mt-0 overflow-hidden text-white">
       <div aria-hidden className="gilt h-px opacity-70" />
-      <div className="shell grid gap-14 pb-14 pt-20 lg:grid-cols-[1.3fr_2fr]">
+      <div className="shell grid gap-14 pb-12 pt-14 md:pt-20 lg:grid-cols-[1.3fr_2fr]">
         <div><Link href="/" aria-label={site.name} className="mb-9 inline-block empty:hidden"><FooterLogo /></Link><p className="font-serif text-3xl whitespace-pre-line font-light leading-tight tracking-tight"><T>{c.newsTitle}</T></p><Newsletter dark button={c.newsButton} /></div>
         <div className="grid grid-cols-2 gap-10 sm:grid-cols-3">
           {cols.map(([h, ls], i) => <nav key={i} aria-label={h}><p className="mb-4 font-serif text-lg text-gold-soft"><T>{h}</T></p><ul className="space-y-1">{ls.map(([t, u], k) => <li key={k}><Link href={u} className="inline-block py-1 text-[0.92rem] text-white/70 transition-colors hover:text-white"><T>{t}</T></Link></li>)}</ul></nav>)}

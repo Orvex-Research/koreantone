@@ -14,7 +14,7 @@ export function useLabels() { const { labels } = useContext(Ctx), t = useT(); re
 /** The uploaded logo, or the store name in the headline typeface until there is one. `light` is for dark backgrounds. */
 export function Logo({ light, className, max = 200, scale = 1 }: { light?: boolean; className?: string; max?: number; scale?: number }) {
   const b = useBrand(), src = light ? b.logoLight : b.logo, ratio = light ? b.ratioLight : b.ratio;
-  if (!src) return <span className={cx("font-serif leading-none tracking-[-0.03em]", light && "text-white", className)} style={{ fontSize: `${1.35 * scale}rem` }}>{b.name}</span>;
+  if (!src) return <span className={cx("whitespace-nowrap font-serif leading-none tracking-[-0.03em]", light && "text-white", className)} style={{ fontSize: `clamp(1rem, ${5.1 * scale}vw, ${1.35 * scale}rem)` }}>{b.name}</span>;
   const h = Math.min(b.height * scale, max / ratio);
   // eslint-disable-next-line @next/next/no-img-element -- already sized and compressed by /identity
   return <img src={src} alt={b.name} width={Math.round(h * ratio)} height={Math.round(h)} style={{ height: h, width: h * ratio }} className={cx("block max-w-none", className)} />;

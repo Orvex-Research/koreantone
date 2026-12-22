@@ -56,7 +56,9 @@ export function Router({ build, fail, first, wait }: { wait?: (s: Spot) => React
       const a = (e.target as Element).closest?.("a"); if (!a) return;
       const raw = a.getAttribute("href") ?? "";
       if (raw.startsWith("/api/")) { e.preventDefault(); return void import("./files").then((m) => m.download(raw)); }
-      if (a.target && a.target !== "_self" || a.hasAttribute("download") || raw.startsWith("#") || !raw) return;
+      if (a.target && a.target !== "_self" || a.hasAttribute("download") || !raw) return;
+      // With a <base> in the page, the browser would leave for the homepage on "#reviews".
+      if (raw.startsWith("#")) { const t = document.getElementById(decodeURIComponent(raw.slice(1))); if (t) { e.preventDefault(); t.scrollIntoView({ behavior: "smooth" }); t.tabIndex = -1; t.focus({ preventScroll: true }); } return; }
       const s = fromUrl(a.href); if (!s || (file(s) === "admin") !== IS_ADMIN || location.protocol === "file:") return;
       e.preventDefault(); navigate(`${s.pathname}${s.search.size ? `?${s.search}` : ""}${s.hash}`);
     };

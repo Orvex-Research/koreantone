@@ -543,6 +543,16 @@ See offer|অফার দেখুন|혜택 보기
 Nothing yet. Order updates and offers will appear here.|এখনো কিছু নেই। অর্ডারের খবর আর অফার এখানে আসবে।|아직 없습니다. 주문 소식과 혜택이 여기에 표시됩니다.
 Done. News appears under the bell at the top.|হয়ে গেছে। খবর আসবে উপরের ঘণ্টায়।|완료. 소식은 위쪽 종 아이콘에 표시됩니다.
 We know your area. Please add the village, road or house.|আপনার এলাকা পেয়েছি। গ্রাম, রোড বা বাসার নাম লিখে দিন।|지역을 찾았습니다. 마을, 도로 또는 집을 입력해 주세요.
+Pay when it reaches you|পণ্য হাতে পেয়ে টাকা দিন|받으신 후 결제하세요
+Delivery from {price}|ডেলিভারি {price} থেকে|배송비 {price}부터
+To every district in Bangladesh|বাংলাদেশের সব জেলায়|방글라데시 전 지역
+Follow your parcel|পার্সেল ট্র্যাক করুন|배송 조회
+With your phone number|শুধু ফোন নম্বর দিয়ে|전화번호로 간편하게
+{n} days to return|{n} দিনের মধ্যে ফেরত|{n}일 이내 반품
+If it arrives damaged or wrong|নষ্ট বা ভুল পণ্য এলে|파손되거나 잘못 온 경우
+Loved right now|এখন সবার পছন্দ|지금 사랑받는 제품
+See all products|সব প্রোডাক্ট দেখুন|전체 상품 보기
+Korean skincare in Bangladesh|বাংলাদেশে কোরিয়ান স্কিন কেয়ার|방글라데시의 한국 스킨케어
 `;
 let rows: { en: string; bn: string; ko: string }[] | undefined;
 export const builtIn = () => (rows ??= TABLE.trim().split("\n").map((l) => { const [en, bn, ko] = l.replaceAll("\\n", "\n").split("|") as [string, string, string]; return { en, bn, ko }; }));

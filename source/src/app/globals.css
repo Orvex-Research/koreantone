@@ -51,9 +51,9 @@
   @media (max-width: 767px) { input, select, textarea { font-size: 16px !important; } }
 }
 
-@utility display-xl { font-family: var(--font-serif); font-size: clamp(3rem, 10.4vw, 11rem); line-height: 0.94; letter-spacing: -0.045em; font-weight: 300; }
-@utility display-lg { font-family: var(--font-serif); font-size: clamp(2.5rem, 7.2vw, 7.25rem); line-height: 0.98; letter-spacing: -0.04em; font-weight: 300; }
-@utility display-md { font-family: var(--font-serif); font-size: clamp(1.9rem, 4vw, 3.5rem); line-height: 1.08; letter-spacing: -0.025em; font-weight: 350; }
+@utility display-xl { font-family: var(--font-serif); font-size: clamp(2.7rem, 8vw, 8rem); line-height: 0.94; letter-spacing: -0.045em; font-weight: 300; }
+@utility display-lg { font-family: var(--font-serif); font-size: clamp(2.2rem, 5.6vw, 5.6rem); line-height: 1; letter-spacing: -0.04em; font-weight: 300; }
+@utility display-md { font-family: var(--font-serif); font-size: clamp(1.8rem, 3.6vw, 3.2rem); line-height: 1.08; letter-spacing: -0.025em; font-weight: 350; }
 @utility shell { width: 100%; max-width: 96rem; margin-inline: auto; padding-inline: clamp(1.15rem, 4vw, 4rem); }
 @utility field {
   width: 100%; border: 1px solid var(--color-line); background: var(--color-white); border-radius: 14px; padding: 0.8rem 1rem; font-size: 0.95rem; transition: border-color 0.2s, box-shadow 0.2s;
@@ -116,20 +116,28 @@
 }
 @media print { .no-print { display: none !important; } @page { margin: 14mm; } }
 
-/* The parcel's journey on the order page. */
-@keyframes drop { 0% { transform: translateY(-46px) rotate(-14deg); opacity: 0; } 18% { opacity: 1; } 55%, 100% { transform: translateY(40px) rotate(4deg); opacity: 1; } }
-.drop { animation: drop 2.8s cubic-bezier(0.5, 0, 0.75, 1) infinite; }
-@keyframes sway { 50% { transform: rotate(-1.3deg) scale(1.012); } } .sway { animation: sway 2.8s ease-in-out infinite; }
-@keyframes stamp { 0% { transform: scale(2.4) rotate(-24deg); opacity: 0; } 60% { transform: scale(0.9) rotate(4deg); opacity: 1; } 100% { transform: none; } } .stamp { animation: stamp 0.7s 0.35s var(--ease-silk) both; }
-@keyframes belt { to { stroke-dashoffset: -24; } } .belt { animation: belt 0.7s linear infinite; } .road { animation: belt2 0.55s linear infinite; } @keyframes belt2 { to { stroke-dashoffset: 38; } }
-@keyframes glide { 0% { transform: translateX(-130px); opacity: 0; } 22%, 74% { transform: none; opacity: 1; } 100% { transform: translateX(130px); opacity: 0; } } .glide { animation: glide 4.4s var(--ease-silk) infinite; }
-@keyframes press { 0%, 26%, 60%, 100% { transform: translateY(-8px); } 38%, 48% { transform: translateY(27px); } } .press { animation: press 4.4s ease-in-out infinite; }
-@keyframes tape { 0%, 40% { stroke-dashoffset: 38; } 52%, 100% { stroke-dashoffset: 0; } } .tape { animation: tape 4.4s linear infinite; }
-@keyframes ride { 50% { transform: translateY(-2.5px) rotate(-0.25deg); } } .ride { animation: ride 0.42s ease-in-out infinite; transform-origin: 180px 130px; }
-@keyframes wheel { to { transform: rotate(360deg); } } .wheel { animation: wheel 0.7s linear infinite; }
-@keyframes wind { 0% { transform: translateX(26px); opacity: 0; } 40% { opacity: 0.8; } 100% { transform: translateX(-34px); opacity: 0; } } .wind { animation: wind 0.95s linear infinite; }
-@keyframes land { 0% { transform: translateY(-96px); } 55% { transform: translateY(0) scaleY(0.93); } 75% { transform: translateY(-9px); } 100% { transform: none; } } .land { animation: land 1.05s cubic-bezier(0.4, 0, 0.6, 1) both; transform-origin: 40px 52px; }
-@keyframes confetti { 0% { transform: none; opacity: 0; } 15% { opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) rotate(420deg); opacity: 0; } } .confetti { animation: confetti 1.7s var(--ease-silk) 3 both; }
+/* The parcel's journey on the order page. --j shrinks the cartoons on a phone. */
+.j-scene { --j: 0.8; background: radial-gradient(70% 60% at 50% 100%, color-mix(in srgb, var(--color-gold) 22%, transparent), transparent), linear-gradient(180deg, var(--color-blush), var(--color-white)); } @media (min-width: 40rem) { .j-scene { --j: 1.06; } }
+.j-shadow { background: radial-gradient(closest-side, rgb(30 20 15 / 0.28), transparent); }
+@keyframes j-in { 0% { transform: translateY(-120%) rotate(-24deg) scale(0.7); opacity: 0; } 18% { opacity: 1; } 62% { transform: translateY(95%) rotate(12deg); opacity: 1; } 66%, 100% { transform: translateY(105%) scale(0.6); opacity: 0; } } .j-in { animation: j-in 2.85s cubic-bezier(0.5, 0, 0.8, 0.6) infinite backwards; }
+@keyframes j-pack { 0% { transform: translateY(-110%) rotate(-30deg); opacity: 0; } 14% { opacity: 1; } 40% { transform: translateY(70%) rotate(8deg) scale(0.9); opacity: 1; } 44%, 100% { transform: translateY(90%) scale(0.5); opacity: 0; } } .j-pack { animation: j-pack 3.6s cubic-bezier(0.5, 0, 0.8, 0.6) infinite backwards; }
+@keyframes j-bump { 0%, 58%, 100% { transform: none; } 66% { transform: scale(1.07, 0.91); } 78% { transform: scale(0.97, 1.05) translateY(-3%); } 90% { transform: scale(1.01, 0.99); } } .j-bump { animation: j-bump 0.95s ease-out infinite; transform-origin: 50% 100%; } .j-pack ~ * .j-bump { animation-duration: 1.2s; }
+@keyframes j-twinkle { 0%, 100% { transform: scale(0.55) rotate(-12deg); opacity: 0.35; } 50% { transform: scale(1.08) rotate(8deg); opacity: 1; } } .j-twinkle { animation: j-twinkle 1.9s ease-in-out infinite; }
+@keyframes j-sway { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(3deg) translateY(-3%); } } .j-sway { animation: j-sway 3.4s ease-in-out infinite; transform-origin: 50% 90%; }
+@keyframes j-stamp { 0% { transform: scale(3) rotate(-38deg); opacity: 0; } 55% { transform: scale(0.86) rotate(8deg); opacity: 1; } 75% { transform: scale(1.08) rotate(-3deg); } 100% { transform: rotate(-6deg); } } .j-stamp { animation: j-stamp 0.8s 0.3s var(--ease-silk) both !important; }
+@keyframes j-heart { 0%, 100% { transform: scale(0.92); } 25% { transform: scale(1.16) translateY(-6%); } 45% { transform: scale(0.98); } } .j-heart { animation: j-heart 1.4s ease-in-out infinite; }
+@keyframes j-near { 50% { transform: translateY(-5%) rotate(2deg); } } .j-near { animation: j-near 2.4s ease-in-out infinite; opacity: 0.75; }
+.j-belt { background: repeating-linear-gradient(90deg, var(--color-ink) 0 14px, color-mix(in srgb, var(--color-ink) 78%, var(--color-white)) 14px 28px); animation: j-belt 0.9s linear infinite; } @keyframes j-belt { to { background-position: 28px 0; } }
+@keyframes j-street { from { transform: translateX(-50%); } to { transform: none; } } .j-street { animation: j-street 14s linear infinite; will-change: transform; }
+.j-road { background: color-mix(in srgb, var(--color-ink) 82%, var(--color-white)); } .j-dash { background: repeating-linear-gradient(90deg, #ffe29a 0 26px, transparent 26px 52px); animation: j-dash 0.5s linear infinite; } @keyframes j-dash { to { background-position: 52px 0; } }
+@keyframes j-drive { 0%, 100% { transform: translateY(0) rotate(0.4deg); } 30% { transform: translateY(-2.2%) rotate(-0.7deg); } 65% { transform: translateY(0.4%) rotate(0.6deg); } } .j-drive { animation: j-drive 0.55s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes j-puff { 0% { transform: scale(0.4); opacity: 0.55; } 100% { transform: translate(62px, -20px) scale(2.1); opacity: 0; } } .j-puff { background: var(--color-white); animation: j-puff 1.05s ease-out infinite; }
+@keyframes j-float { 50% { transform: translateX(12%); } } .j-float { animation: j-float 7s ease-in-out infinite; }
+@keyframes j-pop { 0% { transform: scale(0.5) translateY(30%); opacity: 0; } 60% { transform: scale(1.06); opacity: 1; } 100% { transform: none; } } .j-pop { animation: j-pop 0.8s var(--ease-silk) both; transform-origin: 50% 100%; }
+@keyframes j-land { 0% { transform: translateY(-230%) rotate(-24deg); opacity: 0; } 20% { opacity: 1; } 58% { transform: none; } 68% { transform: scale(1.14, 0.84); } 82% { transform: translateY(-16%) scale(0.96, 1.05); } 100% { transform: none; } } .j-land { animation: j-land 1.25s 0.35s cubic-bezier(0.45, 0, 0.6, 1) both; transform-origin: 50% 100%; }
+@keyframes j-party { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-11deg) scale(1.07); } 50% { transform: rotate(6deg); } } .j-party { animation: j-party 1.5s ease-in-out infinite; transform-origin: 20% 90%; }
+@keyframes j-rise { 0% { transform: translateY(60%) scale(0.4); opacity: 0; } 25% { opacity: 1; } 100% { transform: translateY(-170%) rotate(14deg); opacity: 0; } } .j-rise { animation: j-rise 2.6s ease-out infinite backwards; }
+@keyframes j-bit { 0% { transform: none; opacity: 0; } 12% { opacity: 1; } 45% { transform: translate(calc(var(--dx) * 0.8), var(--dy)) rotate(260deg); opacity: 1; } 100% { transform: translate(var(--dx), 130px) rotate(620deg); opacity: 0; } } .j-bit { animation: j-bit 2.6s cubic-bezier(0.2, 0.7, 0.5, 1) 2 both; }
 @keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-gold) 70%, transparent); } 100% { box-shadow: 0 0 0 14px transparent; } } .pulse { animation: pulse-ring 1.8s ease-out infinite; }
 @keyframes pop { 0% { transform: scale(0); } 65% { transform: scale(1.25); } } .pop { animation: pop 0.45s var(--ease-silk) both; }
 

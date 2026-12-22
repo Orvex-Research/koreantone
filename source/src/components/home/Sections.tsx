@@ -27,7 +27,7 @@ export function Story({ c }: { c: Copy & { image?: string | null } }) {
     gsap.fromTo(img, { scale: 1.16, yPercent: -4 }, { scale: 1.02, yPercent: 3, ease: "none", scrollTrigger: { trigger: pic, start: "top bottom", end: "bottom top", scrub: 0.4 } });
   });
   return (
-    <section ref={ref} className="shell grid items-center gap-10 py-20 md:py-28 lg:min-h-svh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-16 xl:gap-24">
+    <section ref={ref} className="shell grid items-center gap-8 py-14 md:py-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-16 xl:gap-24">
       <div className="lg:py-16"><Reveal text={c.title} className="font-serif text-[clamp(2.7rem,5.7vw,6.2rem)] font-light leading-[0.99] tracking-[-0.045em]" />{c.body && <Fade className="mt-7 max-w-md text-lg leading-relaxed text-smoke lg:mt-9"><T>{c.body}</T></Fade>}<Cta c={c} className="mt-9" /></div>
       {c.image && <div data-frame className="relative aspect-4/5 overflow-hidden rounded-[32px] bg-blush sm:aspect-4/3 lg:aspect-auto lg:h-[82svh] lg:min-h-[34rem]"><Image data-img src={c.image} alt="" fill sizes="(min-width: 1024px) 54vw, 94vw" className="object-cover" /></div>}
     </section>
@@ -47,7 +47,7 @@ export function VideoBlock({ c }: { c: Copy & { video?: string | null; image?: s
   if (!c.video) return null;
   return (
     <section ref={box} className={full ? "py-10" : "shell py-16 md:py-24"}>
-      <div className={cx("keep group relative isolate overflow-hidden bg-ink", full ? "h-[80svh] min-h-[28rem]" : "aspect-4/5 rounded-[32px] sm:aspect-video")}>
+      <div className={cx("keep group relative isolate overflow-hidden bg-ink", full ? "h-[52svh] min-h-[20rem] md:h-[80svh] md:min-h-[28rem]" : "aspect-4/5 rounded-[32px] sm:aspect-video")}>
         <video ref={ref} src={c.video} poster={c.image ?? undefined} muted={!c.sound} loop={!c.sound} playsInline preload={c.image ? "none" : "metadata"} onPlay={() => setOn(true)} onPause={() => setOn(false)} className="absolute inset-0 -z-10 size-full object-cover" />
         <button type="button" aria-label={t(on ? "Pause video" : "Play video")} onClick={() => { const v = ref.current!; if (v.paused) void v.play(); else v.pause(); }} className="absolute bottom-6 right-6 grid size-14 place-items-center rounded-full bg-white/90 text-ink backdrop-blur transition hover:scale-105 md:bottom-12 md:right-12">{on ? <Pause size={20} /> : <Play size={20} className="translate-x-0.5" />}</button>
       </div>
@@ -69,8 +69,9 @@ export function Ingredients({ c, items }: { c: Copy; items: Ing[] }) {
   const a = items[at]!;
   return (
     <section ref={ref} className="bg-ivory">
-      <div className="shell pb-10 pt-28 md:pt-40"><Reveal text={c.title} className="display-lg" />{c.body && <Fade className="mt-7 max-w-lg text-lg leading-relaxed text-smoke"><T>{c.body ?? ""}</T></Fade>}</div>
-      <div data-track className="relative" style={{ height: `${100 + items.length * 42}svh` }}>
+      <div className="shell pb-6 pt-14 md:pb-0 md:pt-24"><Reveal text={c.title} className="display-lg" />{c.body && <Fade className="mt-7 max-w-lg text-lg leading-relaxed text-smoke"><T>{c.body ?? ""}</T></Fade>}</div>
+      <ul className="no-bar flex snap-x snap-mandatory scroll-px-5 gap-3.5 overflow-x-auto px-5 pb-14 md:hidden">{items.map((x) => <li key={x.slug} className="w-[66vw] max-w-72 shrink-0 snap-start"><Link href={`/ingredient/${x.slug}`} className="block"><span className="relative block aspect-4/5 overflow-hidden rounded-[24px] bg-blush">{x.image && <Image src={x.image} alt="" fill sizes="66vw" className="object-cover" />}</span><span className="mt-3.5 block font-serif text-2xl font-light tracking-tight"><T>{x.name}</T> <span lang="ko" className="text-sm text-clay-deep">{x.korean}</span></span><span className="mt-1 line-clamp-3 block text-[0.95rem] leading-relaxed text-smoke"><T>{x.description}</T></span></Link></li>)}</ul>
+      <div data-track className="relative hidden md:block" style={{ height: `${100 + items.length * 16}svh` }}>
         <div className="shell sticky top-0 grid h-svh min-h-[36rem] content-center gap-x-16 gap-y-6 py-20 md:grid-cols-[1fr_minmax(0,0.85fr)] md:items-center">
           <ol className="order-2 hidden md:order-1 md:block">
             {items.map((x, i) => (
@@ -79,7 +80,7 @@ export function Ingredients({ c, items }: { c: Copy; items: Ing[] }) {
           </ol>
           <div className="order-1 md:order-2">
             <div className="relative h-[46svh] overflow-hidden rounded-[28px] md:h-[58svh]">
-              {items.map((x, i) => x.image && <Image key={x.slug} src={x.image} alt="" fill sizes="(min-width: 768px) 42vw, 92vw" className={cx("object-cover transition duration-[900ms] ease-silk", i === at ? "scale-100 opacity-100 blur-0" : "scale-110 opacity-0 blur-xl")} />)}
+              {items.map((x, i) => x.image && <Image key={x.slug} src={x.image} alt="" fill sizes="(min-width: 768px) 42vw, 92vw" className={cx("object-cover transition duration-[900ms] ease-silk", i === at ? "scale-100 opacity-100" : "scale-110 opacity-0")} />)}
             </div>
             <div className="mt-5 min-h-32" aria-live="off"><p className="font-serif text-3xl font-light tracking-tight md:hidden">{a.name} <span lang="ko" className="text-base text-clay-deep">{a.korean}</span></p><p key={at} className="page-in mt-2 max-w-md leading-relaxed text-smoke md:text-lg"><T>{a.description}</T></p></div>
             <div className="flex gap-1.5 md:hidden">{items.map((x, i) => <button key={x.slug} aria-label={x.name} onClick={() => go(i)} className="grid h-9 flex-1 place-items-center"><span className={cx("h-0.5 w-full rounded-full transition-colors", i <= at ? "bg-ink" : "bg-ink/15")} /></button>)}</div>
@@ -99,7 +100,7 @@ export function Glow({ c }: { c: Copy & { before?: string | null; after?: string
   });
   if (!c.before || !c.after) return null;
   return (
-    <section ref={ref} className="shell py-28 md:py-44">
+    <section ref={ref} className="shell py-14 md:py-24">
       <div className="mb-12 grid items-end gap-6 md:grid-cols-[1.6fr_1fr] md:gap-16"><Reveal text={c.title} className="display-lg" /><Fade className="text-lg leading-relaxed text-smoke"><T>{c.body ?? ""}</T></Fade></div>
       <div data-cmp className="relative aspect-4/5 overflow-hidden rounded-[28px] sm:aspect-video md:aspect-21/9">
         <Image src={c.after} alt="" fill sizes="94vw" className="object-cover" />
@@ -149,9 +150,9 @@ export function Detail({ c }: { c: Copy & { image?: string | null; image2?: stri
   });
   const pic = (src: string | null | undefined, cls: string, s: number, sizes: string) => src && <div data-px={s} className={cx("relative overflow-hidden rounded-[28px]", cls)}><Image src={src} alt="" fill sizes={sizes} className="object-cover" /></div>;
   return (
-    <section ref={ref} className="shell py-28 md:py-44">
+    <section ref={ref} className="shell py-14 md:py-24">
       <h2 data-big className="display-xl whitespace-pre-line"><T>{c.title}</T></h2>
-      {pic(c.image, "mt-12 aspect-4/5 sm:aspect-video md:mt-20", 7, "94vw")}
+      {pic(c.image, "mt-8 aspect-square sm:aspect-video md:mt-14", 7, "94vw")}
       <div className="mt-6 grid gap-6 md:mt-10 md:grid-cols-[0.8fr_1.2fr] md:gap-10">
         {pic(c.image2, "aspect-4/5", 8, "(min-width: 768px) 38vw, 94vw")}
         <div className="flex flex-col justify-between gap-10"><Reveal as="p" text={c.body ?? ""} className="display-md max-w-[18em]" />{pic(c.image3, "aspect-16/10", 6, "(min-width: 768px) 56vw, 94vw")}</div>
@@ -167,9 +168,9 @@ export function Viewer({ c, items }: { c: Copy; items: ViewerItem[] }) {
   useScene(ref, (el) => { ScrollTrigger.create({ trigger: el, start: "top bottom", end: "bottom top", onUpdate: (s) => { scroll.current = s.progress - 0.5; } }); });
   if (!p) return null;
   return (
-    <section ref={ref} className="shell py-28 md:py-40">
+    <section ref={ref} className="shell py-14 md:py-24">
       <div className="mb-10 grid items-end gap-5 md:grid-cols-[1.6fr_1fr] md:gap-16"><Reveal text={c.title} className="display-lg" /><Fade className="text-lg leading-relaxed text-smoke"><T>{c.body ?? ""}</T></Fade></div>
-      <Safe3D className="relative h-[72svh] min-h-[28rem] overflow-hidden rounded-[32px] bg-blush md:h-[82svh]" fallback={p.model.poster && !p.slug ? <Image src={p.model.poster} alt={p.name} fill sizes="94vw" className="object-contain" /> : p.images[0] ? <Image src={p.images[0].url} alt={p.name} fill sizes="94vw" className="object-cover" /> : null}>
+      <Safe3D className="relative h-[58svh] min-h-[25rem] overflow-hidden rounded-[32px] bg-blush md:h-[78svh]" fallback={p.model.poster && !p.slug ? <Image src={p.model.poster} alt={p.name} fill sizes="94vw" className="object-contain" /> : p.images[0] ? <Image src={p.images[0].url} alt={p.name} fill sizes="94vw" className="object-cover" /> : null}>
         <Viewer3D model={p.model} spots={spotsFor(p)} scroll={scroll} className="size-full" />
       </Safe3D>
       <div className="mt-6 flex flex-wrap items-center justify-between gap-5">
@@ -183,19 +184,21 @@ export function Viewer({ c, items }: { c: Copy; items: ViewerItem[] }) {
 export function Collections({ c, items }: { c: Copy; items: { name: string; slug: string; description: string; image: string | null }[] }) {
   if (!items.length) return null;
   return (
-    <section className="shell py-28 md:py-40">
+    <section className="shell py-14 md:py-24">
       <div className="mb-12 flex flex-wrap items-end justify-between gap-6"><Reveal text={c.title} className="display-lg" /><Link href="/collections" className="link font-semibold"><T>All collections</T></Link></div>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-12 lg:gap-6">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-12 lg:gap-6">
         {items.map((x, i) => (
-          <Link key={x.slug} href={`/category/${x.slug}`} className={cx("group relative aspect-4/5 overflow-hidden rounded-[28px] bg-ivory", [0, 3].includes(i % 4) ? "lg:col-span-7 lg:aspect-auto lg:h-[36rem]" : "lg:col-span-5 lg:aspect-auto lg:h-[36rem]")}>
-            {x.image && <Image src={x.image} alt="" fill sizes="(min-width: 1024px) 55vw, (min-width: 640px) 48vw, 94vw" className="object-cover transition duration-[1400ms] ease-silk group-hover:scale-105" />}
-            <span className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 bg-linear-to-t from-white/75 to-transparent p-6 pt-24"><span><span className="block font-serif text-3xl font-light tracking-tight"><T>{x.name}</T></span><span className="mt-1 block text-[0.95rem] text-ink/75"><T>{x.description}</T></span></span><span className="grid size-12 shrink-0 place-items-center rounded-full bg-white transition duration-500 group-hover:bg-ink group-hover:text-white"><ArrowRight size={18} /></span></span>
+          <Link key={x.slug} href={`/category/${x.slug}`} className={cx("group relative aspect-4/5 overflow-hidden rounded-[24px] bg-ivory lg:aspect-auto lg:h-[27rem] lg:rounded-[28px]", items.length % 2 === 1 && i === items.length - 1 && "col-span-2 aspect-video", span(i, items.length))}>
+            {x.image && <Image src={x.image} alt="" fill sizes="(min-width: 1024px) 55vw, 48vw" className="object-cover transition duration-[1400ms] ease-silk group-hover:scale-105" />}
+            <span className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 bg-linear-to-t from-white/85 via-white/45 to-transparent p-4 pt-16 lg:p-6 lg:pt-24"><span className="min-w-0"><span className="block font-serif text-xl font-light tracking-tight lg:text-3xl"><T>{x.name}</T></span><span className="mt-1 hidden text-[0.95rem] text-ink/75 lg:block"><T>{x.description}</T></span></span><span className="hidden size-12 shrink-0 place-items-center rounded-full bg-white transition duration-500 group-hover:bg-ink group-hover:text-white sm:grid"><ArrowRight size={18} /></span></span>
           </Link>
         ))}
       </div>
     </section>
   );
 }
+/** Wide and narrow tiles take turns, and the last row is filled whatever the number. */
+const span = (i: number, n: number) => (n === 1 ? "lg:col-span-12" : n === 3 || (n % 2 === 1 && i >= n - 3) ? "lg:col-span-4" : [0, 3].includes(i % 4) ? "lg:col-span-7" : "lg:col-span-5");
 export function Banners({ items }: { items: { id: string; title: string; subtitle: string; cta: string; href: string; image: string | null }[] }) {
   if (!items.length) return null;
   return (

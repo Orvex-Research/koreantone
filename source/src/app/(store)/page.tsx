@@ -14,6 +14,8 @@ import { Newsletter } from "@/components/store/Newsletter";
 import { PostCard } from "@/components/store/PostCard";
 import type { Metadata } from "next";
 import { Empty } from "@/components/ui";
+import { getZones } from "@/lib/seo";
+import { Guide, Shelf, Trust } from "@/components/home/Extras";
 
 const ingredientRows = cached("ingredients", () => db.ingredient.findMany({ orderBy: { name: "asc" } }));
 const getIngredients = async () => (await boot()).ingredients ?? ingredientRows();
@@ -39,7 +41,7 @@ export default async function Home() {
       case "STORY": return <Story c={c} />;
       case "VIDEO": return <VideoBlock c={c} />;
       case "SLIDES": { const items = await getBanners("SLIDER"); return items.length ? <Slides items={items} effect={c.effect || "coverflow"} seconds={Math.max(3, Number(c.seconds) || 6)} label={s.label} /> : null; }
-      case "INGREDIENTS": { const items = await getIngredients(); return items.length ? <Ingredients c={c} items={items} /> : null; }
+      case "INGREDIENTS": { const items = (await getIngredients()).filter((x: { image: string | null; description: string }) => x.image && x.description); return items.length ? <Ingredients c={c} items={items} /> : null; }
       case "GLOW": return <Glow c={c} />;
       case "GALLERY": { const items = await pick(c.products, 8); return items.length ? <Gallery c={c} items={items} /> : null; }
       case "DETAIL": return <Detail c={c} />;
@@ -50,18 +52,21 @@ export default async function Home() {
         return own.length + rest.length ? <Viewer c={c} items={[...own, ...rest]} /> : null;
       }
       case "CAROUSEL": { const items = await pick(c.products, 6); return items.length ? <Carousel title={c.title} items={items} /> : null; }
-      case "COLLECTIONS": { const items = (await getNav()).categories.filter((x) => x.featured); return items.length ? <Collections c={c} items={items} /> : null; }
+      case "COLLECTIONS": { const items = (await getNav()).categories.filter((x) => x.featured && x.image); return items.length ? <Collections c={c} items={items} /> : null; }
       case "BANNERS": { const items = await getBanners("HOME"); return items.length ? <Banners items={items} /> : null; }
       case "EDITORIAL": return <Editorial c={c} />;
-      case "JOURNAL": { const posts = await getPosts(3); return posts.length ? <section className="shell py-24 md:py-36"><div className="mb-10 flex flex-wrap items-end justify-between gap-5"><Reveal text={c.title || "Journal"} className="display-lg" /><Link href="/journal" className="link font-semibold"><T>Read the journal</T></Link></div><div className="grid gap-8 md:grid-cols-3">{posts.map((p) => <PostCard key={p.id} p={p} />)}</div></section> : null; }
-      case "NEWSLETTER": return <section className="aurora relative overflow-hidden"><div className="shell relative flex flex-col items-center py-28 text-center md:py-40"><Reveal text={c.title} className="display-lg" />{c.body && <p className="mt-6 max-w-md text-lg"><T>{c.body}</T></p>}<div className="w-full max-w-md"><Newsletter button={(await getSetting("content")).newsButton} /></div></div></section>;
+      case "JOURNAL": { const posts = await getPosts(3); return posts.length ? <section className="shell py-14 md:py-24"><div className="mb-7 md:mb-10 flex flex-wrap items-end justify-between gap-5"><Reveal text={c.title || "Journal"} className="display-lg" /><Link href="/journal" className="link font-semibold"><T>Read the journal</T></Link></div><div className="no-bar -mx-[1.15rem] flex snap-x snap-mandatory scroll-px-[1.15rem] gap-4 overflow-x-auto px-[1.15rem] md:mx-0 md:grid md:grid-cols-3 md:gap-8 md:overflow-visible md:px-0">{posts.map((p) => <div key={p.id} className="w-[76vw] shrink-0 snap-start sm:w-[22rem] md:w-auto"><PostCard p={p} /></div>)}</div></section> : null; }
+      case "NEWSLETTER": return <section className="aurora relative overflow-hidden"><div className="shell relative flex flex-col items-center py-16 text-center md:py-28"><Reveal text={c.title} className="display-lg" />{c.body && <p className="mt-6 max-w-md text-lg"><T>{c.body}</T></p>}<div className="w-full max-w-md"><Newsletter button={(await getSetting("content")).newsButton} /></div></div></section>;
       default: return null;
     }
   };
+  const [text, zones, pay, seo, nav] = await Promise.all([getSetting("content"), getZones(), getSetting("payments"), getSetting("seo"), getNav()]), shelf = text.shelf ? await getFeatured(8) : [];
+  const top = <div key="top">{text.trust && <Trust zones={zones} cod={pay.COD !== false} days={seo.returnDays} />}{shelf.length > 0 && <Shelf title={text.shelfTitle} items={shelf} />}</div>;
+  const guide = text.guide && <Guide key="guide" title={text.guideTitle} text={text.guideText} cats={nav.categories.filter((c) => c.kind === "CATEGORY" && c.description.length > 3)} faq={text.faq.slice(0, 5)} />;
   const nodes = await Promise.all(sections.map(async (s) => ({ id: s.id, el: await render(s) })));
   return (
     <>
-      {nodes.length ? nodes.map((n) => <div key={n.id}>{n.el}</div>) : <div className="shell pt-40"><Empty title="The homepage has no visible sections" body="Turn sections on in Admin, Homepage builder."><Link href="/shop" className="btn btn-ink"><T>Visit the shop</T></Link></Empty></div>}
+      {nodes.length ? [...nodes.flatMap((n, i) => [<div key={n.id}>{n.el}</div>, ...(i === 0 ? [top] : [])]), guide] : <div className="shell pt-40"><Empty title="The homepage has no visible sections" body="Turn sections on in Admin, Homepage builder."><Link href="/shop" className="btn btn-ink"><T>Visit the shop</T></Link></Empty></div>}
     </>
   );
 }

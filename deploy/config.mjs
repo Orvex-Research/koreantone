@@ -4,7 +4,7 @@
  *   SUPABASE_KEY   the Publishable key (sb_publishable_...). Browsers see it, which is what it is made for.
  *   SITE_URL       optional: your own domain, for Google and shared links
  */
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 const dir = new URL(`${process.env.SITE_DIR ?? "../site"}/`, import.meta.url), env = (k) => (process.env[k] ?? "").trim().replace(/^["']|["']$/g, "");
 const stop = (m) => { console.error(`\n${process.env.GITHUB_ACTIONS ? "::error::" : ""}${m}\n`); process.exit(1); };
 const url = env("SUPABASE_URL").replace(/\/+$/, "").replace(/\/rest\/v1$/, ""), key = env("SUPABASE_KEY");
@@ -14,8 +14,7 @@ if (!/^https:\/\/[a-z0-9.-]+$/i.test(url) && !process.env.LOCAL_TEST) stop("SUPA
 let role = ""; try { role = JSON.parse(Buffer.from(key.split(".")[1] ?? "", "base64url").toString()).role; } catch { /* new keys carry no role */ }
 if (key.startsWith("sb_secret_") || role === "service_role") stop("SUPABASE_KEY holds the SECRET key. Everyone could then read and change your shop. Use the Publishable key, and make a new secret key in Supabase.");
 if (!key.startsWith("sb_publishable_") && role !== "anon") stop("SUPABASE_KEY should start with sb_publishable_");
-let site = env("SITE_URL"); if (site) { try { site = new URL(/^https?:\/\//i.test(site) ? site : `https://${site}`).href.replace(/\/*$/, "/"); } catch { stop("SITE_URL should look like https://example.com"); } }
-writeFileSync(new URL("config.js", dir), `window.KT_CONFIG = ${JSON.stringify({ url, key, site: site.replace(/\/$/, "") }, null, 2)};\n`);
+let site = env("SITE_URL"); if (site) { try { site = new URL(/^https?:\/\//i.test(site) ? site : `https://${site}`).href.replace(/\/*$/, "/"); if (!process.env.LOCAL_TEST) site = site.replace(/^http:/, "https:"); } catch { stop("SITE_URL should look like https://example.com"); } }
 // The few places that need the full address in plain files, because Google and Facebook read them without running the site.
 const OLD = "https://koreantone.com/", edit = (f, fn) => { const p = new URL(f, dir); if (existsSync(p)) writeFileSync(p, fn(readFileSync(p, "utf8"))); };
 const names = "index shop product category collections brand ingredient cart checkout order login register forgot reset account track about contact journal policies faq wishlist compare admin 404".split(" ");
@@ -23,4 +22,50 @@ for (const n of names) edit(`${n}.html`, (s) => s.replaceAll(OLD, site));
 if (site) { edit("sitemap.xml", (s) => s.replaceAll(OLD, site)); edit("robots.txt", (s) => s.replaceAll(OLD, site)); } else edit("robots.txt", (s) => s.replace(/^Sitemap:.*\n?/m, ""));
 // A wrong address such as /a/b/c shows this page too, and its files must still be found.
 edit("404.html", (s) => s.replace("<head>\n", `<head>\n<base href="${site ? new URL(site).pathname : "/"}">\n`).replace("<head>\r\n", `<head>\r\n<base href="${site ? new URL(site).pathname : "/"}">\r\n`));
+
+// ───── one real page for every product, category, brand, ingredient and article, so search engines and shared links see them without running anything ─────
+const esc = (v) => String(v ?? "").replace(/[<>&"]/g, (c) => `&#${c.charCodeAt(0)};`), taka = (n) => `৳${Number(n).toLocaleString("en-IN")}`, clip = (v, n = 158) => { const t = String(v).replace(/\s+/g, " ").trim(); return t.length <= n ? t : `${t.slice(0, n - 1).replace(/\s+\S*$/, "")}…`; };
+const fill = (t, v) => t.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? "").replace(/\s+/g, " ").replace(/\s+([.,:])/g, "$1").trim(), full = (u) => (/^https?:/.test(u ?? "") ? u : site && u ? site + u.replace(/^\//, "") : ""), urls = [], pages = {};
+const get = async (path, body) => { const r = await fetch(`${url}/rest/v1/${path}`, { signal: AbortSignal.timeout(25_000), headers: { apikey: key, "Content-Type": "application/json" }, ...(body && { method: "POST", body: JSON.stringify(body) }) }); if (!r.ok) throw new Error(`${path.split("?")[0]} answered ${r.status}`); return r.json(); };
+const all = async (path) => { const out = []; for (let at = 0; ; at += 500) { const r = await get(`${path}&limit=500&offset=${at}`); out.push(...r); if (r.length < 500) return out; } };
+try {
+  const [boot, products, posts] = await Promise.all([get("rpc/kt_boot", {}), all("Products?select=slug,name,tagline,description,benefits,howToUse,effectivePrice,updatedAt,seoTitle,seoDescription,brand:Brands(name,slug),images:ProductImages(url,alt,sort),categories:Categories(name,slug,kind,parentId),variants:ProductVariants(sku,name,priceDelta,active,inventory:Inventory(quantity)),ingredients:ProductIngredient(ingredient:Ingredients(name,slug))&status=eq.PUBLISHED&order=id"), all(`BlogPosts?select=slug,title,excerpt,body,cover,publishedAt,updatedAt,seoTitle,seoDescription&status=eq.PUBLISHED&publishedAt=lte.${new Date().toISOString()}&order=id`)]);
+  const seo = { title: "", description: "", productTitle: "{name} by {brand}: Price in Bangladesh", productDescription: "Buy {name} by {brand} in Bangladesh for {price}. {text}", categoryTitle: "Korean {name} in Bangladesh", ...boot.settings?.seo }, shop = boot.settings?.site?.name || "Korean Tone", tpl = seo.titleTemplate?.includes("%s") ? seo.titleTemplate : `%s – ${shop}`;
+  const listed = seo.index !== false && !boot.settings?.site?.maintenance, link = (k, slug, t) => `<a href="${k}/${encodeURIComponent(slug)}">${esc(t)}</a>`, list = (r) => `<ul>${r.map((p) => `<li>${link("product", p.slug, p.name)} ${taka(p.effectivePrice)}</li>`).join("")}</ul>`;
+  const ld = (d) => `<script type="application/ld+json">${JSON.stringify(d).replace(/</g, "\\u003c")}</script>`;
+  const make = (kind, slug, { title, about, image, at, body, data, images = [] }) => {
+    if (!/^[\w-]+$/.test(slug)) return; // anything else keeps its ?p= address
+    const t = tpl.replace("%s", title), here = site ? `${site}${kind}/${slug}` : "", img = full(image);
+    let h = readFileSync(new URL(`${kind}.html`, dir), "utf8").replace(/\r\n/g, "\n");
+    const put = (re, v) => { h = h.replace(re, () => v); };
+    put(/<base [^>]*>\n/, ""); put("<head>\n", '<head>\n<base href="../">\n'); put(/<title>.*?<\/title>/, `<title>${esc(t)}</title>`); put(/<meta name="description"[^>]*>/, `<meta name="description" content="${esc(about)}">`);
+    put(/<meta property="og:title"[^>]*>/, `<meta property="og:title" content="${esc(t)}">`); put(/<meta property="og:description"[^>]*>/, `<meta property="og:description" content="${esc(about)}">`); if (img) put(/<meta property="og:image"[^>]*>/, `<meta property="og:image" content="${esc(img)}">`);
+    if (here) put("</title>\n", `</title>\n<link rel="canonical" href="${esc(here)}">\n`); if (!listed) put("</title>\n", '</title>\n<meta name="robots" content="noindex">\n');
+    put(/<div id="root">[^]*?<\/div>\n<div id="wait"/, `<div id="root"><main class="shell"><h1>${esc(title.split(":")[0])}</h1>${image ? `<img src="${esc(/^https?:/.test(image) ? image : image.replace(/^\//, ""))}" alt="${esc(title)}" width="600" loading="lazy">` : ""}${body}<p><a href="shop.html">All products</a></p></main>${data ? ld(data) : ""}</div>\n<div id="wait"`);
+    mkdirSync(new URL(`${kind}/`, dir), { recursive: true }); writeFileSync(new URL(`${kind}/${slug}.html`, dir), h); (pages[kind] ??= []).push(slug); if (here) urls.push({ u: here, at, images: images.map(full).filter(Boolean) });
+  };
+  for (const p of products) {
+    const pics = [...p.images].sort((a, b) => a.sort - b.sort).map((i) => i.url), v = { name: p.name, brand: p.brand?.name ?? "", price: taka(p.effectivePrice), text: p.description || p.tagline }, on = p.variants.filter((x) => x.active);
+    make("product", p.slug, { title: p.seoTitle || fill(seo.productTitle, v), about: p.seoDescription || clip(fill(seo.productDescription, v)), image: pics[0], images: pics, at: p.updatedAt,
+      body: `<p>${esc(v.brand)}, ${v.price}</p><p>${esc(v.text)}</p>${p.benefits?.length ? `<ul>${p.benefits.map((b) => `<li>${esc(b)}</li>`).join("")}</ul>` : ""}${p.howToUse ? `<h2>How to use</h2><p>${esc(p.howToUse)}</p>` : ""}<p>${p.categories.filter((c) => c.kind === "CATEGORY").map((c) => link("category", c.slug, c.name)).join(", ")}</p>`,
+      data: { "@context": "https://schema.org", "@type": "Product", name: p.name, description: v.text || p.name, sku: on[0]?.sku, brand: { "@type": "Brand", name: v.brand }, image: pics.map(full).filter(Boolean), offers: on.map((x) => ({ "@type": "Offer", sku: x.sku, name: x.name, priceCurrency: "BDT", price: p.effectivePrice + x.priceDelta, availability: `https://schema.org/${((Array.isArray(x.inventory) ? x.inventory[0] : x.inventory)?.quantity ?? 0) > 0 ? "InStock" : "OutOfStock"}`, itemCondition: "https://schema.org/NewCondition", ...(site && { url: `${site}product/${p.slug}` }) })) } });
+  }
+  const has = (f) => products.filter(f); // lists without products are not worth landing on
+  for (const c of boot.categories ?? []) { const r = has((p) => p.categories.some((x) => x.slug === c.slug || x.parentId === c.id)); if (r.length) make("category", c.slug, { title: c.seoTitle || fill(seo.categoryTitle, { name: c.name }), about: c.seoDescription || clip(`${c.description} Shop ${c.name.toLowerCase()} online with delivery across Bangladesh.`), image: c.image, images: [c.image], body: `<p>${esc(c.description)}</p>${list(r)}${c.guide ? `<p>${esc(c.guide)}</p>` : ""}` }); }
+  for (const b of boot.brands ?? []) { const r = has((p) => p.brand?.slug === b.slug); if (r.length) make("brand", b.slug, { title: `${b.name} Products in Bangladesh`, about: clip(`${b.description ?? ""} Shop ${b.name} online with delivery across Bangladesh.`), image: b.logo, body: list(r) }); }
+  for (const g of boot.ingredients ?? []) { const r = has((p) => p.ingredients.some((x) => x.ingredient?.slug === g.slug)); if (r.length) make("ingredient", g.slug, { title: `${g.name} Skincare in Bangladesh`, about: clip(`${g.description} See every ${g.name.toLowerCase()} product we carry, with prices in taka.`), image: g.image, images: [g.image], body: `<p>${esc(g.description)}</p>${list(r)}` }); }
+  for (const b of posts) make("journal", b.slug, { title: b.seoTitle || b.title, about: b.seoDescription || clip(b.excerpt), image: b.cover, images: [b.cover], at: b.updatedAt, body: b.body.split(/\n+/).map((l) => (l.startsWith("## ") ? `<h2>${esc(l.slice(3))}</h2>` : `<p>${esc(l.replace(/^- /, ""))}</p>`)).join("") });
+  for (const [k, t] of [["shipping", "Delivery in Bangladesh"], ["returns", "Returns"], ["privacy", "Privacy"], ["terms", "Terms"]]) make("policies", k, { title: t, about: `${t} at ${shop}: how it works, in plain words.`, body: "" });
+  // The homepage and the shop link straight to the goods.
+  const front = `<h2>Products</h2>${list(products.slice(0, 60))}<h2>Categories</h2><ul>${(boot.categories ?? []).filter((c) => pages.category?.includes(c.slug)).map((c) => `<li>${link("category", c.slug, fill(seo.categoryTitle, { name: c.name }))}</li>`).join("")}</ul>`;
+  for (const n of ["index", "shop"]) edit(`${n}.html`, (h) => h.replace(/<\/main>/, () => `${front}</main>`).replace(...(n === "index" && seo.title ? [/<title>.*?<\/title>/, () => `<title>${esc(seo.title)}</title>`] : ["\u0000", ""])).replace(...(n === "index" && seo.description ? [/<meta name="description"[^>]*>/, () => `<meta name="description" content="${esc(seo.description)}">`] : ["\u0000", ""])));
+  if (site) {
+    const row = ({ u, at, images = [] }) => `<url><loc>${esc(u)}</loc>${at ? `<lastmod>${new Date(at).toISOString().slice(0, 10)}</lastmod>` : ""}${images.map((i) => `<image:image><image:loc>${esc(i)}</image:loc></image:image>`).join("")}</url>`;
+    writeFileSync(new URL("sitemap.xml", dir), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${[...["", "shop.html", "collections.html", "about.html", "contact.html", "faq.html", "journal.html"].map((u) => ({ u: site + u })), ...urls].map(row).join("\n")}\n</urlset>\n`);
+  }
+  console.log(`Pages written: ${Object.entries(pages).map(([k, v]) => `${v.length} ${k}`).join(", ")}.`);
+} catch (e) { for (const k of Object.keys(pages)) delete pages[k]; console.warn(`${process.env.GITHUB_ACTIONS ? "::warning::" : ""}The product pages for search engines were skipped: ${e.message}. The shop itself works.`); }
+// Addresses are resolved from the shop's own folder, also on product/rose-serum.
+for (const n of names) if (n !== "404" && !/<base /.test(existsSync(new URL(`${n}.html`, dir)) ? readFileSync(new URL(`${n}.html`, dir), "utf8") : "<base ")) edit(`${n}.html`, (h) => h.replace(/<head>\r?\n/, '<head>\n<base href="./">\n'));
+writeFileSync(new URL("config.js", dir), `window.KT_CONFIG = ${JSON.stringify({ url, key, site: site.replace(/\/$/, ""), pages })};\n`);
 console.log(`config.js is ready${site ? ` for ${site}` : ""}.`);
