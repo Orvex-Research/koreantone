@@ -1,13 +1,15 @@
 "use client";
 import { useState } from "react";
+import { forget } from "@/lib/auth";
 import { api } from "@/lib/client";
+import { navigate } from "../../web/router";
 import { FormError, Submit, TextField, useForm } from "../ui";
 export function AdminLogin({ token }: { token?: string }) {
   const [view, setView] = useState<"in" | "ask" | "sent" | "new" | "done">(token ? "new" : "in");
   const f = useForm(async (d) => {
     if (view === "ask") { await api("/api/admin/reset", "POST", d); setView("sent"); }
     else if (view === "new") { await api("/api/admin/reset", "PUT", { ...d, token }); history.replaceState(null, "", "admin.html?p=/login"); setView("done"); }
-    else { await api("/api/admin/auth", "POST", d); location.assign("admin.html"); }
+    else { await api("/api/admin/auth", "POST", d); forget(); navigate("/admin", { replace: true }); await new Promise((r) => setTimeout(r, 15_000)); /* the button keeps turning until the dashboard is there */ }
   });
   const back = <button type="button" className="link mt-5 text-sm" onClick={() => { f.setError(""); setView("in"); }}>Back to sign in</button>;
   const title = <h1 className="mb-7 mt-8 text-3xl font-light tracking-tight">{{ in: "Admin sign in", ask: "Forgot your password?", sent: "Check your email", new: "Choose a new password", done: "Password changed" }[view]}</h1>;

@@ -3,7 +3,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Bell, BellRing, Ban, Send, Trash2 } from "lucide-react";
 import { api, useUi } from "@/lib/client";
-import { canPush, disablePush, enablePush, pushOn } from "@/lib/push-client";
+import { canPush, disablePush, enablePush, pushOn, showHere, tabAlerts } from "@/lib/push-client";
 import { FormError, Labelled, Spinner, TextField } from "../ui";
 import { ActionButton, useAct } from "./client";
 import { MediaInput } from "./FieldForm";
@@ -52,11 +52,13 @@ export function BulkDelete() {
 }
 
 export function DeviceAlerts() {
-  const [on, set] = useState<boolean | null>(null), [busy, setBusy] = useState(false), say = useUi((s) => s.say), a = useAct();
-  useEffect(() => { void pushOn().then(set); }, []);
+  const [on, set] = useState<"off" | "tab" | "full" | null>(null), [busy, setBusy] = useState(false), say = useUi((s) => s.say), a = useAct();
+  useEffect(() => { void pushOn().then(async (full) => { if (full) return set("full"); if (!tabAlerts()) return set("off"); set("tab"); const now = await enablePush({ staff: true }).catch(() => "tab" as const); set(now === "full" ? "full" : "tab"); }); }, []);
   if (on === null) return <div className="skeleton h-12 w-60" />;
-  if (!canPush()) return <p className="text-sm text-smoke">This browser can&rsquo;t receive alerts. Alerts work once the site is online with https, not for a file opened from a folder. On an iPhone, add the site to the Home Screen first and open it from there.</p>;
-  return <div className="flex flex-wrap gap-2"><button type="button" className={on ? "btn btn-soft" : "btn btn-ink"} disabled={busy} onClick={async () => { setBusy(true); try { if (on) await disablePush(); else await enablePush({ staff: true }); set(!on); say(on ? "Alerts are off on this device" : "Alerts are on for this device"); } catch (e) { say((e as Error).message, true); } setBusy(false); }}>{busy ? <Spinner size={16} /> : on ? <BellRing size={16} /> : <Bell size={16} />}{on ? "Turn off on this device" : "Turn on for this device"}</button>{on && <button type="button" className="btn btn-soft" disabled={a.busy} onClick={() => void a.run("/api/admin/push", "POST", { title: "Test alert", body: "Alerts work on this device.", href: "/admin", test: true }, "Test sent")}>Send a test</button>}</div>;
+  if (!canPush()) return <p className="text-sm text-smoke">{location.protocol === "http:" ? <>This address has no https yet, and browsers only allow alerts with it. Open the site with https:// at the start.</> : <>This browser can&rsquo;t receive alerts. Alerts work once the site is online with https, not for a file opened from a folder. On an iPhone, add the site to the Home Screen first and open it from there.</>}</p>;
+  const flip = async () => { setBusy(true); try { if (on !== "off") { await disablePush(); set("off"); say("Alerts are off on this device"); } else { const r = await enablePush({ staff: true }); set(r === "tab" ? "tab" : "full"); say("Alerts are on for this device"); } } catch (e) { say((e as Error).message, true); } setBusy(false); };
+  const test = () => void (on === "tab" ? showHere("Test alert", "Alerts work on this device.", "/admin", "test").then(() => say("Test sent"), (e) => say((e as Error).message, true)) : a.run("/api/admin/push", "POST", { title: "Test alert", body: "Alerts work on this device.", href: "/admin", test: true }, "Test sent"));
+  return <><div className="flex flex-wrap gap-2"><button type="button" className={on !== "off" ? "btn btn-soft" : "btn btn-ink"} disabled={busy} onClick={() => void flip()}>{busy ? <Spinner size={16} /> : on !== "off" ? <BellRing size={16} /> : <Bell size={16} />}{on !== "off" ? "Turn off on this device" : "Turn on for this device"}</button>{on !== "off" && <button type="button" className="btn btn-soft" disabled={a.busy} onClick={test}>Send a test</button>}</div>{on === "tab" && <p role="status" className="mt-4 rounded-2xl bg-ivory p-4 text-sm">Alerts come while an admin tab is open, also in the background. For alerts with the admin closed, install the server function once: step 5 of the guide.</p>}</>;
 }
 export function CampaignForm() {
   const a = useAct(), [image, setImage] = useState<string | null>(null), say = useUi((s) => s.say);
@@ -109,7 +111,7 @@ export function OrderBell({ ring, seconds, onCounts }: { ring: boolean; seconds:
       if (!live || !d) return;
       onCounts(d.unread, d.pending);
       const id = d.last?.id ?? "";
-      if (last.current !== null && id && id !== last.current) { stop.current(); if (ring) { stop.current = bell(); navigator.vibrate?.([300, 120, 300]); } if (document.hidden && location.protocol !== "file:" && "Notification" in window && Notification.permission === "granted") try { new Notification(d.last!.title, { body: d.last!.body, icon: "icons/icon-192.png", tag: id }); } catch { /* phones use the service worker */ } setHit({ title: d.last!.title, body: d.last!.body, href: d.last!.href ?? "/admin/orders" }); document.title = `(1) ${d.last!.title}`; r.refresh(); }
+      if (last.current !== null && id && id !== last.current) { stop.current(); if (ring) { stop.current = bell(); navigator.vibrate?.([300, 120, 300]); } if (document.hidden && tabAlerts()) void showHere(d.last!.title, d.last!.body, d.last!.href ?? "/admin/orders", id).catch(() => {}); setHit({ title: d.last!.title, body: d.last!.body, href: d.last!.href ?? "/admin/orders" }); document.title = `(1) ${d.last!.title}`; r.refresh(); }
       last.current = id;
     };
     void look(); const t = setInterval(look, 8_000), back = () => { if (!document.hidden) void look(); };

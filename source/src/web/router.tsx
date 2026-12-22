@@ -14,8 +14,13 @@ export function navigate(to: string, o: { replace?: boolean; scroll?: boolean } 
   if (!o.replace) { history.replaceState({ y: scrollY }, ""); history.pushState({ y: 0 }, "", href); } else history.replaceState({ y: 0 }, "", href);
   spot = s; subs.forEach((f) => f()); show(false, s.hash, o.scroll === false ? scrollY : 0);
 }
+/** A page whose data was already asked for while the pointer was still on its link. */
+let early: { key: string; at: number; v: Promise<ReactNode>; ready: boolean } | null = null;
+const keyOf = (s: Spot) => `${s.pathname}?${s.search}`;
+/** A thin line at the top while something is on its way, so a click always shows at once that it was heard. */
+const busy = (on: boolean) => { let b = document.getElementById("bar"); if (!b) { if (!on) return; b = document.createElement("div"); b.id = "bar"; b.setAttribute("aria-hidden", "true"); document.body.append(b); } b.className = on ? "on" : "end"; };
 /** `keep` redraws with what was just fetched instead of asking for everything again. */
-export const refresh = (keep?: boolean) => { if (keep !== true) caches.clear(); show(true); };
+export const refresh = (keep?: boolean) => { early = null; if (keep !== true) caches.clear(); show(true); };
 /** Pages were written as functions that wait for their data. This runs them, however deep they sit, before React draws anything. */
 export async function settle(n: ReactNode): Promise<ReactNode> {
   if (Array.isArray(n)) return Promise.all(n.map(settle));
@@ -26,17 +31,20 @@ export async function settle(n: ReactNode): Promise<ReactNode> {
   const done = await settle(kids);
   return Array.isArray(done) ? cloneElement(n, {}, ...done) : cloneElement(n, {}, done);
 }
-export type Build = (s: Spot) => Promise<ReactNode>;
-export function Router({ build, fail, first }: { build: Build; fail: (e: unknown, again: () => void) => ReactNode; first?: () => void }) {
+export type Build = (s: Spot, again: boolean) => Promise<ReactNode>;
+/** `wait` draws the frame of the next page at once, before its data is there. */
+export function Router({ build, fail, first, wait }: { wait?: (s: Spot) => ReactNode; build: Build; fail: (e: unknown, again: () => void) => ReactNode; first?: () => void }) {
   const [view, set] = useState<ReactNode>(null);
   useEffect(() => {
-    let turn = 0, begun = false;
+    let turn = 0, begun = false, shown = "", hover: ReturnType<typeof setTimeout> | undefined;
     const run = async (again: boolean, hash = "", y = 0) => {
       const id = ++turn;
-      let next: ReactNode;
-      try { next = await build(spot); }
-      catch (e) { if (e instanceof Go) return void navigate(e.to, { replace: true }); next = fail(e, () => void run(true)); }
+      let next: ReactNode; const at = spot, k = keyOf(at), pre = !again && early?.key === k && Date.now() - early.at < 8000 ? early : null; early = null;
+      if (begun && !again) { busy(true); if (!pre?.ready && at.pathname !== shown) { const w = wait?.(at); if (w) { set(w); shown = at.pathname; scrollTo({ top: 0, behavior: "instant" }); } } }
+      try { next = await (pre?.v ?? build(at, again)); }
+      catch (e) { if (id !== turn) return; if (e instanceof Go) return void navigate(e.to, { replace: true }); next = fail(e, () => void run(true)); }
       if (id !== turn) return;
+      if (!again) busy(false); shown = at.pathname;
       startTransition(() => set(next));
       if (!begun) { begun = true; first?.(); }
       if (!again) requestAnimationFrame(() => setTimeout(() => { const el = hash.length > 1 && document.getElementById(decodeURIComponent(hash.slice(1))); const l = (window as { __lenis?: { scrollTo(y: number, o: object): void } }).__lenis; if (el) el.scrollIntoView(); else if (l) l.scrollTo(y, { immediate: true, force: true }); else scrollTo({ top: y, behavior: "instant" }); }));
@@ -54,7 +62,10 @@ export function Router({ build, fail, first }: { build: Build; fail: (e: unknown
     };
     const submit = (e: SubmitEvent) => { const f = e.target as HTMLFormElement; if (e.defaultPrevented || f.method !== "get") return; e.preventDefault(); const q = new URLSearchParams([...new FormData(f)].filter((x): x is [string, string] => typeof x[1] === "string" && x[1] !== "")); navigate(`${spot.pathname}${q.size ? `?${q}` : ""}`); };
     const near = (e: Event) => { const a = (e.target as Element).closest?.("a"), s = a && fromUrl(a.href); if (s?.pathname.startsWith("/product/")) void import("../lib/catalog").then((m) => m.getProduct(decodeURIComponent(s.pathname.slice(9)))).catch(() => {}); };
-    if (!IS_ADMIN) { document.addEventListener("pointerover", near, { passive: true }); document.addEventListener("touchstart", near, { passive: true }); }
+    // In the admin every link is asked for a moment before the click, which hides most of the way to the database and back.
+    const load = (e: Event) => { clearTimeout(hover); const a = (e.target as Element).closest?.("a"), s = a && !a.target && a.getAttribute("href") && fromUrl(a.href); if (!s || file(s) !== "admin" || location.protocol === "file:") return; const k = keyOf(s); if (k === keyOf(spot) || (early?.key === k && Date.now() - early.at < 6000)) return; hover = setTimeout(() => { const x = { key: k, at: Date.now(), v: build(s, false), ready: false }; x.v.then(() => { x.ready = true; }, () => { if (early === x) early = null; }); early = x; }, e.type === "pointerover" ? 60 : 0); };
+    if (IS_ADMIN) { document.addEventListener("pointerover", load, { passive: true }); document.addEventListener("pointerdown", load, { passive: true }); }
+    else { document.addEventListener("pointerover", near, { passive: true }); document.addEventListener("touchstart", near, { passive: true }); }
     addEventListener("popstate", pop); document.addEventListener("click", click); document.addEventListener("submit", submit);
     void run(false, spot.hash);
     return () => { removeEventListener("popstate", pop); document.removeEventListener("click", click); document.removeEventListener("submit", submit); };

@@ -225,7 +225,7 @@ const STATUS: Record<string, string> = { CONFIRMED: "Your order is confirmed and
 const DO: Record<string, (d: Any, req: Request, ip: string) => Promise<unknown>> = {
   async pay(d, _r, ip) { const o = await orderBy(String(d.number), String(d.key)); if (!o) throw new Fail(404, "Order not found."); await rpc("kt_rate", { k: `pay:${o.number}`, max: 10, secs: 900 }); return { redirect: await pay(o, ip) }; },
   async announce(d) { const o = await orderBy(String(d.number), String(d.key)); if (o?.paymentMethod === "COD") later(announce(o)); return {}; },
-  async sweep(_d, req) { await need(req, "orders.view"); later(sweep()); return {}; },
+  async sweep(_d, req) { await need(req, "orders.view"); later(Promise.all([sweep(), vapid()])); return {}; },
   /** Which services have their keys. Remembered, so the checkout only offers what works. */
   async status(_d, req) { await need(req, "settings.manage"); const g = Object.fromEntries(Object.entries(GATEWAYS).map(([k, x]) => [k, x.ready()])); await db("Settings?on_conflict=key", "POST", { key: "gateways", value: g }, "resolution=merge-duplicates"); await vapid(); return { gateways: g, sandbox: { SSLCOMMERZ: /sandbox/.test(ssl().base), BKASH: /sandbox/.test(bk().base), NAGAD: /sandbox/.test(ng().base) }, mail: !!env("RESEND_API_KEY"), meta: !!env("META_CAPI_TOKEN"), site: SITE }; },
   /** Tells the customer what just changed on their order. */

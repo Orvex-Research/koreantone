@@ -38,7 +38,7 @@ export function Shell({ admin, unread: un, pending: pe, alerts, children }: { al
       <aside className="no-print sticky top-0 hidden h-svh lacquer flex-col p-4 text-white lg:flex"><Link href="/admin" aria-label="Dashboard" className="mb-6 block px-3 pt-3"><Logo light /></Link><div className="no-bar flex-1 overflow-y-auto">{nav}</div>{me}</aside>
       <div className="min-w-0">
         <header className="no-print sticky top-0 z-30 flex h-15 items-center gap-2 border-b border-line bg-white/85 px-4 backdrop-blur lg:hidden"><button aria-label="Open menu" className="grid size-11 place-items-center" onClick={() => setOpen(true)}><Menu size={20} /></button><Logo max={170} /><Link href="/admin/notifications" aria-label={`Notifications, ${unread} unread`} className="relative ml-auto grid size-11 place-items-center"><Bell size={19} />{unread > 0 && <span className="absolute right-2 top-2 size-2 rounded-full bg-clay-deep" />}</Link></header>
-        <main className="mx-auto max-w-[88rem] px-4 py-7 md:px-8 md:py-10"><div key={path} className="admin-in">{children}</div></main>
+        <main className="mx-auto max-w-[88rem] px-4 py-7 md:px-8 md:py-10">{children}</main>
       </div>
       <OrderBell ring={alerts.ring} seconds={alerts.ringSeconds} onCounts={(a, b) => setCounts([a, b])} />
       <Dialog open={open} onClose={() => setOpen(false)} title="Admin menu" side="left"><div className="lacquer flex min-h-full flex-col p-4 text-white"><div className="mb-5 flex items-center justify-between px-3 [&_button]:text-ink"><Logo light /><CloseButton onClick={() => setOpen(false)} /></div><div className="flex-1">{nav}</div>{me}</div></Dialog>
