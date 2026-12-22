@@ -97,5 +97,14 @@ await t("alerts turn on without the server function and pop up for a new order i
     await a.reload(); await a.getByRole("button", { name: "Turn off on this device" }).click(); await a.getByRole("button", { name: "Turn on for this device" }).waitFor(); await full.close();
   } finally { sql(`insert into "Secret" select * from kt_keep on conflict do nothing; drop table kt_keep`); }
 });
+await t("offer poster: fits every screen, shows a whole picture, and the notification card waits its turn", async () => {
+  const save = (v) => boss.rpc("kt_save_setting", { k: "popup", v }).then(ok); sql(`delete from "Settings" where key='alerts'`);
+  try {
+    for (const style of ["design", "picture"]) { await save({ on: true, delay: 1, often: "always", style, image: "/scenes/reimagined.webp", title: "10% off your first order", code: "WELCOME10" });
+      for (const [w, h, dark] of [[320, 568], [401, 861], [820, 1180], [1280, 720], [401, 861, 1]]) { const p = await tab({ viewport: { width: w, height: h }, deviceScaleFactor: 1 }); if (dark) await p.addInitScript(() => localStorage.setItem("ck:kt_theme", "dark")); await p.goto(B); const d = p.locator("dialog.offer[open]"); await d.waitFor(); await p.waitForTimeout(2600); if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/offer-${style}-${w}${dark ? "d" : ""}.png` });
+        assert.equal(await p.getByRole("button", { name: "Yes, notify me" }).count(), 0, "two boxes at once"); const m = await d.evaluate((e) => { const r = e.getBoundingClientRect(), i = e.querySelector("img"), b = i.getBoundingClientRect(); return { wide: e.scrollWidth > e.clientWidth + 1, tall: e.scrollHeight - e.clientHeight, out: r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight, ratio: Math.abs(i.naturalWidth / i.naturalHeight - b.width / b.height), fit: getComputedStyle(i).objectFit }; }); assert.ok(!m.wide && !m.out, `${style} ${w}: ${JSON.stringify(m)}`); assert.ok(m.tall <= (h < 600 ? 60 : 1), `${style} ${w} needs scrolling: ${m.tall}`); assert.equal(m.fit, "contain");
+        await d.getByRole("button", { name: "Close" }).click(); if (w === 401 && !dark) await p.getByRole("button", { name: "Yes, notify me" }).waitFor({ timeout: 6000 }); await p.context().close(); } }
+  } finally { await save({ on: false }); }
+});
 await t("no script errors along the way", async () => assert.deepEqual([...new Set(errs)], []));
 await browser.close(); smtp.close(); stop(); process.exit(end() ? 1 : 0);

@@ -52,7 +52,7 @@ export const SETTINGS = {
     loader: z.enum(["off", "logo", "photo"]).default("logo"), loaderImage: media, hiddenPhotos: z.array(z.string().max(100)).max(50).default([]),
   }),
   i18n: z.object({ words: z.array(z.object({ en: z.string().trim().min(1).max(3000), bn: z.string().trim().max(3000).default(""), ko: z.string().trim().max(3000).default("") })).max(3000).default([]) }),
-  popup: z.object({
+  popup: z.object({ style: z.enum(["design", "picture"]).default("design"),
     on: z.boolean().default(false), image: media, title: s("10% off your first order", 120), text: s("Use this code at checkout.", 400), code: s("WELCOME10", 40), button: s("Shop now", 40), href: z.preprocess((v) => (v === "" || v == null ? "/shop" : v), safeUrl),
     where: z.enum(["home", "all"]).default("home"), often: z.enum(["always", "day", "once"]).default("day"), delay: z.coerce.number().int().min(0).max(120).default(3),
     startsAt: z.preprocess((v) => v || null, z.coerce.date().nullable()), endsAt: z.preprocess((v) => v || null, z.coerce.date().nullable()),

@@ -48,7 +48,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
       <main id="main" className="min-h-[60svh]">{children}</main>
       <Footer site={site} content={content} categories={cats} langs={langs} />
       <Overlays />
-      {offer && <OfferPoster key={lang} p={{ image: offer.image, title: offer.title, text: offer.text, code: offer.code, button: offer.button, href: offer.href, where: offer.where, often: offer.often, delay: offer.delay, v: sha256(JSON.stringify([offer.image, offer.title, offer.text, offer.code])).slice(0, 10) }} />}
+      {offer && <OfferPoster key={lang} p={{ image: offer.style === "picture" ? offer.image : null, design: offer.style === "design", title: offer.title, text: offer.text, code: offer.code, button: offer.button, href: offer.href, where: offer.where, often: offer.often, delay: offer.delay, v: sha256(JSON.stringify([offer.style, offer.image, offer.title, offer.text, offer.code])).slice(0, 10) }} />}
       {alerts.push && alerts.ask && <PushAsk text={alerts.askText} delay={alerts.askDelay} />}
       <NewsCenter steps={stepWords(alerts)} />
       <Visits />
