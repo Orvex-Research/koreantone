@@ -1,0 +1,3 @@
+export type LineInput = { variantId: string; quantity: number };
+export type QuoteLine = { variantId: string; productId: string; slug: string; name: string; brand: string; variant: string; sku: string; image: string | null; unitPrice: number; listPrice: number; quantity: number; available: number; lineTotal: number; problem: string | null };
+export type Quote = { lines: QuoteLine[]; subtotal: number; discount: number; shipping: number; total: number; ok: boolean; coupon: { code: string; description: string } | null; couponError: string | null; zone: { name: string; eta: string; freeOver: number | null } | null; shippingEstimated: boolean };

@@ -1,0 +1,134 @@
+@import "tailwindcss";
+
+@theme {
+  /* Fallbacks only. The live values come from Admin, Logo and colours (lib/theme.ts). */
+  --color-white: #ffffff;
+  --color-blush: #f6e0da;
+  --color-ivory: #f9f3eb;
+  --color-clay: #c4866a;
+  --color-clay-deep: #8c5745;
+  --color-gold: #c8a15f;
+  --color-gold-soft: #ebdcc2;
+  --color-ink: #211517;
+  --color-ink-soft: #452c27;
+  --color-stone: #a59690;
+  --color-smoke: #70635f;
+  --color-line: #e3d3cc;
+  --color-petal: #e5c2b4;
+  --color-glow: #efe3cf;
+  --color-mist: #fcf9f4;
+  --color-sky: #2f5d7c;
+  --color-sky-soft: #e2edf4;
+  --color-plum: #6d3f6b;
+  --color-plum-soft: #f1e5f0;
+  --color-good-soft: #e4efe6;
+  --color-warn-soft: #fbeed6;
+  --color-bad-soft: #fae6e4;
+  --color-good: #3f6b4f;
+  --color-warn: #8a5a12;
+  --color-bad: #a3322f;
+  --font-serif: "Hahmlet Variable", "Hind Siliguri", "Nanum Myeongjo", Batang, serif;
+  --font-sans: "Hanken Grotesk Variable", "Hind Siliguri", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+  --ease-silk: cubic-bezier(0.22, 1, 0.36, 1);
+  --shadow-soft: 0 24px 60px -28px color-mix(in srgb, var(--color-clay-deep) 38%, transparent);
+  --breakpoint-xs: 26rem;
+}
+
+@layer base {
+  html { background: var(--color-white); color: var(--color-ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; scrollbar-gutter: stable; }
+  html.lenis { height: auto; }
+  .lenis.lenis-smooth { scroll-behavior: auto !important; }
+  .lenis.lenis-stopped { overflow: clip; }
+  body { overflow-x: clip; }
+  h1, h2, h3 { font-family: var(--font-serif); font-weight: 400; text-wrap: balance; }
+  button, summary, [role="button"] { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 2px solid var(--color-clay-deep); outline-offset: 3px; border-radius: 6px; }
+  ::selection { background: var(--color-clay); color: #fff; }
+  dialog { margin: auto; }
+  input, select, textarea { font: inherit; }
+  /* iOS zooms the page when a focused field is under 16px. */
+  @media (max-width: 767px) { input, select, textarea { font-size: 16px !important; } }
+}
+
+@utility display-xl { font-family: var(--font-serif); font-size: clamp(3rem, 10.4vw, 11rem); line-height: 0.94; letter-spacing: -0.045em; font-weight: 300; }
+@utility display-lg { font-family: var(--font-serif); font-size: clamp(2.5rem, 7.2vw, 7.25rem); line-height: 0.98; letter-spacing: -0.04em; font-weight: 300; }
+@utility display-md { font-family: var(--font-serif); font-size: clamp(1.9rem, 4vw, 3.5rem); line-height: 1.08; letter-spacing: -0.025em; font-weight: 350; }
+@utility shell { width: 100%; max-width: 96rem; margin-inline: auto; padding-inline: clamp(1.15rem, 4vw, 4rem); }
+@utility field {
+  width: 100%; border: 1px solid var(--color-line); background: var(--color-white); border-radius: 14px; padding: 0.8rem 1rem; font-size: 0.95rem; transition: border-color 0.2s, box-shadow 0.2s;
+  &:hover { border-color: var(--color-clay); }
+  &:focus { outline: none; border-color: var(--color-clay-deep); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-clay) 28%, transparent); }
+  &[aria-invalid="true"] { border-color: var(--color-bad); }
+}
+@utility btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.55rem; min-height: 3rem; padding: 0.7rem 1.6rem; border-radius: 99px; font-weight: 600; font-size: 0.92rem; white-space: nowrap; transition: background-color 0.3s, color 0.3s, border-color 0.3s, opacity 0.3s;
+  &:disabled { opacity: 0.45; }
+}
+@utility btn-ink { background: var(--color-ink); color: var(--color-white); &:hover:not(:disabled) { background: var(--color-clay-deep); } }
+@utility btn-line { border: 1px solid currentColor; &:hover:not(:disabled) { background: var(--color-ink); color: var(--color-white); border-color: var(--color-ink); } }
+@utility btn-soft { background: var(--color-ivory); &:hover:not(:disabled) { background: var(--color-line); } }
+@utility gilt { background: linear-gradient(100deg, var(--color-gold), color-mix(in srgb, var(--color-gold) 45%, #fff) 45%, var(--color-gold)); }
+@utility lacquer { background: radial-gradient(90% 120% at 100% 0, color-mix(in srgb, var(--color-clay-deep) 55%, transparent), transparent 60%), radial-gradient(70% 90% at 0 100%, color-mix(in srgb, var(--color-gold) 16%, transparent), transparent 65%), var(--color-ink); }
+@utility no-bar { scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
+
+.link { background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat; transition: background-size 0.5s var(--ease-silk); }
+.link:hover { background-size: 0 1px; background-position: 100% 100%; }
+
+.aurora { background: radial-gradient(60% 55% at 22% 28%, var(--color-petal) 0, transparent 70%), radial-gradient(50% 60% at 80% 22%, var(--color-glow) 0, transparent 70%), radial-gradient(70% 60% at 62% 88%, color-mix(in srgb, var(--color-petal) 82%, var(--color-clay)) 0, transparent 72%), var(--color-blush); }
+.aurora::before { will-change: transform; content: ""; position: absolute; inset: -20%; background: radial-gradient(34% 34% at 30% 40%, color-mix(in srgb, var(--color-white) 82%, var(--color-ivory)), transparent), radial-gradient(30% 34% at 72% 62%, color-mix(in srgb, var(--color-petal) 75%, transparent), transparent); animation: drift 18s ease-in-out infinite alternate; }
+@keyframes drift { to { transform: translate3d(7%, -6%, 0) scale(1.12) rotate(6deg); } }
+@keyframes rise { from { opacity: 0; transform: translateY(0.5em); } }
+.rise { animation: rise 1.3s var(--ease-silk) both; }
+@keyframes page-in { from { opacity: 0; } }
+.page-in { animation: page-in 0.5s ease-out both; }
+@keyframes shimmer { to { background-position: -200% 0; } }
+.skeleton { background: linear-gradient(90deg, var(--color-ivory) 25%, var(--color-mist) 50%, var(--color-ivory) 75%) 0 0 / 200% 100%; animation: shimmer 1.6s linear infinite; border-radius: 18px; }
+
+.prose { line-height: 1.75; color: color-mix(in srgb, var(--color-ink) 84%, var(--color-white)); max-width: 66ch; }
+.prose h2 { font-size: 1.6rem; margin: 2.2em 0 0.6em; color: var(--color-ink); letter-spacing: -0.02em; }
+.prose p { margin: 0 0 1.15em; }
+.prose ul { list-style: disc; padding-left: 1.2em; margin: 0 0 1.15em; }
+
+/* Bangla has marks above and below the line, so tight Latin headline spacing would cut them off. */
+:lang(bn) :is(h1, h2, h3, .display-xl, .display-lg, .display-md, .font-serif) { letter-spacing: 0 !important; line-height: 1.28 !important; }
+:lang(bn) :is(.display-xl) { font-size: clamp(2.5rem, 8vw, 8rem); }
+:lang(bn) :is(.display-lg) { font-size: clamp(2.1rem, 5.6vw, 5.4rem); }
+:lang(ko) :is(h1, h2, h3, .display-xl, .display-lg, .display-md, p) { word-break: keep-all; }
+:lang(ko) :is(.display-xl, .display-lg) { line-height: 1.14; }
+
+/* First-visit cover. It leaves by itself, so a slow script can never trap anyone behind it. */
+.cover { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; overflow: hidden; background: var(--color-blush); animation: cover-out 0.5s var(--ease-silk) 0.45s forwards; pointer-events: none; }
+.cover img { object-fit: cover; }
+.cover-bar { width: 9rem; height: 2px; margin-top: 1.6rem; border-radius: 2px; background: color-mix(in srgb, var(--color-ink) 14%, transparent); overflow: hidden; }
+.cover-bar::after { content: ""; display: block; height: 100%; background: var(--color-gold); transform-origin: left; animation: cover-fill 0.5s var(--ease-silk) both; }
+@keyframes cover-fill { from { transform: scaleX(0); } }
+@keyframes cover-out { to { opacity: 0; visibility: hidden; transform: scale(1.03); } }
+
+/* Admin pages: panels rise in one after another. */
+@keyframes panel-in { from { opacity: 0; transform: translateY(14px); } }
+.admin-in > *, .admin-in > .grid > *, .admin-in tbody > tr { animation: panel-in 0.55s var(--ease-silk) backwards; }
+.admin-in > *:nth-child(2) { animation-delay: 0.05s; } .admin-in > *:nth-child(3) { animation-delay: 0.1s; } .admin-in > *:nth-child(n + 4) { animation-delay: 0.15s; }
+.admin-in > .grid > *:nth-child(2), .admin-in tbody > tr:nth-child(2) { animation-delay: 0.06s; } .admin-in > .grid > *:nth-child(3), .admin-in tbody > tr:nth-child(3) { animation-delay: 0.1s; } .admin-in > .grid > *:nth-child(n + 4), .admin-in tbody > tr:nth-child(n + 4) { animation-delay: 0.14s; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+@media print { .no-print { display: none !important; } @page { margin: 14mm; } }
+
+/* The parcel's journey on the order page. */
+@keyframes drop { 0% { transform: translateY(-46px) rotate(-14deg); opacity: 0; } 18% { opacity: 1; } 55%, 100% { transform: translateY(40px) rotate(4deg); opacity: 1; } }
+.drop { animation: drop 2.8s cubic-bezier(0.5, 0, 0.75, 1) infinite; }
+@keyframes sway { 50% { transform: rotate(-1.3deg) scale(1.012); } } .sway { animation: sway 2.8s ease-in-out infinite; }
+@keyframes stamp { 0% { transform: scale(2.4) rotate(-24deg); opacity: 0; } 60% { transform: scale(0.9) rotate(4deg); opacity: 1; } 100% { transform: none; } } .stamp { animation: stamp 0.7s 0.35s var(--ease-silk) both; }
+@keyframes belt { to { stroke-dashoffset: -24; } } .belt { animation: belt 0.7s linear infinite; } .road { animation: belt2 0.55s linear infinite; } @keyframes belt2 { to { stroke-dashoffset: 38; } }
+@keyframes glide { 0% { transform: translateX(-130px); opacity: 0; } 22%, 74% { transform: none; opacity: 1; } 100% { transform: translateX(130px); opacity: 0; } } .glide { animation: glide 4.4s var(--ease-silk) infinite; }
+@keyframes press { 0%, 26%, 60%, 100% { transform: translateY(-8px); } 38%, 48% { transform: translateY(27px); } } .press { animation: press 4.4s ease-in-out infinite; }
+@keyframes tape { 0%, 40% { stroke-dashoffset: 38; } 52%, 100% { stroke-dashoffset: 0; } } .tape { animation: tape 4.4s linear infinite; }
+@keyframes ride { 50% { transform: translateY(-2.5px) rotate(-0.25deg); } } .ride { animation: ride 0.42s ease-in-out infinite; transform-origin: 180px 130px; }
+@keyframes wheel { to { transform: rotate(360deg); } } .wheel { animation: wheel 0.7s linear infinite; }
+@keyframes wind { 0% { transform: translateX(26px); opacity: 0; } 40% { opacity: 0.8; } 100% { transform: translateX(-34px); opacity: 0; } } .wind { animation: wind 0.95s linear infinite; }
+@keyframes land { 0% { transform: translateY(-96px); } 55% { transform: translateY(0) scaleY(0.93); } 75% { transform: translateY(-9px); } 100% { transform: none; } } .land { animation: land 1.05s cubic-bezier(0.4, 0, 0.6, 1) both; transform-origin: 40px 52px; }
+@keyframes confetti { 0% { transform: none; opacity: 0; } 15% { opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) rotate(420deg); opacity: 0; } } .confetti { animation: confetti 1.7s var(--ease-silk) 3 both; }
+@keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-gold) 70%, transparent); } 100% { box-shadow: 0 0 0 14px transparent; } } .pulse { animation: pulse-ring 1.8s ease-out infinite; }
+@keyframes pop { 0% { transform: scale(0); } 65% { transform: scale(1.25); } } .pop { animation: pop 0.45s var(--ease-silk) both; }

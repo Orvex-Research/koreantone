@@ -1,0 +1,2 @@
+import { T } from "@/components/I18n";
+export const Narrow = ({ title, intro, children }: { title: string; intro?: string; children: React.ReactNode }) => <div className="shell grid gap-10 pt-14 md:grid-cols-[1.2fr_1fr] md:gap-20 md:pt-24"><div><h1 className="display-lg"><T>{title}</T></h1>{intro && <p className="mt-6 max-w-sm text-lg leading-relaxed text-smoke"><T>{intro}</T></p>}</div><div className="w-full max-w-md md:pt-3">{children}</div></div>;

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Product – Korean Tone</title>
+<meta name="description" content="Shop Korean skincare and makeup in Bangladesh: serums, toners, sunscreen and more. Cash on delivery, bKash and Nagad, delivered to every district.">
+<meta property="og:title" content="Product – Korean Tone">
+<meta property="og:description" content="Shop Korean skincare and makeup in Bangladesh: serums, toners, sunscreen and more. Cash on delivery, bKash and Nagad, delivered to every district.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://koreantone.com/scenes/hero.webp">
+<link rel="icon" href="icons/icon-48.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preload" as="script" href="js/store.js?v=mxz40lj1">
+<link rel="stylesheet" href="css/style.css?v=mxz40lj1">
+<script>
+/* Runs before the first paint: the saved colours and dark mode, so the page never flashes. */
+(function () {
+  try {
+    var css = localStorage.getItem("kt-theme-css"), saved = JSON.parse(localStorage.getItem("kt-boot") || "{}"), d = (saved.settings || {}).display || {};
+    if (css) { var s = document.createElement("style"); s.id = "theme"; s.textContent = css; document.head.appendChild(s); }
+    var mine = localStorage.getItem("ck:kt_theme"), t = (d.themeToggle !== false && mine) || d.theme || "light";
+    if (t === "system") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    document.documentElement.dataset.theme = t;
+  } catch (e) {}
+})();
+</script>
+</head>
+<body>
+<div id="root"></div>
+<div id="wait" aria-hidden="true"><i></i></div>
+<noscript>Please turn on JavaScript to use this shop.</noscript>
+<script src="config.js"></script>
+<script>
+/* Asks for the shop's settings while the rest of the page is still loading, which saves a round trip. */
+(function (c) { if (c && /^https?:/.test(c.url) && !/YOUR-/.test(c.url + c.key)) window.KT_BOOT = fetch(c.url.replace(/\/+$/, "") + "/rest/v1/rpc/kt_boot", { method: "POST", headers: { apikey: c.key, "Content-Type": "application/json" }, body: "{}" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); })(window.KT_CONFIG);
+</script>
+<script src="js/store.js?v=mxz40lj1"></script>
+</body>
+</html>

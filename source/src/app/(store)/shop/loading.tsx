@@ -1,0 +1,1 @@
+export default function Loading() { return <div className="shell pt-28" role="status" aria-label="Loading"><div className="skeleton h-16 w-2/3 max-w-xl" /><div className="mt-12 grid grid-cols-2 gap-5 lg:grid-cols-4">{[1, 2, 3, 4].map((i) => <div key={i} className="skeleton aspect-3/4" />)}</div></div>; }

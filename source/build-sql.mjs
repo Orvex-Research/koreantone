@@ -1,0 +1,26 @@
+/** Joins the database files into the two you paste into Supabase. */
+import { readFileSync as r, writeFileSync as w } from "node:fs";
+const at = (f) => r(new URL(`./sql/${f}`, import.meta.url), "utf8"), D = r(new URL("./src/lib/districts.ts", import.meta.url), "utf8").match(/"([^"]+)"/)[1].split(",");
+const districts = `CREATE TABLE "Districts" (name text PRIMARY KEY);\nINSERT INTO "Districts" VALUES ${D.map((d) => `('${d.replace(/'/g, "''")}')`).join(", ")};\n`;
+w(new URL("../supabase/1-setup.sql", import.meta.url), `-- KOREAN TONE, step 1 of 2. Paste all of this into Supabase > SQL Editor > New query, then press Run. Run it once, on a new project.\n${at("tables.sql")}${districts}${at("base-raw.sql")}\n${at("functions.sql")}\nselect case when exists (select 1 from pg_policies where schemaname = 'storage' and policyname = 'kt media write') then 'Setup finished. Now run 2-demo.sql' else 'Setup finished, but file storage needs one more step. Send this message to your developer. You can run 2-demo.sql now' end as result;\n`);
+w(new URL("../supabase/2-demo.sql", import.meta.url), `-- KOREAN TONE, step 2 of 2. Homepage, menus, texts and 24 sample products. Everything can be changed or deleted from the admin page.\nset session_replication_role = origin;\n${at("demo-raw.sql")}\nselect 'Demo content added' as result;\n`);
+w(new URL("../supabase/update-functions.sql", import.meta.url), `-- Only for later updates: renews the rules without touching your data.\n${at("functions.sql")}`);
+/** Everything an existing project needs in one go. It can be run again without harm and never overwrites what the owner changed. */
+const demo = at("demo-raw.sql").split(/;\n(?=INSERT INTO)/).map((q) => q.trim().replace(/;$/, "") + "\nON CONFLICT DO NOTHING;").join("\n");
+/** If the owner already made a category, brand or ingredient with the same web address, it takes over the demo's id, so the sample products attach to it. */
+const adopt = ["Categories", "Brands", "Ingredients"].map((t) => { const q = at("demo-raw.sql").split(/;\n(?=INSERT INTO)/).find((x) => x.includes(`INSERT INTO "${t}"`)), cols = /\(([^)]*)\)/.exec(q)[1].split(", ").map((c) => c.replace(/"/g, "")); const rows = [...q.matchAll(/^\t\('([a-z0-9]+)', (?:'(?:CATEGORY|COLLECTION)', )?'((?:[^']|'')*)', (?:'[^a-z]*', )?'([a-z0-9-]+)'/gm)]; if (rows.length < 5 || !cols.includes("slug")) throw new Error(`Could not read ${t}`); return rows.map(([, id, name, slug]) => `update "${t}" set id = '${id}' where (slug = '${slug}'${t === "Categories" ? "" : ` or name = '${name}'`}) and id <> '${id}' and not exists (select 1 from "${t}" where id = '${id}');`).join("\n"); }).join("\n");
+w(new URL("../supabase/3-update.sql", import.meta.url), `-- KOREAN TONE update. Paste all of this into Supabase > SQL Editor > New query and press Run. Your own changes stay as they are.
+${at("functions.sql")}
+-- An empty shop gets its homepage, menus, texts and 24 sample products.
+do $kt$ begin
+if not exists (select 1 from "HomepageSections") then
+${adopt}
+${demo}
+end if;
+end $kt$;
+-- Dhaka 80, outside 120. A charge you already changed yourself is left alone.
+update "ShippingZone" set charge = 80 where name = 'Inside Dhaka' and charge = 70;
+-- With every payment method off nobody could order, so Cash on Delivery is switched on.
+update "Settings" set value = value || '{"COD": true}' where key = 'payments' and not coalesce((value ->> 'COD')::boolean, true) and not coalesce((value ->> 'BKASH')::boolean, true) and not coalesce((value ->> 'NAGAD')::boolean, true) and not coalesce((value ->> 'SSLCOMMERZ')::boolean, true);
+select 'Update finished' as result, (select count(*) from "Products") as products, (select count(*) from "HomepageSections") as homepage_sections, (select string_agg(name || ' ' || charge, ', ' order by sort) from "ShippingZone" where active) as delivery;
+`);

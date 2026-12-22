@@ -1,0 +1,8 @@
+# Made from the GitHub or Cloudflare settings when the site goes online. Your own copy stays on your computer.
+site/config.js
+node_modules/
+tests/.*
+.env
+.env.*
+.DS_Store
+Thumbs.db

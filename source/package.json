@@ -1,0 +1,43 @@
+{
+  "name": "korean-tone-html",
+  "version": "4.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "sql": "node build-sql.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/hahmlet": "^5.3.1",
+    "@fontsource-variable/hanken-grotesk": "^5.3.1",
+    "@fontsource/hind-siliguri": "^5.3.1",
+    "@pdf-lib/fontkit": "^1.1.1",
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
+    "@supabase/supabase-js": "^2.121.0",
+    "@types/leaflet": "^1.9.23",
+    "framer-motion": "^15.0.3",
+    "gsap": "^3.15.1",
+    "leaflet": "^1.9.4",
+    "lenis": "^1.3.32",
+    "lucide-react": "^1.94.0",
+    "pdf-lib": "^1.17.1",
+    "qrcode-generator": "^2.0.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "regenerator-runtime": "^0.14.1",
+    "three": "^0.182.0",
+    "zod": "^4.6.7",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.182.0",
+    "esbuild": "^0.25.0",
+    "sharp": "^0.35.6",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.3"
+  }
+}

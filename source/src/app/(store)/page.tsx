@@ -1,0 +1,67 @@
+import { T } from "@/components/I18n";
+import Link from "next/link";
+import { cached } from "@/lib/cache";
+import { boot } from "@/lib/boot";
+import { db } from "@/lib/db";
+import { getBanners, getFeatured, getHome, getModel, getNav, getPosts, getProductsByIds, type ProductCard } from "@/lib/catalog";
+import { getSetting } from "@/lib/settings";
+import { Hero } from "@/components/home/Hero";
+import { Banners, Collections, Detail, Editorial, Gallery, Glow, Ingredients, Story, VideoBlock, Viewer } from "@/components/home/Sections";
+import { Slides } from "@/components/home/Slides";
+import { Carousel } from "@/components/home/Carousel";
+import { Reveal } from "@/components/home/anim";
+import { Newsletter } from "@/components/store/Newsletter";
+import { PostCard } from "@/components/store/PostCard";
+import type { Metadata } from "next";
+import { Empty } from "@/components/ui";
+
+const ingredientRows = cached("ingredients", () => db.ingredient.findMany({ orderBy: { name: "asc" } }));
+const getIngredients = async () => (await boot()).ingredients ?? ingredientRows();
+const pick = async (ids: string[] | undefined, n: number) => { const r = ids?.length ? await getProductsByIds(ids) : []; return (r.length ? r : await getFeatured(n)).slice(0, Math.max(n, ids?.length ?? 0)); };
+/** A product set to "No 3D", or an empty shop, still gets the house bottle in the opening scene. */
+const solid = (m?: ProductCard["model"]): ProductCard["model"] => (m && m.shape !== "none" ? m : { shape: "dropper", tint: "#dc927c", cap: "#c08a6a", url: null, name: "Radiance Serum", brand: "Korean Tone" } as ProductCard["model"]);
+const spots = async (items: ProductCard[]) => {
+  const rows = await db.product.findMany({ where: { id: { in: items.map((i) => i.id) } }, select: { id: true, benefits: true, tagline: true, howToUse: true, ingredients: { take: 1, orderBy: { sort: "asc" }, include: { ingredient: true } } } });
+  return items.map((p) => {
+    const r = rows.find((x) => x.id === p.id), ing = r?.ingredients[0]?.ingredient;
+    return { ...p, spots: [{ title: r?.tagline || p.name, text: r?.benefits[0] ?? "" }, ing ? { title: ing.name, text: ing.description } : { title: "Made to last", text: r?.benefits[1] ?? "" }, { title: "How to use", text: r?.howToUse ?? "" }].filter((s) => s.text) };
+  });
+};
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
+export default async function Home() {
+  const sections = await getHome();
+  // Section content was validated against its type when it was saved.
+  const render = async (s: { id: string; type: string; label: string; content: unknown }) => {
+    const c = s.content as any;
+    switch (s.type) {
+      case "HERO": { const own = c.model && (await getModel(c.model)), model = own ? own.model : solid((await pick(c.products, 1))[0]?.model); return model ? <Hero c={{ ...c, chapters: c.chapters ?? [] }} model={model} /> : null; }
+      case "STORY": return <Story c={c} />;
+      case "VIDEO": return <VideoBlock c={c} />;
+      case "SLIDES": { const items = await getBanners("SLIDER"); return items.length ? <Slides items={items} effect={c.effect || "coverflow"} seconds={Math.max(3, Number(c.seconds) || 6)} label={s.label} /> : null; }
+      case "INGREDIENTS": { const items = await getIngredients(); return items.length ? <Ingredients c={c} items={items} /> : null; }
+      case "GLOW": return <Glow c={c} />;
+      case "GALLERY": { const items = await pick(c.products, 8); return items.length ? <Gallery c={c} items={items} /> : null; }
+      case "DETAIL": return <Detail c={c} />;
+      case "VIEWER": {
+        const own = (await Promise.all(((c.models ?? []) as string[]).map((id) => getModel(id)))).flatMap((m, i) => (m ? [{ ...(m.product ?? { id: `m${i}`, slug: "", now: 0, images: [] }), name: m.name, model: m.model }] : []));
+        // Models chosen on their own replace the featured fallback, but not products the admin picked.
+        const rest = own.length && !c.products?.length ? [] : await spots((await pick(c.products, 5)).filter((x) => x.model.shape !== "none").slice(0, 5));
+        return own.length + rest.length ? <Viewer c={c} items={[...own, ...rest]} /> : null;
+      }
+      case "CAROUSEL": { const items = await pick(c.products, 6); return items.length ? <Carousel title={c.title} items={items} /> : null; }
+      case "COLLECTIONS": { const items = (await getNav()).categories.filter((x) => x.featured); return items.length ? <Collections c={c} items={items} /> : null; }
+      case "BANNERS": { const items = await getBanners("HOME"); return items.length ? <Banners items={items} /> : null; }
+      case "EDITORIAL": return <Editorial c={c} />;
+      case "JOURNAL": { const posts = await getPosts(3); return posts.length ? <section className="shell py-24 md:py-36"><div className="mb-10 flex flex-wrap items-end justify-between gap-5"><Reveal text={c.title || "Journal"} className="display-lg" /><Link href="/journal" className="link font-semibold"><T>Read the journal</T></Link></div><div className="grid gap-8 md:grid-cols-3">{posts.map((p) => <PostCard key={p.id} p={p} />)}</div></section> : null; }
+      case "NEWSLETTER": return <section className="aurora relative overflow-hidden"><div className="shell relative flex flex-col items-center py-28 text-center md:py-40"><Reveal text={c.title} className="display-lg" />{c.body && <p className="mt-6 max-w-md text-lg"><T>{c.body}</T></p>}<div className="w-full max-w-md"><Newsletter button={(await getSetting("content")).newsButton} /></div></div></section>;
+      default: return null;
+    }
+  };
+  const nodes = await Promise.all(sections.map(async (s) => ({ id: s.id, el: await render(s) })));
+  return (
+    <>
+      {nodes.length ? nodes.map((n) => <div key={n.id}>{n.el}</div>) : <div className="shell pt-40"><Empty title="The homepage has no visible sections" body="Turn sections on in Admin, Homepage builder."><Link href="/shop" className="btn btn-ink"><T>Visit the shop</T></Link></Empty></div>}
+    </>
+  );
+}

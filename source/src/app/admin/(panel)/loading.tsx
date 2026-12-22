@@ -1,0 +1,1 @@
+export default function L() { return <div role="status" aria-label="Loading" className="space-y-5"><div className="skeleton h-11 w-56" /><div className="skeleton h-28" /><div className="skeleton h-80" /></div>; }

@@ -1,0 +1,60 @@
+import { createRoot } from "react-dom/client";
+import { useEffect, useState, type ReactNode } from "react";
+import { BrandProvider } from "../components/Brand";
+import { Toast } from "../components/store/Overlays";
+import { Card, Head } from "../components/admin/kit";
+import { renew } from "../lib/boot";
+import { getBrand } from "../lib/brand";
+import { configured, server } from "../lib/sb";
+import { getSetting } from "../lib/settings";
+import { match, paint, query, Trouble, uncover } from "./shared";
+import { Missing, refresh, Router, settle, type Build } from "./router";
+import Panel from "../app/admin/(panel)/layout";
+import * as Login from "../app/admin/login/page";
+import * as Dash from "../app/admin/(panel)/page";
+import * as Analytics from "../app/admin/(panel)/analytics/page";
+import * as Appearance from "../app/admin/(panel)/appearance/page";
+import * as Checkout from "../app/admin/(panel)/checkout/page";
+import * as Customers from "../app/admin/(panel)/customers/page";
+import * as Customer from "../app/admin/(panel)/customers/[id]/page";
+import * as Display from "../app/admin/(panel)/display/page";
+import * as Homepage from "../app/admin/(panel)/homepage/page";
+import * as Inventory from "../app/admin/(panel)/inventory/page";
+import * as Logs from "../app/admin/(panel)/logs/page";
+import * as Media from "../app/admin/(panel)/media/page";
+import * as NoAccess from "../app/admin/(panel)/no-access/page";
+import * as Notes from "../app/admin/(panel)/notifications/page";
+import * as Offers from "../app/admin/(panel)/offers/page";
+import * as Orders from "../app/admin/(panel)/orders/page";
+import * as Order from "../app/admin/(panel)/orders/[id]/page";
+import * as Pages from "../app/admin/(panel)/pages/page";
+import * as Payments from "../app/admin/(panel)/payments/page";
+import * as Products from "../app/admin/(panel)/products/page";
+import * as Product from "../app/admin/(panel)/products/[id]/page";
+import * as Profile from "../app/admin/(panel)/profile/page";
+import * as Reviews from "../app/admin/(panel)/reviews/page";
+import * as Roles from "../app/admin/(panel)/roles/page";
+import * as Security from "../app/admin/(panel)/security/page";
+import * as Seo from "../app/admin/(panel)/seo/page";
+import * as Settings from "../app/admin/(panel)/settings/page";
+import * as Staff from "../app/admin/(panel)/staff/page";
+import * as Visitors from "../app/admin/(panel)/visitors/page";
+import * as Studio from "../app/admin/(panel)/studio/page";
+import * as Model from "../app/admin/(panel)/studio/[id]/page";
+import * as Resource from "../app/admin/(panel)/[resource]/page";
+type Page = { default: (p: any) => ReactNode | Promise<ReactNode> };
+const ROUTES: [string, Page, string?][] = [["/admin/login", Login, "bare"], ["/admin", Dash], ["/admin/analytics", Analytics], ["/admin/appearance", Appearance], ["/admin/checkout", Checkout], ["/admin/customers", Customers], ["/admin/customers/:id", Customer], ["/admin/display", Display], ["/admin/homepage", Homepage], ["/admin/inventory", Inventory], ["/admin/logs", Logs], ["/admin/media", Media], ["/admin/no-access", NoAccess], ["/admin/notifications", Notes], ["/admin/offers", Offers], ["/admin/orders", Orders], ["/admin/orders/:id", Order], ["/admin/pages", Pages], ["/admin/payments", Payments], ["/admin/products", Products], ["/admin/products/:id", Product], ["/admin/profile", Profile], ["/admin/reviews", Reviews], ["/admin/roles", Roles], ["/admin/security", Security], ["/admin/seo", Seo], ["/admin/settings", Settings], ["/admin/staff", Staff], ["/admin/visitors", Visitors], ["/admin/studio", Studio], ["/admin/studio/:id", Model], ["/admin/:resource", Resource]];
+const frame = async (el: ReactNode, bare?: boolean) => { await paint(); const [brand, labels, site] = await Promise.all([getBrand(), getSetting("labels"), getSetting("site")]); document.title = `Admin – ${site.name}`; return <BrandProvider brand={brand} labels={labels}>{bare ? el : await settle(<Panel>{[<div key="page">{el}</div>]}</Panel>)}<Toast /></BrandProvider>; };
+const build: Build = async (s) => {
+  const m = match(ROUTES, s.pathname); if (!m) throw new Missing();
+  const el = await settle(await m.page.default({ params: Promise.resolve(m.params), searchParams: Promise.resolve(query(s.search)) }));
+  return frame(el, m.group === "bare");
+};
+function Fail({ e, again }: { e: unknown; again: () => void }) {
+  const [v, set] = useState<ReactNode>(null), gone = e instanceof Missing;
+  useEffect(() => { if (!gone) console.error(e); frame(<><Head title={gone ? "Page not found" : "Something went wrong"} /><Card><p>{gone ? "It may have been deleted." : (e as Error).message}</p>{!gone && <button className="btn btn-ink mt-5" onClick={again}>Try again</button>}</Card></>).then(set, () => set(<Trouble title="We can’t open the admin right now" text={(e as Error).message ?? ""} />)); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return v;
+}
+const root = createRoot(document.getElementById("root")!);
+if (!configured) { uncover(); root.render(<Trouble title="One step left: connect Supabase" text="Open config.js in a text editor and put in your project’s address and public key." />); }
+else root.render(<Router build={build} fail={(e, again) => <Fail key={Math.random()} e={e} again={again} />} first={() => { uncover(); void renew().then((c) => { if (c) refresh(); }).catch(() => {}); setTimeout(() => void server({ do: "sweep" }).catch(() => {}), 4000); }} />);

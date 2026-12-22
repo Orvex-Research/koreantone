@@ -1,0 +1,74 @@
+import { cloneElement, isValidElement, startTransition, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { fromUrl, here, IS_ADMIN, toHref, type Spot } from "./url";
+export class Go extends Error { constructor(public to: string) { super("redirect"); } }
+export class Missing extends Error {}
+export const caches = new Map<string, { at: number; v: Promise<unknown> }>();
+let spot = here(); const subs = new Set<() => void>(), sub = (f: () => void) => { subs.add(f); return () => void subs.delete(f); };
+export const useSpot = () => useSyncExternalStore(sub, () => spot);
+let show: (again: boolean, hash?: string, y?: number) => void = () => {};
+const file = (s: Spot) => (s.pathname.startsWith("/admin") ? "admin" : "store");
+export function navigate(to: string, o: { replace?: boolean; scroll?: boolean } = {}) {
+  const href = toHref(to), s = fromUrl(href);
+  // Another site, the other half of this one, or a page opened straight from disk: an ordinary page load.
+  if (!s || (file(s) === "admin") !== IS_ADMIN || location.protocol === "file:") return o.replace ? location.replace(href) : location.assign(href);
+  if (!o.replace) { history.replaceState({ y: scrollY }, ""); history.pushState({ y: 0 }, "", href); } else history.replaceState({ y: 0 }, "", href);
+  spot = s; subs.forEach((f) => f()); show(false, s.hash, o.scroll === false ? scrollY : 0);
+}
+/** `keep` redraws with what was just fetched instead of asking for everything again. */
+export const refresh = (keep?: boolean) => { if (keep !== true) caches.clear(); show(true); };
+/** Pages were written as functions that wait for their data. This runs them, however deep they sit, before React draws anything. */
+export async function settle(n: ReactNode): Promise<ReactNode> {
+  if (Array.isArray(n)) return Promise.all(n.map(settle));
+  if (!isValidElement<Record<string, unknown>>(n)) return n;
+  if (typeof n.type === "function" && n.type.constructor.name === "AsyncFunction") { const r = await settle(await (n.type as (p: object) => Promise<ReactNode>)(n.props)); return isValidElement(r) && n.key != null ? cloneElement(r, { key: n.key }) : r; }
+  const kids = n.props.children as ReactNode;
+  if (kids == null || typeof kids !== "object") return n;
+  const done = await settle(kids);
+  return Array.isArray(done) ? cloneElement(n, {}, ...done) : cloneElement(n, {}, done);
+}
+export type Build = (s: Spot) => Promise<ReactNode>;
+export function Router({ build, fail, first }: { build: Build; fail: (e: unknown, again: () => void) => ReactNode; first?: () => void }) {
+  const [view, set] = useState<ReactNode>(null);
+  useEffect(() => {
+    let turn = 0, begun = false;
+    const run = async (again: boolean, hash = "", y = 0) => {
+      const id = ++turn;
+      let next: ReactNode;
+      try { next = await build(spot); }
+      catch (e) { if (e instanceof Go) return void navigate(e.to, { replace: true }); next = fail(e, () => void run(true)); }
+      if (id !== turn) return;
+      startTransition(() => set(next));
+      if (!begun) { begun = true; first?.(); }
+      if (!again) requestAnimationFrame(() => setTimeout(() => { const el = hash.length > 1 && document.getElementById(decodeURIComponent(hash.slice(1))); const l = (window as { __lenis?: { scrollTo(y: number, o: object): void } }).__lenis; if (el) el.scrollIntoView(); else if (l) l.scrollTo(y, { immediate: true, force: true }); else scrollTo({ top: y, behavior: "instant" }); }));
+    };
+    show = run; history.scrollRestoration = "manual";
+    const pop = (e: PopStateEvent) => { const s = here(), same = s.pathname + s.search === spot.pathname + spot.search; spot = s; subs.forEach((f) => f()); if (!same) void run(false, s.hash, e.state?.y ?? 0); };
+    const click = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = (e.target as Element).closest?.("a"); if (!a) return;
+      const raw = a.getAttribute("href") ?? "";
+      if (raw.startsWith("/api/")) { e.preventDefault(); return void import("./files").then((m) => m.download(raw)); }
+      if (a.target && a.target !== "_self" || a.hasAttribute("download") || raw.startsWith("#") || !raw) return;
+      const s = fromUrl(a.href); if (!s || (file(s) === "admin") !== IS_ADMIN || location.protocol === "file:") return;
+      e.preventDefault(); navigate(`${s.pathname}${s.search.size ? `?${s.search}` : ""}${s.hash}`);
+    };
+    const submit = (e: SubmitEvent) => { const f = e.target as HTMLFormElement; if (e.defaultPrevented || f.method !== "get") return; e.preventDefault(); const q = new URLSearchParams([...new FormData(f)].filter((x): x is [string, string] => typeof x[1] === "string" && x[1] !== "")); navigate(`${spot.pathname}${q.size ? `?${q}` : ""}`); };
+    const near = (e: Event) => { const a = (e.target as Element).closest?.("a"), s = a && fromUrl(a.href); if (s?.pathname.startsWith("/product/")) void import("../lib/catalog").then((m) => m.getProduct(decodeURIComponent(s.pathname.slice(9)))).catch(() => {}); };
+    if (!IS_ADMIN) { document.addEventListener("pointerover", near, { passive: true }); document.addEventListener("touchstart", near, { passive: true }); }
+    addEventListener("popstate", pop); document.addEventListener("click", click); document.addEventListener("submit", submit);
+    void run(false, spot.hash);
+    return () => { removeEventListener("popstate", pop); document.removeEventListener("click", click); document.removeEventListener("submit", submit); };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return view;
+}
+export type Meta = Record<string, any>;
+/** Fills in the title and description that search engines and browser tabs read. */
+export function head(m: Meta, base: { title: string; template: string; description: string; image: string; index: boolean; site: string; canonical?: string; verify: Record<string, string> }) {
+  const set = (k: "name" | "property", n: string, v?: string | null) => { let e = document.head.querySelector<HTMLMetaElement>(`meta[${k}="${n}"]`); if (!v) return e?.remove(); if (!e) { e = document.createElement("meta"); e.setAttribute(k, n); document.head.append(e); } e.content = v; };
+  const t = typeof m.title === "string" ? base.template.replace("%s", m.title) : m.title?.absolute ?? base.title, d = m.description ?? base.description, img = m.openGraph?.images?.[0]?.url ?? base.image;
+  document.title = t; set("name", "description", d); set("property", "og:title", m.openGraph?.title ?? t); set("property", "og:description", d); set("property", "og:site_name", base.site); set("property", "og:type", "website"); set("property", "og:image", img ? new URL(toHref(img), document.baseURI).href : null); set("name", "twitter:card", "summary_large_image");
+  set("name", "robots", base.index && m.robots?.index !== false ? "index, follow, max-image-preview:large" : m.robots?.follow && base.index ? "noindex, follow" : "noindex");
+  for (const [k, v] of Object.entries(base.verify)) set("name", k, v);
+  let l = document.head.querySelector<HTMLLinkElement>("link[rel=canonical]"); const c = m.alternates?.canonical;
+  if (!c || !base.canonical) return l?.remove(); if (!l) { l = document.createElement("link"); l.rel = "canonical"; document.head.append(l); } l.href = new URL(toHref(c).replace(/^index\.html/, ""), base.canonical).href;
+}

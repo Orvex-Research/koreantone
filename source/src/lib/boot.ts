@@ -1,0 +1,13 @@
+import { rpc } from "./sb";
+export type Boot = { country: string | null; ip: string; blocked?: boolean; push?: boolean; home?: any[]; banners?: any[]; zones?: any[]; ingredients?: any[]; settings: Record<string, any>; categories: any[]; brands: any[] };
+const KEY = "kt-boot"; let now: Promise<Boot> | null = null, saved: string | null = null;
+const load = async (): Promise<Boot> => { try { const w = window as unknown as { KT_BOOT?: Promise<Boot | null> }, early = w.KT_BOOT ? await w.KT_BOOT : null; w.KT_BOOT = undefined; const b = early?.settings ? early : await rpc<Boot>("kt_boot"); try { localStorage.setItem(KEY, JSON.stringify(b)); } catch { /* full */ } return b; } catch (e) { if ((e as { status?: number }).status === 403) return { country: null, ip: "", blocked: true, settings: {}, categories: [], brands: [] }; throw e; } };
+/** Settings, menus and brands arrive in one request. A returning visitor starts from the last copy while a new one is fetched. */
+export function boot(): Promise<Boot> {
+  if (now) return now;
+  try { saved = localStorage.getItem(KEY); } catch { /* private mode */ }
+  if (saved) { now = Promise.resolve(JSON.parse(saved) as Boot); return now; }
+  return now = load().catch((e) => { now = null; throw e; });
+}
+/** Fetches again and says whether anything visible changed. */
+export async function renew(): Promise<boolean> { const b = await load(), s = JSON.stringify(b), changed = s !== (saved ?? JSON.stringify(await now)); saved = s; now = Promise.resolve(b); return changed; }

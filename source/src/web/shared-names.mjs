@@ -1,0 +1,2 @@
+/** Modules that must exist only once on a page. Bundles that load later take them from the first one. */
+export default ["react", "react-dom", "react/jsx-runtime.js", "src/components/I18n.tsx", "src/components/Brand.tsx", "src/lib/client.ts", "src/web/router.tsx", "src/web/url.ts", "src/lib/sb.ts", "src/lib/auth.ts", "src/lib/db.ts", "src/lib/boot.ts", "src/lib/settings.ts", "src/lib/brand.ts", "src/lib/mail.ts"];

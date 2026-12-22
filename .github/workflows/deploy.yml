@@ -1,0 +1,35 @@
+# Puts the site online with GitHub Pages every time you push.
+# GitHub Pages is for trying the site out: its rules don't allow running a shop on it. See GITHUB-BANGLA.html for the real shop.
+name: Put site online
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.done.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: pages
+        uses: actions/configure-pages@v6
+      - name: Put the project address and key in place
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL || vars.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY || vars.SUPABASE_KEY }}
+          SITE_URL: ${{ steps.pages.outputs.base_url }}
+        run: node deploy/config.mjs
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: done
+        uses: actions/deploy-pages@v5

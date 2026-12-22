@@ -1,0 +1,4 @@
+export type Metadata = Record<string, any>;
+type R = any;
+export type Address = R; export type Review = R; export type Order = R; export type OrderItem = R; export type Model3D = R; export type Coupon = R; export type BlogPost = R; export type Category = R; export type Ingredient = R; export type Banner = R; export type OrderEvent = R; export type Payment = R; export type Refund = R; export type OrderStatus = string; export type PaymentMethod = string; export type PaymentStatus = string; export type MediaAsset = R; export type PublishStatus = string; export type ReviewStatus = string;
+export declare namespace Prisma { type ProductInclude = R; type ProductGetPayload<T> = R; type OrderWhereInput = R; type ProductWhereInput = R; type SignInWhereInput = R; type ActivityLogWhereInput = R; type UserWhereInput = R; type ReviewWhereInput = R; type ProductOrderByWithRelationInput = R; type ProductVariantWhereInput = R; type InputJsonObject = R; type TransactionClient = R }

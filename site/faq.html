@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Questions and answers – Korean Tone</title>
+<meta name="description" content="Delivery, payment and returns, answered.">
+<meta property="og:title" content="Questions and answers – Korean Tone">
+<meta property="og:description" content="Delivery, payment and returns, answered.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://koreantone.com/scenes/hero.webp">
+<link rel="icon" href="icons/icon-48.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preload" as="script" href="js/store.js?v=mxz40lj1">
+<link rel="stylesheet" href="css/style.css?v=mxz40lj1">
+<script>
+/* Runs before the first paint: the saved colours and dark mode, so the page never flashes. */
+(function () {
+  try {
+    var css = localStorage.getItem("kt-theme-css"), saved = JSON.parse(localStorage.getItem("kt-boot") || "{}"), d = (saved.settings || {}).display || {};
+    if (css) { var s = document.createElement("style"); s.id = "theme"; s.textContent = css; document.head.appendChild(s); }
+    var mine = localStorage.getItem("ck:kt_theme"), t = (d.themeToggle !== false && mine) || d.theme || "light";
+    if (t === "system") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    document.documentElement.dataset.theme = t;
+  } catch (e) {}
+})();
+</script>
+</head>
+<body>
+<div id="root"><main class="shell"><h1>Questions and answers</h1><p>Delivery in Dhaka and every other district, cash on delivery, bKash and Nagad, returns and order tracking.</p><ul><li><a href="shop.html">Shop all Korean skincare and makeup</a></li><li><a href="category.html?p=serum">Korean serums</a></li><li><a href="category.html?p=sunscreen">Korean sunscreen</a></li><li><a href="category.html?p=toner">Korean toners</a></li><li><a href="category.html?p=moisturizer">Moisturisers and creams</a></li><li><a href="category.html?p=face-wash">Face wash and cleansers</a></li><li><a href="category.html?p=face-mask">Face masks</a></li><li><a href="category.html?p=makeup">Korean makeup</a></li><li><a href="collections.html">Collections</a></li><li><a href="journal.html">Skincare journal</a></li><li><a href="faq.html">Questions about delivery and payment</a></li><li><a href="track.html">Track an order</a></li><li><a href="about.html">About Korean Tone</a></li><li><a href="contact.html">Contact</a></li></ul></main></div>
+<div id="wait" aria-hidden="true"><i></i></div>
+<noscript>Please turn on JavaScript to use this shop.</noscript>
+<script src="config.js"></script>
+<script>
+/* Asks for the shop's settings while the rest of the page is still loading, which saves a round trip. */
+(function (c) { if (c && /^https?:/.test(c.url) && !/YOUR-/.test(c.url + c.key)) window.KT_BOOT = fetch(c.url.replace(/\/+$/, "") + "/rest/v1/rpc/kt_boot", { method: "POST", headers: { apikey: c.key, "Content-Type": "application/json" }, body: "{}" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); })(window.KT_CONFIG);
+</script>
+<script src="js/store.js?v=mxz40lj1"></script>
+</body>
+</html>
