@@ -27,7 +27,7 @@ export const CONTENT_GROUPS: Group[] = [
     ],
   },
   { title: "Homepage extras", about: "These sit around the sections of the homepage builder.", fields: [
-    { key: "trust", label: "Delivery and payment strip", help: "Under the opening picture. The facts come from your delivery and payment settings", kind: "bool", default: true }, { key: "shelf", label: "Product shelf", help: "Nine featured products near the top, the first one large", kind: "bool", default: true }, T("shelfTitle", "Shelf title", "Loved right now", { max: 80 }),
+    { key: "trust", label: "Delivery and payment strip", help: "Under the opening picture. The facts come from your delivery and payment settings", kind: "bool", default: false }, { key: "shelf", label: "Product shelf", help: "Nine featured products near the top, the first one large", kind: "bool", default: true }, T("shelfTitle", "Shelf title", "Loved right now", { max: 80 }),
     { key: "guide", label: "Shop guide and questions", help: "At the end of the homepage. It helps people and Google understand what you sell", kind: "bool", default: false }, T("guideTitle", "Guide title", "Korean skincare in Bangladesh", { max: 100 }),
     T("guideText", "Guide text", "Korean serums, toners, sunscreen, face wash and makeup, with prices in taka and delivery to all 64 districts. Order without an account, pay cash when it arrives, and follow your parcel with your phone number.\n\nকোরিয়ান স্কিন কেয়ার ও কসমেটিকস এখন ঘরে বসেই অর্ডার করুন। সারা বাংলাদেশে ডেলিভারি, পণ্য হাতে পেয়ে টাকা দিন।", { kind: "textarea", max: 1200 }),
   ] },
