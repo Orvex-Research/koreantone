@@ -1,5 +1,7 @@
 import { T } from "@/components/I18n";
+import type { ReactNode } from "react";
 import Link from "next/link";
+import { refresh } from "@/web/router";
 import { cached } from "@/lib/cache";
 import { boot } from "@/lib/boot";
 import { db } from "@/lib/db";
@@ -22,12 +24,20 @@ const getIngredients = async () => (await boot()).ingredients ?? ingredientRows(
 const pick = async (ids: string[] | undefined, n: number) => { const r = ids?.length ? await getProductsByIds(ids) : []; return (r.length ? r : await getFeatured(n)).slice(0, Math.max(n, ids?.length ?? 0)); };
 /** A product set to "No 3D", or an empty shop, still gets the house bottle in the opening scene. */
 const solid = (m?: ProductCard["model"]): ProductCard["model"] => (m && m.shape !== "none" ? m : { shape: "dropper", tint: "#dc927c", cap: "#c08a6a", url: null, name: "Radiance Serum", brand: "Korean Tone" } as ProductCard["model"]);
+const spotRows = cached("spots", (ids: string[]) => db.product.findMany({ where: { id: { in: ids } }, select: { id: true, benefits: true, tagline: true, howToUse: true, ingredients: { take: 1, orderBy: { sort: "asc" }, include: { ingredient: true } } } }));
 const spots = async (items: ProductCard[]) => {
-  const rows = await db.product.findMany({ where: { id: { in: items.map((i) => i.id) } }, select: { id: true, benefits: true, tagline: true, howToUse: true, ingredients: { take: 1, orderBy: { sort: "asc" }, include: { ingredient: true } } } });
+  const rows = await spotRows(items.map((i) => i.id));
   return items.map((p) => {
     const r = rows.find((x) => x.id === p.id), ing = r?.ingredients[0]?.ingredient;
     return { ...p, spots: [{ title: r?.tagline || p.name, text: r?.benefits[0] ?? "" }, ing ? { title: ing.name, text: ing.description } : { title: "Made to last", text: r?.benefits[1] ?? "" }, { title: "How to use", text: r?.howToUse ?? "" }].filter((s) => s.text) };
   });
+};
+
+/** Runs `f` once the opening has played, or as soon as someone scrolls. Drawing the rest of the page under the moving water would make it stutter. */
+const afterOpening = (f: () => void) => {
+  const on = ["kt:arrived", "wheel", "touchmove", "keydown", "scroll"], go = () => { on.forEach((e) => window.removeEventListener(e, go)); f(); };
+  if (!document.getElementById("wait") && !document.getElementById("drop")) return f();
+  on.forEach((e) => window.addEventListener(e, go, { passive: true }));
 };
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
@@ -60,13 +70,19 @@ export default async function Home() {
       default: return null;
     }
   };
+  const page = (kids: ReactNode) => <div data-home>{kids}</div>;
+  // A first visit does not wait for every product, review and article: the opening scene comes first, the rest follows from below the screen.
+  const first = sections[0]?.type === "HERO" && document.getElementById("wait") ? render(sections[0]) : null, rest = below(sections, render);
+  if (first) {
+    const el = await first, all = rest.then(() => true, () => true);
+    if (el && !(await Promise.race([all, new Promise<boolean>((r) => setTimeout(() => r(false), 40))]))) { void all.then(() => afterOpening(() => refresh(true))); return page([<div key={sections[0]!.id}>{el}</div>, <div key="soon" className="min-h-svh" />]); }
+  }
+  return page(await rest);
+}
+async function below(sections: Awaited<ReturnType<typeof getHome>>, render: (s: any) => Promise<ReactNode>) {
   const [text, zones, pay, seo, nav] = await Promise.all([getSetting("content"), getZones(), getSetting("payments"), getSetting("seo"), getNav()]), shelf = text.shelf ? await getFeatured(9) : [];
   const top = <div key="top">{text.trust && <Trust zones={zones} cod={pay.COD !== false} days={seo.returnDays} />}{shelf.length > 0 && <Shelf title={text.shelfTitle} items={shelf} />}</div>;
   const guide = text.guide && <Guide key="guide" title={text.guideTitle} text={text.guideText} cats={nav.categories.filter((c) => c.kind === "CATEGORY" && c.description.length > 3)} faq={text.faq.slice(0, 5)} />;
   const nodes = await Promise.all(sections.map(async (s) => ({ id: s.id, el: await render(s) })));
-  return (
-    <div data-home>
-      {nodes.length ? [...nodes.flatMap((n, i) => [<div key={n.id}>{n.el}</div>, ...(i === 0 ? [top] : [])]), guide] : <div className="shell pt-40"><Empty title="The homepage has no visible sections" body="Turn sections on in Admin, Homepage builder."><Link href="/shop" className="btn btn-ink"><T>Visit the shop</T></Link></Empty></div>}
-    </div>
-  );
+  return nodes.length ? [...nodes.flatMap((n, i) => [<div key={n.id}>{n.el}</div>, ...(i === 0 ? [top] : [])]), guide] : <div className="shell pt-40"><Empty title="The homepage has no visible sections" body="Turn sections on in Admin, Homepage builder."><Link href="/shop" className="btn btn-ink"><T>Visit the shop</T></Link></Empty></div>;
 }
