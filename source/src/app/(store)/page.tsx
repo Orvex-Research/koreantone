@@ -65,8 +65,8 @@ export default async function Home() {
   const guide = text.guide && <Guide key="guide" title={text.guideTitle} text={text.guideText} cats={nav.categories.filter((c) => c.kind === "CATEGORY" && c.description.length > 3)} faq={text.faq.slice(0, 5)} />;
   const nodes = await Promise.all(sections.map(async (s) => ({ id: s.id, el: await render(s) })));
   return (
-    <>
+    <div data-home>
       {nodes.length ? [...nodes.flatMap((n, i) => [<div key={n.id}>{n.el}</div>, ...(i === 0 ? [top] : [])]), guide] : <div className="shell pt-40"><Empty title="The homepage has no visible sections" body="Turn sections on in Admin, Homepage builder."><Link href="/shop" className="btn btn-ink"><T>Visit the shop</T></Link></Empty></div>}
-    </>
+    </div>
   );
 }

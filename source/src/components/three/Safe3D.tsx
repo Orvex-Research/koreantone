@@ -29,20 +29,21 @@ class Boundary extends Component<{ fallback: ReactNode; children: ReactNode }, {
   render() { return this.state.bad ? this.props.fallback : this.props.children; }
 }
 /** Mounts 3D only near the viewport and only where it can run. Everyone else keeps the photograph. */
-export function Safe3D({ fallback, children, className, eager, asked }: { fallback: ReactNode; children: ReactNode; className?: string; eager?: boolean; asked?: boolean }) {
-  const ref = useRef<HTMLDivElement>(null), [go, setGo] = useState(false), again = useState(0);
+export function Safe3D({ fallback, pending, children, className, eager, asked }: { fallback: ReactNode; /** Shown while the scene is on its way, instead of the fallback. */ pending?: ReactNode; children: ReactNode; className?: string; eager?: boolean; asked?: boolean }) {
+  const ref = useRef<HTMLDivElement>(null), [go, setGo] = useState(false), again = useState(0), [no, setNo] = useState(false);
   useEffect(() => {
     let k: ReturnType<typeof setTimeout> | undefined; const [tries, setTries] = again;
-    if (!canRender3D(asked)) { if (tries < 3) k = setTimeout(() => setTries(tries + 1), 700 * (tries + 1)); return () => clearTimeout(k); }
+    if (!canRender3D(asked)) { setNo(true); if (tries < 3) k = setTimeout(() => setTries(tries + 1), 700 * (tries + 1)); return () => clearTimeout(k); }
     if (eager) {
-      // Let the headline paint first; the 3D bundle starts once the main thread is free.
-      const w = window as unknown as { requestIdleCallback?: (f: () => void, o: object) => number };
-      const t = setTimeout(() => (w.requestIdleCallback ? w.requestIdleCallback(() => setGo(true), { timeout: 600 }) : setGo(true)), 120);
-      return () => clearTimeout(t);
+      // The opening effect comes first. Starting underneath it would make both stutter, and the scene would measure a page that is still zooming.
+      const w = window as unknown as { requestIdleCallback?: (f: () => void, o: object) => number }; let t: ReturnType<typeof setTimeout> | undefined;
+      const start = () => { clearTimeout(t); t = setTimeout(() => (w.requestIdleCallback ? w.requestIdleCallback(() => setGo(true), { timeout: 600 }) : setGo(true)), 120); };
+      if (document.getElementById("wait") || document.getElementById("drop")) { window.addEventListener("kt:arrived", start, { once: true }); t = setTimeout(start, 9000); } else start();
+      return () => { clearTimeout(t); window.removeEventListener("kt:arrived", start); };
     }
     const io = new IntersectionObserver(([e]) => { if (e!.isIntersecting) { setGo(true); io.disconnect(); } }, { rootMargin: "500px" });
     io.observe(ref.current!);
     return () => io.disconnect();
   }, [eager, asked, again[0]]); // eslint-disable-line react-hooks/exhaustive-deps
-  return <div ref={ref} className={className}>{go ? <Boundary fallback={fallback}>{children}</Boundary> : fallback}</div>;
+  return <div ref={ref} className={className}>{go ? <Boundary fallback={fallback}>{children}</Boundary> : pending && !no ? pending : fallback}</div>;
 }

@@ -180,3 +180,8 @@
 ::view-transition-old(root) { animation: zoom-away 0.45s ease both; } ::view-transition-new(root) { animation: page-in 0.5s 0.12s ease both; } @keyframes zoom-away { to { opacity: 0; transform: scale(1.04); } }
 [data-zoom] .page-in { animation: none; }
 .hero-ring { border: 1px solid color-mix(in srgb, var(--color-gold) 60%, transparent); box-shadow: inset 0 0 90px color-mix(in srgb, var(--color-white) 65%, transparent), 0 0 0 26px color-mix(in srgb, var(--color-white) 16%, transparent); }
+
+/* A paper receipt, torn off at the bottom. */
+.receipt { border-radius: 28px 28px 0 0; -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% 100% / 22px 51% repeat-x, linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 11px) no-repeat; mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% 100% / 22px 51% repeat-x, linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 11px) no-repeat; }
+/* Room before the footer everywhere but on the homepage, which ends in a panel of its own. */
+#main { padding-bottom: clamp(3.5rem, 7vw, 6.5rem); } #main:has([data-home]) { padding-bottom: 0; }

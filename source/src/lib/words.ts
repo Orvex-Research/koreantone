@@ -553,6 +553,7 @@ If it arrives damaged or wrong|নষ্ট বা ভুল পণ্য এল
 Loved right now|এখন সবার পছন্দ|지금 사랑받는 제품
 See all products|সব প্রোডাক্ট দেখুন|전체 상품 보기
 Korean skincare in Bangladesh|বাংলাদেশে কোরিয়ান স্কিন কেয়ার|방글라데시의 한국 스킨케어
+Your receipt|আপনার রসিদ|영수증
 `;
 let rows: { en: string; bn: string; ko: string }[] | undefined;
 export const builtIn = () => (rows ??= TABLE.trim().split("\n").map((l) => { const [en, bn, ko] = l.replaceAll("\\n", "\n").split("|") as [string, string, string]; return { en, bn, ko }; }));

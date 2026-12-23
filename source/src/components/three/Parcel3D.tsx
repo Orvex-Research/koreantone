@@ -58,43 +58,7 @@ function Fit({ h, children }: { h: number; children: ReactNode }) {
 }
 const GOODS: { m: Pick<ModelConfig, "shape" | "tint" | "cap" | "name">; h: number; at: [number, number]; turn: number; t: number }[] = [
   { m: { shape: "dropper", tint: "#e8836d", cap: "#b9764f", name: "Glow Serum" }, h: 0.97, at: [-0.62, -0.05], turn: 0.5, t: 1.7 }, { m: { shape: "jar", tint: "#f3c795", cap: "#b9764f", name: "Cloud Cream" }, h: 0.6, at: [0.5, 0.22], turn: 0.3, t: 2.55 }, { m: { shape: "lipstick", tint: "#c33b4c", cap: "#c99a63", name: "Velvet" }, h: 0.86, at: [0.05, -0.28], turn: 0.4, t: 3.35 }];
-const G = 13, DROP = 3.1;
-/** Free fall, one small bounce, then rest. Returns the height above the resting place, and the time since it landed. */
-const fall = (s: number) => { const t1 = sqrt((2 * DROP) / G), v = 0.24 * G * t1, t2 = (2 * v) / G; if (s < 0) return [DROP, -1]; if (s < t1) return [DROP - (G * s * s) / 2, -1]; const q = s - t1; return [q < t2 ? v * q - (G * q * q) / 2 : 0, q]; };
-/** A flap swings shut, touches, and quivers a little. 1 is open, 0 is closed. */
-const shut = (t: number, a: number) => { const u = (t - a) / 0.55; return u <= 0 ? 1 : u < 1 ? 1 - u * u : 0.055 * Math.exp(-6 * (u - 1)) * abs(sin(9 * (u - 1))); };
-const PACK = 11;
-function Packing({ still }: { still: boolean }) {
-  const box = useRef<THREE.Group>(null), flaps = useRef<Flaps>({ f: null, b: null, l: null, r: null }), goods = useRef<(THREE.Group | null)[]>([]), tape = useRef<THREE.Group>(null), roll = useRef<THREE.Group>(null), seal = useRef<THREE.Group>(null), belt = useRef<THREE.Group>(null), rollers = useRef<(THREE.Group | null)[]>([]), { name } = useBrand();
-  const heart = useMemo(() => { const s = new THREE.Shape(); s.moveTo(0, -0.17); s.bezierCurveTo(-0.3, 0.02, -0.17, 0.23, 0, 0.1); s.bezierCurveTo(0.17, 0.23, 0.3, 0.02, 0, -0.17); return new THREE.ExtrudeGeometry(s, { depth: 0.03, bevelSize: 0.015, bevelThickness: 0.015, bevelSegments: 3 }); }, []);
-  useClock(PACK, still, 4.1, (t) => {
-    const came = 1 - (1 - part(t, 0, 1.45)) ** 2, left = part(t, 9, PACK) ** 2, x = -8 * (1 - came) + 8 * left;
-    let shake = 0; GOODS.forEach((g, i) => { const [y, since] = fall(t - g.t), o = goods.current[i]; if (!o) return; o.visible = t > g.t - 0.02; o.position.set(g.at[0], TH + y!, g.at[1]); o.rotation.set(y! * 0.09, g.turn + y! * 0.35, y! * -0.06); if (since! >= 0) shake += 0.022 * Math.exp(-9 * since!) * sin(46 * since!); });
-    const b = box.current!; b.position.set(x, shake, 0); b.rotation.set(0, -0.42, (t < 1.9 && t > 1.45 ? 0.012 * Math.exp(-8 * (t - 1.45)) * sin(30 * (t - 1.45)) : 0));
-    const f = flaps.current!, wob = t > 1.2 && t < 2.6 ? 0.07 * Math.exp(-4 * (t - 1.2)) * sin(17 * (t - 1.2)) : 0, side = 2.45, lng = 2.3;
-    f.l!.rotation.z = side * shut(t, 4.45) + wob; f.r!.rotation.z = -side * shut(t, 4.7) + wob; f.b!.rotation.x = -(lng * shut(t, 5.15) + wob); f.f!.rotation.x = 3.35 * shut(t, 5.55) + wob;
-    const k = go(t, 6.35, 7.35); tape.current!.visible = k > 0; tape.current!.scale.x = max(0.001, k); roll.current!.visible = t > 6.1 && t < 7.75; roll.current!.position.set(-W / 2 + W * k, H + 0.045 + 0.17 + 0.9 * (1 - go(t, 6.1, 6.35)) + 1.2 * go(t, 7.4, 7.75), 0); roll.current!.rotation.z = -(W * k) / 0.17;
-    const p = part(t, 7.75, 8.1); seal.current!.visible = p > 0; seal.current!.scale.setScalar(p < 1 ? 2.1 - 1.1 * p * p : 1 - 0.1 * Math.exp(-7 * (t - 8.1)) * sin(24 * (t - 8.1)));
-    belt.current!.position.x = ((x % 0.8) + 0.8) % 0.8; rollers.current.forEach((r) => { if (r) r.rotation.z = -x / 0.2; });
-  });
-  return <group>
-    <group position={[0, 0, 0]}>
-      <mesh position={[0, -0.05, 0]} receiveShadow><boxGeometry args={[30, 0.1, 2.5]} /><Mat c="#35403f" r={0.9} /></mesh><group ref={belt}>{Array.from({ length: 34 }, (_, i) => <mesh key={i} position={[(i - 17) * 0.8, 0.003, 0]} rotation-x={-PI / 2} receiveShadow><planeGeometry args={[0.07, 2.5]} /><Mat c="#55625f" r={0.9} /></mesh>)}</group>
-      {[-1.33, 1.33].map((z) => <RoundedBox key={z} args={[30, 0.34, 0.16]} radius={0.06} position={[0, -0.08, z]} castShadow receiveShadow><Mat c="#e9e4dc" r={0.4} /></RoundedBox>)}
-      {Array.from({ length: 23 }, (_, i) => <group key={i} ref={(e) => { rollers.current[i] = e; }} position={[(i - 11) * 0.9, -0.09, 1.43]}><mesh rotation-x={PI / 2}><cylinderGeometry args={[0.1, 0.1, 0.05, 20]} /><Mat c="#c9a46a" r={0.35} m={0.5} /></mesh><mesh position={[0.05, 0, 0.03]}><boxGeometry args={[0.05, 0.025, 0.01]} /><Mat c="#7c6034" /></mesh></group>)}
-    </group>
-    <group ref={box}>
-      <Carton flaps={flaps} name={name} />
-      {/* Soft paper on the floor of the box, so nothing lies on bare cardboard. */}
-      {Array.from({ length: 16 }, (_, i) => <mesh key={i} position={[-0.84 + (i % 6) * 0.33, 0.08, -0.55 + Math.floor(i / 6) * 0.5 + (i % 2) * 0.1]} rotation={[i, i * 2, i * 3]} scale={[1, 0.6, 1]} receiveShadow><icosahedronGeometry args={[0.17, 0]} /><meshStandardMaterial color={i % 3 ? "#fbe3dd" : "#f6cfc5"} flatShading roughness={0.95} /></mesh>)}
-      {GOODS.map((g, i) => <group key={g.m.shape} ref={(e) => { goods.current[i] = e; }}><Fit h={g.h}><ProductModel model={{ ...g.m, brand: name }} finish="fast" /></Fit></group>)}
-      <group ref={tape} position={[-W / 2, H + 0.044, 0]}><mesh position={[W / 2, 0, 0]}><boxGeometry args={[W + 0.01, 0.012, 0.3]} /><meshStandardMaterial color="#e6cfa0" roughness={0.25} transparent opacity={0.92} /></mesh><mesh position={[-0.026, -0.19, 0]}><boxGeometry args={[0.01, 0.4, 0.3]} /><meshStandardMaterial color="#e6cfa0" roughness={0.25} /></mesh></group>
-      <group ref={roll}><mesh rotation-x={PI / 2} castShadow><cylinderGeometry args={[0.17, 0.17, 0.3, 32]} /><Mat c="#dcbd83" r={0.3} /></mesh><mesh rotation-x={PI / 2}><cylinderGeometry args={[0.1, 0.1, 0.31, 24]} /><Mat c="#8a5f36" /></mesh></group>
-      <group ref={seal} position={[0.62, H + 0.05, 0.42]} rotation-x={-PI / 2}><mesh geometry={heart} castShadow><Mat c="#e0475b" r={0.35} /></mesh></group>
-    </group>
-  </group>;
-}
-
+const G = 13;
 // ───── people ─────
 type Look = { skin: string; hair: string; top: string; legs: string; shoes: string; cap?: string };
 type Pose = { x: number; z: number; h: number; dist: number; walk: number; hop: number; bend: number; lean: number; grip: number; l: THREE.Vector3; r: THREE.Vector3; wave: number; nod: number; show: boolean };
@@ -193,7 +157,7 @@ function Handover({ still }: { still: boolean }) {
   return <group>
     <mesh rotation-x={-PI / 2} position={[0, 0, -4]} receiveShadow><planeGeometry args={[60, 22]} /><Mat c="#9fd187" r={1} /></mesh><mesh rotation-x={-PI / 2} position={[-6.2, 0.004, -0.25]} receiveShadow><planeGeometry args={[12.2, 1.9]} /><Mat c="#8d9794" r={1} /></mesh>{Array.from({ length: 9 }, (_, i) => <mesh key={i} rotation-x={-PI / 2} position={[-0.75 - i * 1.3 + 0.2, 0.008, -0.25]}>{i > 0 && <planeGeometry args={[0.6, 0.07]} />}<Mat c="#f7f2e6" /></mesh>)}
     {([[2.72, -0.95, 0.95, 0.42], [2.62, -0.4, 0.8, 0.44], [2.15, 0.08, 0.78, 0.46], [1.42, 0.32, 0.72, 0.46], [0.6, 0.4, 0.75, 0.46], [-0.25, 0.4, 0.75, 0.46]] as const).map(([x, z, w, d], i) => <mesh key={i} position={[x, 0.012, z]} scale={[w, 1, d * 1.15]} receiveShadow><cylinderGeometry args={[0.5, 0.52, 0.03, 24]} /><Mat c="#eee4d2" r={0.95} /></mesh>)}
-    <Tree p={[0.2, 0, -2.6]} s={1.15} /><Tree p={[-1.5, 0, -3.8]} s={1.35} /><Tree p={[6, 0, -2.6]} s={1.3} /><Tree p={[-5.6, 0, -3.2]} s={1.2} /><Tree p={[-8.2, 0, -2.8]} />
+    <Tree p={[0.2, 0, -2.6]} s={1.15} /><Tree p={[-1.5, 0, -3.8]} s={1.35} /><Tree p={[6, 0, -2.6]} s={1.3} /><Tree p={[-5.6, 0, -3.2]} s={1.2} /><Tree p={[-8.2, 0, -2.8]} /><Tree p={[8.4, 0, -3.2]} s={1.2} /><Tree p={[10.6, 0, -2.4]} /><Tree p={[-10.8, 0, -3.4]} s={1.3} />
     <House door={door} glow={glow} /><Van group={van} wheels={wheels} />
     <Person api={him} look={{ skin: "#c98f63", hair: "#2a1d18", top: "#2f7fd0", legs: "#3a4152", shoes: "#26211f", cap: "#2468b3" }} /><Person api={her} female look={{ skin: "#d6a075", hair: "#2b1b17", top: "#d9577d", legs: "#4a4763", shoes: "#f4ede4" }} />
     <group ref={box}><RoundedBox args={[0.44, 0.36, 0.42]} radius={0.018} castShadow receiveShadow><Mat c={CARD} r={0.85} /></RoundedBox><mesh position={[0, 0.183, 0]}><boxGeometry args={[0.444, 0.006, 0.08]} /><Mat c="#ecd6a8" r={0.3} /></mesh>{[0, PI].map((r) => <mesh key={r} rotation-y={r} position={[0, 0, r ? -0.2115 : 0.2115]}><planeGeometry args={[0.36, 0.27]} /><meshStandardMaterial map={print} transparent roughness={0.9} polygonOffset polygonOffsetFactor={-2} /></mesh>)}</group>
@@ -217,6 +181,14 @@ function Bagging({ still }: { still: boolean }) {
     <mesh ref={heart} geometry={shape} visible={false}><Mat c="#e8415f" r={0.3} /></mesh></group>;
 }
 const useHeart = (depth: number) => useMemo(() => { const s = new THREE.Shape(); s.moveTo(0, -0.17); s.bezierCurveTo(-0.3, 0.02, -0.17, 0.23, 0, 0.1); s.bezierCurveTo(0.17, 0.23, 0.3, 0.02, 0, -0.17); return new THREE.ExtrudeGeometry(s, { depth, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 4 }); }, [depth]);
+
+/** The back room of the shop: the same place for confirming and for packing. */
+const Room = () => <>
+    <mesh position={[0, 1.6, -2.3]} receiveShadow><planeGeometry args={[26, 8]} /><Mat c="#f7e6dc" r={1} /></mesh>{[1.62, 2.35].map((y) => <RoundedBox key={y} args={[15, 0.07, 0.42]} radius={0.025} position={[0, y, -2.02]} castShadow receiveShadow><Mat c="#d9aa7c" /></RoundedBox>)}
+    {([[-1.75, 1.655, "#e8836d", 0], [-1.35, 1.655, "#f3c795", 1], [1.2, 1.655, "#a9c8a4", 0], [1.62, 1.655, "#e8836d", 1], [-1.6, 2.385, "#a9c8a4", 1], [1.42, 2.385, "#f3c795", 0], [1.86, 2.385, "#e8836d", 0], [-3.4, 1.655, "#a9c8a4", 1], [-3, 1.655, "#e8836d", 0], [-2.62, 1.655, "#f3c795", 0], [3.1, 1.655, "#f3c795", 1], [3.52, 1.655, "#a9c8a4", 0], [-3.2, 2.385, "#f3c795", 0], [3.3, 2.385, "#a9c8a4", 1]] as const).map(([x, y, c, k], i) => <group key={i} position={[x, y, -2]}>{k ? <><mesh position={[0, 0.1, 0]} castShadow><cylinderGeometry args={[0.15, 0.15, 0.2, 28]} /><Mat c={c} r={0.35} /></mesh><mesh position={[0, 0.235, 0]} castShadow><cylinderGeometry args={[0.158, 0.158, 0.08, 28]} /><Mat c="#b9764f" r={0.3} m={0.4} /></mesh></> : <><mesh position={[0, 0.17, 0]} castShadow><capsuleGeometry args={[0.1, 0.16, 8, 24]} /><Mat c={c} r={0.35} /></mesh><mesh position={[0, 0.4, 0]} castShadow><cylinderGeometry args={[0.06, 0.06, 0.13, 20]} /><Mat c="#b9764f" r={0.3} m={0.4} /></mesh></>}</group>)}
+    <RoundedBox args={[15, 0.09, 1.25]} radius={0.04} position={[0, TOP - 0.045, 0.36]} castShadow receiveShadow><Mat c="#e2b98d" r={0.55} /></RoundedBox><mesh position={[0, 0.42, 0.36]} receiveShadow><boxGeometry args={[14.8, 0.96, 1]} /><Mat c="#fbf1e6" /></mesh>{Array.from({ length: 19 }, (_, i) => (i - 9) * 0.75).map((x) => <mesh key={x} position={[x, 0.42, 0.865]}><boxGeometry args={[0.02, 0.86, 0.01]} /><Mat c="#ead7c3" /></mesh>)}
+    {[-2.72, 2.78].map((x, i) => <group key={x} position={[x, TOP, 0.12]} rotation-y={i ? -0.25 : 0.3}><RoundedBox args={[0.8, 0.5, 0.6]} radius={0.02} position={[0, 0.25, 0]} castShadow receiveShadow><Mat c={CARD} r={0.85} /></RoundedBox><RoundedBox args={[0.6, 0.36, 0.48]} radius={0.02} position={[0.05, 0.68, 0]} castShadow receiveShadow><Mat c="#d3ac84" r={0.85} /></RoundedBox>{[[0.503, 0.804], [0.863, 0.604]].map(([y, w]) => <mesh key={y} position={[y! > 0.6 ? 0.05 : 0, y!, 0]}><boxGeometry args={[w!, 0.006, 0.09]} /><Mat c="#ecd6a8" r={0.3} /></mesh>)}</group>)}
+</>;
 
 // ───── confirmed: someone at the counter ticks the list and stamps it ─────
 function useDraw(w: number, h: number, draw: (g: CanvasRenderingContext2D) => void, key: string) { const t = useMemo(() => { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d")!); const x = new THREE.CanvasTexture(c); x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 8; return x; }, [key]); useEffect(() => () => t.dispose(), [t]); return t; } // eslint-disable-line react-hooks/exhaustive-deps
@@ -242,9 +214,7 @@ function Counter({ still }: { still: boolean }) {
   });
   useEffect(() => { const c = new THREE.Color(); for (let i = 0; i < 46; i++) bits.current!.setColorAt(i, c.set(["#ffb72b", "#ff5f86", "#3aa6ff", "#38b776", "#b07cff"][i % 5]!)); bits.current!.instanceColor!.needsUpdate = true; }, []);
   return <group>
-    <mesh position={[0, 1.6, -2.3]} receiveShadow><planeGeometry args={[14, 6]} /><Mat c="#f7e6dc" r={1} /></mesh>{[1.62, 2.35].map((y) => <RoundedBox key={y} args={[6.4, 0.07, 0.42]} radius={0.025} position={[0, y, -2.02]} castShadow receiveShadow><Mat c="#d9aa7c" /></RoundedBox>)}
-    {([[-1.75, 1.655, "#e8836d", 0], [-1.35, 1.655, "#f3c795", 1], [1.2, 1.655, "#a9c8a4", 0], [1.62, 1.655, "#e8836d", 1], [-1.6, 2.385, "#a9c8a4", 1], [1.42, 2.385, "#f3c795", 0], [1.86, 2.385, "#e8836d", 0]] as const).map(([x, y, c, k], i) => <group key={i} position={[x, y, -2]}>{k ? <><mesh position={[0, 0.1, 0]} castShadow><cylinderGeometry args={[0.15, 0.15, 0.2, 28]} /><Mat c={c} r={0.35} /></mesh><mesh position={[0, 0.235, 0]} castShadow><cylinderGeometry args={[0.158, 0.158, 0.08, 28]} /><Mat c="#b9764f" r={0.3} m={0.4} /></mesh></> : <><mesh position={[0, 0.17, 0]} castShadow><capsuleGeometry args={[0.1, 0.16, 8, 24]} /><Mat c={c} r={0.35} /></mesh><mesh position={[0, 0.4, 0]} castShadow><cylinderGeometry args={[0.06, 0.06, 0.13, 20]} /><Mat c="#b9764f" r={0.3} m={0.4} /></mesh></>}</group>)}
-    <RoundedBox args={[7, 0.09, 1.25]} radius={0.04} position={[0, TOP - 0.045, 0.36]} castShadow receiveShadow><Mat c="#e2b98d" r={0.55} /></RoundedBox><mesh position={[0, 0.42, 0.36]} receiveShadow><boxGeometry args={[6.8, 0.96, 1]} /><Mat c="#fbf1e6" /></mesh>{[-3, -2.25, -1.5, -0.75, 0, 0.75, 1.5, 2.25, 3].map((x) => <mesh key={x} position={[x, 0.42, 0.865]}><boxGeometry args={[0.02, 0.86, 0.01]} /><Mat c="#ead7c3" /></mesh>)}
+    <Room />
     <RoundedBox args={[0.68, 0.018, 0.86]} radius={0.008} position={[SHEET[0], TOP + 0.004, SHEET[1]]} castShadow receiveShadow><Mat c="#a8744b" /></RoundedBox><mesh rotation-x={-PI / 2} position={[SHEET[0], TOP + 0.0145, SHEET[1] + 0.02]} receiveShadow><planeGeometry args={[0.62, 0.775]} /><meshStandardMaterial map={paper} roughness={0.9} /></mesh><RoundedBox args={[0.24, 0.035, 0.07]} radius={0.015} position={[SHEET[0], TOP + 0.03, SHEET[1] - 0.39]} castShadow><Mat c="#c9a46a" r={0.3} m={0.6} /></RoundedBox>
     {ROWS.map((z, i) => <mesh key={i} ref={(e) => { ticks.current[i] = e; }} geometry={stroke.clone()} position={[SHEET[0] - 0.205, TOP + 0.018, SHEET[1] + z]}><Mat c="#1f9d63" r={0.5} /></mesh>)}
     <mesh ref={mark} rotation={[-PI / 2, 0, 0.22]} position={[SHEET[0] + 0.14, TOP + 0.0165, SHEET[1] + 0.26]}><planeGeometry args={[0.25, 0.25]} /><meshStandardMaterial map={ink} transparent roughness={0.9} polygonOffset polygonOffsetFactor={-4} /></mesh>
@@ -255,6 +225,47 @@ function Counter({ still }: { still: boolean }) {
     <Person api={me} female look={{ skin: "#d6a075", hair: "#2b1b17", top: "#2f8f96", legs: "#3a4152", shoes: "#26211f" }} />
     <group ref={badge}><mesh rotation-x={PI / 2} castShadow><cylinderGeometry args={[0.36, 0.36, 0.1, 48]} /><Mat c="#24a869" r={0.35} /></mesh><mesh position={[0, 0, 0.03]}><torusGeometry args={[0.33, 0.03, 12, 48]} /><Mat c="#7fe0ad" r={0.35} /></mesh>{([[-0.115, -0.05, PI / 4, 0.17], [0.065, 0.005, -PI / 4, 0.33]] as const).map(([x, y, r, l], i) => <mesh key={i} position={[x, y, 0.075]} rotation-z={r}><capsuleGeometry args={[0.036, l, 6, 14]} /><Mat c="#ffffff" r={0.4} /></mesh>)}</group>
     <instancedMesh ref={bits} args={[undefined, undefined, 46]} frustumCulled={false}><boxGeometry args={[0.05, 0.075, 0.008]} /><meshStandardMaterial roughness={0.6} side={THREE.DoubleSide} /></instancedMesh>
+  </group>;
+}
+
+// ───── packing, by hand ─────
+const PACK = 15.5, BS = 0.43, BD = 0.34, BZ = 0.1, BW = W * BS, BH = H * BS, DEEP = D * BD, SIDE = 0.72 * BS;
+const LAY = [{ from: V(0.72, TOP, 0.06), at: V(-0.24, 0.02, 0.05), h: 0.36, l: true, t: 0.7 }, { from: V(-0.72, TOP, 0.1), at: V(0.22, 0.02, 0.06), h: 0.23, l: false, t: 2.15 }, { from: V(0.66, TOP, 0.33), at: V(0.0, 0.02, -0.1), h: 0.31, l: true, t: 3.55 }];
+function Packing({ still }: { still: boolean }) {
+  const me = useRef<Api>(null), p = useRef(still0()).current, box = useRef<THREE.Group>(null), flaps = useRef<Flaps>({ f: null, b: null, l: null, r: null }), goods = useRef<(THREE.Group | null)[]>([]), tape = useRef<THREE.Group>(null), roll = useRef<THREE.Group>(null), seal = useRef<THREE.Group>(null), love = useRef<(THREE.Mesh | null)[]>([]), heart = useHeart(0.03), { name } = useBrand();
+  useClock(PACK, still, 2.9, (t) => {
+    const born = still ? 1 : 1 + (soft(part(t, 0, 0.4)) - 1) * 1, gone = go(t, 14.2, 15.3), lift = go(t, 11.6, 12.2) - go(t, 13.2, 13.8), tada = lift * 0.02 * sin(t * 9), B = V(gone * -1.72, TOP + 0.26 * lift + tada, BZ + 0.1 * lift);
+    box.current!.position.copy(B); box.current!.scale.setScalar(max(0.001, born)); box.current!.rotation.y = 0.14 * lift * sin((t - 11.6) * 2.4);
+    // Where each hand wants to be. It starts resting on the table, next to the box.
+    const restL = V(0.56, TOP + 0.08, -0.02), restR = V(-0.56, TOP + 0.08, -0.02), L = restL.clone(), R = restR.clone(); let look = 0, px = 0, jolt = 0;
+    LAY.forEach((g, i) => {
+      const o = goods.current[i]!, a = g.t, hand = g.l ? L : R, rest = g.l ? restL : restR, inside = g.at.clone().add(B), grip = g.h * 0.72, k = go(t, a + 0.4, a + 1.05), at = g.from.clone().lerp(inside, k); at.y += 0.52 * sin(PI * k) ** 0.8; if (k >= 1) at.copy(inside); o.visible = born > 0.5; o.position.copy(at); o.rotation.set(0, i + k * 0.9, (g.l ? 0.16 : -0.16) * sin(PI * k)); o.scale.setScalar(t > 14.9 ? max(0.001, 1 - part(t, 14.9, 15.2)) : t < 0.4 && !still ? max(0.001, soft(part(t, 0, 0.4))) : 1);
+      const over = at.clone().add(V(0, grip + 0.03, -0.02)); if (t > a && t < a + 1.65) { hand.copy(rest).lerp(g.from.clone().add(V(0, grip + 0.03, -0.02)), go(t, a, a + 0.36)); if (t > a + 0.36) hand.copy(over); if (t > a + 1.08) { hand.lerp(rest, go(t, a + 1.12, a + 1.62)); hand.y += 0.2 * sin(PI * part(t, a + 1.08, a + 1.62)); } look += sin(PI * part(t, a, a + 1.65)); }
+      if (t > a + 1.05) jolt += 0.006 * Math.exp(-10 * (t - a - 1.05)) * sin(44 * (t - a - 1.05));
+    });
+    box.current!.position.y += jolt;
+    // The flaps: the small ones from both sides, then the one at the back, then the front one pulled over.
+    const side = 2.3 * (1 - go(t, 5.65, 6.35)), backA = 2.62 * (1 - go(t, 6.75, 7.4)), front = 3.05 * (1 - go(t, 7.6, 8.5)), f = flaps.current!; f.l!.rotation.z = side; f.r!.rotation.z = -side; f.b!.rotation.x = -backA; f.f!.rotation.x = front;
+    const top = B.y + BH * 1.02, reach = (h: THREE.Vector3, to: THREE.Vector3, a: number, b: number, c: number, d: number, rest: THREE.Vector3) => { if (t > a && t < d) { const k = go(t, a, b) * (1 - go(t, c, d)); h.copy(rest).lerp(to, k); h.y += 0.1 * sin(PI * part(t, a, b)) + 0.1 * sin(PI * part(t, c, d)); } };
+    const tipSide = (s: number) => V(B.x + s * (BW / 2 - SIDE * 0.92 * cos(side)) + s * 0.05 * sin(side), top + sin(side) * SIDE * 0.92 + 0.055, B.z - 0.03), half = DEEP / 2; reach(L, tipSide(1), 5.3, 5.65, 6.4, 6.75, restL); reach(R, tipSide(-1), 5.3, 5.65, 6.4, 6.75, restR);
+    const tipBack = (s: number) => V(B.x + s * 0.2, top + sin(backA) * half + 0.05, B.z - half + half * cos(backA) - 0.045 * sin(backA)), tipFront = (s: number) => V(B.x + s * 0.2, top + sin(front) * half + 0.05, B.z + half - half * cos(front) + 0.03 * sin(front)); if (t > 6.42) { reach(L, tipBack(1), 6.42, 6.75, 7.42, 7.62, restL); reach(R, tipBack(-1), 6.42, 6.75, 7.42, 7.62, restR); } if (t > 7.42) { L.copy(tipBack(1).lerp(tipFront(1), go(t, 7.42, 7.95))); R.copy(tipBack(-1).lerp(tipFront(-1), go(t, 7.42, 7.95))); const e = go(t, 8.55, 8.95); L.lerp(restL, e); R.lerp(restR, e); }
+    // Tape: the roll really turns as it lays the strip down, and she steps along with it.
+    const run = go(t, 9.35, 10.35), spot = V(0.88, TOP + 0.078, -0.06), over = V(B.x + BW / 2 - BW * run, top + 0.095, B.z), take = go(t, 9, 9.35), put = go(t, 10.45, 10.85), r = spot.clone().lerp(over, take).lerp(spot, put); r.y += 0.16 * sin(PI * take) + 0.2 * sin(PI * put); roll.current!.position.copy(r); roll.current!.rotation.z = (BW * run) / 0.075; tape.current!.visible = run > 0; tape.current!.scale.x = max(0.001, run); if (t > 8.75 && t < 11.1) { L.copy(restL).lerp(r.clone().add(V(0.02, 0.085, -0.03)), go(t, 8.75, 9)).lerp(restL, go(t, 10.85, 11.1)); px = -0.42 * run * (1 - put) + 0.12 * (take - run) * (1 - put); }
+    // A heart, pressed on with the flat of the hand.
+    const press = part(t, 11.02, 11.14), hs = V(B.x - 0.26, top + 0.012, B.z + 0.12); seal.current!.visible = t > 10.75; seal.current!.position.copy(hs); seal.current!.position.y += 0.2 * (1 - go(t, 10.75, 11.12)); if (t > 10.45 && t < 11.6) { R.copy(restR).lerp(seal.current!.position.clone().add(V(0, 0.06, -0.02)), go(t, 10.45, 10.75)).lerp(restR, go(t, 11.2, 11.5)); } seal.current!.scale.setScalar(BS * 0.95 * (press > 0 && press < 1 ? 0.9 : 1));
+    // She holds the finished parcel up, and slides it on.
+    const hold = go(t, 11.35, 11.65) * (1 - go(t, 13.8, 14.1)), hx = BW / 2 + 0.055, hy = B.y + BH * 0.42; L.lerp(V(B.x + hx, hy, B.z - 0.02), hold); R.lerp(V(B.x - hx, hy, B.z - 0.02), hold); const push = go(t, 14, 14.25) * (1 - go(t, 14.75, 15.1)); L.lerp(V(max(-0.35, B.x + hx), hy, B.z - 0.05), push); px -= 0.3 * push;
+    p.x = px; p.z = -0.5; p.h = -0.14 * push; p.grip = 1; p.l.copy(L); p.r.copy(R); const work = still ? 1 : go(t, 0.3, 0.7) - go(t, 11.5, 12) + go(t, 13.6, 14) - go(t, 15, 15.4), deep = go(t, 7.5, 7.95) - go(t, 8.5, 8.9) + go(t, 9, 9.3) - go(t, 10.4, 10.8); p.lean = 0.26 * work + 0.2 * deep + 0.05 * look; p.nod = 0.34 * work - 0.1 * lift; p.hop = 0.15; p.bend = -0.02 * lift; me.current!.set(p);
+    love.current.forEach((h, i) => { if (!h) return; const q = part(t, 11.9 + i * 0.25, 13.6 + i * 0.2); h.visible = q > 0 && q < 1; h.position.set([-0.62, 0.64, -0.92][i]! + 0.06 * sin(q * 8 + i), 1.6 + q * 0.75, 0.2); h.scale.setScalar(0.62 * min(1, q * 6) * (1 - q * q) + 0.001); h.rotation.y = q * 5; });
+  });
+  return <group><Room />
+    <group ref={box}><group scale={[BS, BS, BD]}><Carton flaps={flaps} name={name} /></group>{Array.from({ length: 18 }, (_, i) => <mesh key={i} position={[-0.37 + (i % 6) * 0.15, 0.045, -0.18 + Math.floor(i / 6) * 0.17]} rotation={[i, i * 2, i * 3]} scale={[1, 0.6, 1]} receiveShadow><icosahedronGeometry args={[0.075, 0]} /><meshStandardMaterial color={i % 3 ? "#fbe3dd" : "#f6cfc5"} flatShading roughness={0.95} /></mesh>)}
+      <group ref={tape} position={[BW / 2, BH + 0.0215, 0]}><mesh position={[-BW / 2, 0, 0]}><boxGeometry args={[BW + 0.006, 0.005, 0.12]} /><meshStandardMaterial color="#ecd6a8" roughness={0.25} /></mesh></group></group>
+    {GOODS.map((g, i) => <group key={g.m.shape} ref={(e) => { goods.current[i] = e; }}><Fit h={LAY[i]!.h}><ProductModel model={{ ...g.m, brand: name }} finish="fast" /></Fit></group>)}
+    <group ref={roll}><mesh rotation-x={PI / 2} castShadow><cylinderGeometry args={[0.078, 0.078, 0.11, 40]} /><Mat c="#e2c388" r={0.3} /></mesh><mesh rotation-x={PI / 2}><cylinderGeometry args={[0.044, 0.044, 0.114, 28]} /><Mat c="#7d5630" /></mesh><mesh position={[0.06, 0, 0.0565]}><boxGeometry args={[0.02, 0.008, 0.002]} /><Mat c="#a9854c" /></mesh></group>
+    <group ref={seal} rotation-x={-PI / 2}><mesh geometry={heart} castShadow><Mat c="#e0475b" r={0.35} /></mesh></group>
+    <Person api={me} female look={{ skin: "#d6a075", hair: "#2b1b17", top: "#2f8f96", legs: "#3a4152", shoes: "#26211f" }} />
+    {[0, 1, 2].map((i) => <mesh key={i} ref={(e) => { love.current[i] = e; }} geometry={heart} visible={false}><Mat c={i % 2 ? "#ff7f9c" : "#e8415f"} r={0.3} /></mesh>)}
   </group>;
 }
 
@@ -270,7 +281,7 @@ function Road({ still }: { still: boolean }) {
     {things.map(([, n], i) => <group key={i} ref={(e) => { world.current[i] = e; }}>{n}</group>)}<Van group={van} wheels={wheels} driver />{[0, 1, 2, 3].map((i) => <mesh key={i} ref={(e) => { puffs.current[i] = e; }}><sphereGeometry args={[0.16, 16, 12]} /><meshStandardMaterial color="#ffffff" transparent opacity={0.5} roughness={1} depthWrite={false} /></mesh>)}</group>;
 }
 const Lamp = () => <group position={[0, 0, -1.05]}><mesh position={[0, 1.15, 0]} castShadow><cylinderGeometry args={[0.035, 0.05, 2.3, 12]} /><Mat c="#4a5552" r={0.5} /></mesh><mesh position={[0, 2.36, 0]} castShadow><sphereGeometry args={[0.14, 20, 16]} /><meshStandardMaterial color="#fff3cf" emissive="#ffdf94" emissiveIntensity={0.6} /></mesh></group>;
-const FILMS = { place: { at: [0.3, 3.5, 7.2], look: [0, 1.5, 0], wide: 4.6, sun: 4, C: Bagging }, confirm: { at: [0.2, 3.45, 4.7], look: [0.04, 1.36, 0], wide: 3.35, sun: 4, C: Counter }, pack: { at: [0.3, 6, 6.6], look: [0, 0.72, 0.1], wide: 4.7, sun: 5, C: Packing }, road: { at: [0.5, 2.7, 9.4], look: [0, 1.35, 0], wide: 6.6, sun: 8, C: Road }, deliver: { at: [0.9, 3.15, 9], look: [0.72, 1.5, 0], wide: 8.1, sun: 8, C: Handover } } as const;
+const FILMS = { place: { at: [0.3, 3.5, 7.2], look: [0, 1.5, 0], wide: 4.6, sun: 4, C: Bagging }, confirm: { at: [0.2, 3.45, 4.7], look: [0.04, 1.36, 0], wide: 3.35, sun: 4, C: Counter }, pack: { at: [0.27, 3.95, 3.6], look: [0.02, 1.33, 0], wide: 2.6, sun: 4, C: Packing }, road: { at: [0.5, 2.7, 9.4], look: [0, 1.35, 0], wide: 6.6, sun: 8, C: Road }, deliver: { at: [0.9, 3.15, 9], look: [0.72, 1.5, 0], wide: 8.1, sun: 8, C: Handover } } as const;
 export type FilmName = keyof typeof FILMS;
 const Shown = ({ done }: { done: () => void }) => { const n = useRef(0); useFrame(() => { if (++n.current === 3) done(); }); return null; };
 export default function Parcel3D({ scene, onReady }: { scene: FilmName; onReady?: () => void }) {

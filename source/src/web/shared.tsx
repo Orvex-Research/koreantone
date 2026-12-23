@@ -16,7 +16,7 @@ export async function paint() {
 export function uncover() {
   const c = document.getElementById("wait"); if (!c) return;
   const root = document.documentElement, calm = matchMedia("(prefers-reduced-motion: reduce)").matches || IS_ADMIN || "plain" in c.dataset;
-  if (calm) { c.style.transition = "opacity .4s"; c.style.opacity = "0"; c.style.pointerEvents = "none"; return void setTimeout(() => c.remove(), 420); }
+  if (calm) { c.style.transition = "opacity .4s"; c.style.opacity = "0"; c.style.pointerEvents = "none"; return void setTimeout(() => { c.remove(); window.dispatchEvent(new Event("kt:arrived")); }, 420); }
   // The page is still being drawn at this moment. Starting now would skip half of the effect, so it waits for a quiet moment and the first picture.
   const w = window as unknown as { requestIdleCallback?: (f: () => void, o: object) => number }, quiet = new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => (w.requestIdleCallback ? w.requestIdleCallback(() => r(), { timeout: 900 }) : setTimeout(r, 150)))));
   const pic = document.querySelector<HTMLImageElement>("#main img"), seen = pic ? pic.decode().catch(() => {}) : null;

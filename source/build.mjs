@@ -35,7 +35,7 @@ const lazyLoader = { name: "lazy", setup(b) { b.onLoad({ filter: /.*/, namespace
 const common = { bundle: true, format: "iife", target: "es2022", jsx: "automatic", define: { "process.env.NODE_ENV": '"production"' }, loader: { ".ttf": "binary", ".json": "json" }, legalComments: "none", logLevel: "warning", charset: "utf8", keepNames: false, minifySyntax: true, minifyWhitespace: true, minifyIdentifiers: true };
 rmSync(path.join(out, "js"), { recursive: true, force: true });
 const first = (entry) => `${SHARED.map((s, i) => `import * as m${i} from ${JSON.stringify(s.startsWith("src/") ? `./${s}` : s)};`).join("\n")}
-window.KT = { m: { ${SHARED.map((s, i) => `${JSON.stringify(s)}: m${i}`).join(", ")} }, x: {}, load: (f) => (window.KT.x[f] ??= new Promise((ok, no) => { const s = document.createElement("script"); s.src = "js/" + f + ".js"; s.onload = () => ok(window.KT[f]); s.onerror = () => { delete window.KT.x[f]; no(new Error("A part of the page couldn't be loaded.")); }; document.head.append(s); })) };
+window.KT = { m: { ${SHARED.map((s, i) => `${JSON.stringify(s)}: m${i}`).join(", ")} }, x: {}, v: (document.currentScript?.src ?? "").split("?v=")[1] ?? "0", load: (f) => (window.KT.x[f] ??= new Promise((ok, no) => { const s = document.createElement("script"); s.src = "js/" + f + ".js?v=" + window.KT.v; s.onload = () => ok(window.KT[f]); s.onerror = () => { delete window.KT.x[f]; no(new Error("A part of the page couldn't be loaded.")); }; document.head.append(s); })) };
 import ${JSON.stringify(entry)};`;
 for (const n of ["store", "admin"]) {
   // The shared table has to exist before the page code runs, so it is its own first import.
@@ -90,7 +90,7 @@ ${PRIVATE.has(n) ? '<meta name="robots" content="noindex">\n' : ""}<meta propert
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="manifest" href="manifest.json">
 <link rel="preload" as="script" href="js/${admin ? "admin" : "store"}.js?v=${ver}">
-${n === "index" ? `<link rel="preload" as="script" fetchpriority="low" href="js/3d.js">\n` : ""}<link rel="stylesheet" href="css/style.css?v=${ver}">
+${n === "index" ? `<link rel="preload" as="script" fetchpriority="low" href="js/3d.js?v=${ver}">\n` : ""}<link rel="stylesheet" href="css/style.css?v=${ver}">
 <script>
 /* Runs before the first paint: the saved colours and dark mode, so the page never flashes. */
 (function () {
@@ -110,7 +110,7 @@ ${n === "index" ? `<link rel="preload" as="script" fetchpriority="low" href="js/
 <div id="wait" aria-hidden="true"><b></b><b></b><b></b><i></i></div>
 <script>if (window.KT_WAIT) document.getElementById("wait").dataset.plain = "";</script>
 <noscript>Please turn on JavaScript to use this shop.</noscript>
-<script src="config.js"></script>
+<script src="config.js?v=${ver}"></script>
 ${admin ? "" : `<script>
 /* Asks for the shop's settings while the rest of the page is still loading, which saves a round trip. */
 (function (c) { if (c && /^https?:/.test(c.url) && !/YOUR-/.test(c.url + c.key)) window.KT_BOOT = fetch(c.url.replace(/\\/+$/, "") + "/rest/v1/rpc/kt_boot", { method: "POST", headers: { apikey: c.key, "Content-Type": "application/json" }, body: "{}" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); })(window.KT_CONFIG);

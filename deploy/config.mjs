@@ -70,5 +70,7 @@ try {
 } catch (e) { for (const k of Object.keys(pages)) delete pages[k]; console.warn(`${process.env.GITHUB_ACTIONS ? "::warning::" : ""}The product pages for search engines were skipped: ${e.message}. The shop itself works.`); }
 // Addresses are resolved from the shop's own folder, also on product/rose-serum.
 for (const n of names) if (n !== "404" && !/<base /.test(existsSync(new URL(`${n}.html`, dir)) ? readFileSync(new URL(`${n}.html`, dir), "utf8") : "<base ")) edit(`${n}.html`, (h) => h.replace(/<head>\r?\n/, '<head>\n<base href="./">\n'));
+// A new address each time, so no browser keeps yesterday's list of pages.
+for (const f of [...names.map((n) => `${n}.html`), ...Object.entries(pages).flatMap(([k, v]) => v.map((x) => `${k}/${x}.html`))]) edit(f, (h) => h.replace(/config\.js\?v=[\w]*/g, `config.js?v=${Date.now().toString(36)}`));
 writeFileSync(new URL("config.js", dir), `window.KT_CONFIG = ${JSON.stringify({ url, key, site: site.replace(/\/$/, ""), pages })};\n`);
 console.log(`config.js is ready${site ? ` for ${site}` : ""}.`);
