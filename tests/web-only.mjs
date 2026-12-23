@@ -182,5 +182,6 @@ await t("page changes: nothing flashes white, nothing jumps before the next page
     const w = await p.evaluate(() => W); assert.equal(w.low, 1, "the page faded from white"); assert.ok(w.jump < 2, `the old page jumped ${w.jump}px`); await p.context().close();
   }
 });
+await t("a product page opens after one question to the database, its neighbours follow", async () => { const p = await tab(); await p.goto(`${B}shop.html`); await p.locator("#drop").waitFor({ state: "attached" }); await p.locator("#drop").waitFor({ state: "detached" }); await p.unroute(`${U}/**`); await p.route(`${U}/**`, async (r) => { await new Promise((x) => setTimeout(x, 500)); await r.continue().catch(() => {}); }); const a = Date.now(); await p.locator("#main article a[href*='product']").first().click(); await p.locator("[data-zoom-to]").waitFor(); const ms = Date.now() - a; assert.ok(ms < 1150, `${ms} ms`); const near = p.locator("section", { has: p.getByRole("heading", { name: "Pairs well with" }) }).locator("article"); await near.nth(3).waitFor(); assert.equal(await near.count(), 4); await p.context().close(); });
 await t("no script errors along the way", async () => assert.deepEqual([...new Set(errs)], []));
 await browser.close(); smtp.close(); stop(); process.exit(end() ? 1 : 0);

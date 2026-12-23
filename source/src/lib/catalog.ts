@@ -57,15 +57,17 @@ export const getProduct = cached("product", async (slug: string) => {
     },
   });
   if (!p) return null;
-  const cat = p.categories.find((c: { kind: string }) => c.kind === "CATEGORY"), ids = (await rpc<{ ids: string[] }>("kt_search", { f: { category: cat?.slug, sort: "best" }, take: 5 })).ids.filter((x) => x !== p.id).slice(0, 4);
-  if (ids.length < 4) ids.push(...(await rpc<{ ids: string[] }>("kt_search", { f: { sort: "best" }, take: 9 })).ids.filter((x) => x !== p.id && !ids.includes(x)).slice(0, 4 - ids.length));
-  const related = await getProductsByIds(ids);
   return {
     ...toCard(p), description: p.description, benefits: p.benefits, howToUse: p.howToUse, videoUrl: p.videoUrl, seoTitle: p.seoTitle, seoDescription: p.seoDescription,
     categories: p.categories.map((c) => ({ name: c.name, slug: c.slug, kind: c.kind })),
     ingredients: p.ingredients.map((i) => ({ slug: i.ingredient.slug, name: i.ingredient.name, korean: i.ingredient.korean, description: i.ingredient.description })),
-    reviewList: p.reviews.map((r) => ({ ...r, createdAt: new Date(r.createdAt).toISOString() })), related,
+    reviewList: p.reviews.map((r) => ({ ...r, createdAt: new Date(r.createdAt).toISOString() })),
   };
+});
+/** "Pairs well with" comes after the page is shown: the product itself should not wait for its neighbours. */
+export const getRelated = cached("related", async (id: string, category?: string) => {
+  const find = async (f: object, take: number) => (await rpc<{ ids: string[] }>("kt_search", { f: { ...f, sort: "best" }, take })).ids.filter((x) => x !== id), [near, best] = await Promise.all([find({ category }, 5), find({}, 9)]);
+  return getProductsByIds([...new Set([...near.slice(0, 4), ...best])].slice(0, 4));
 });
 export type ProductDetail = NonNullable<Awaited<ReturnType<typeof getProduct>>>;
 

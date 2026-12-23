@@ -10,9 +10,9 @@ import { Crumbs } from "@/components/store/ShopView";
 import { BuyBox } from "@/components/store/BuyBox";
 import { JsonLd } from "@/components/store/JsonLd";
 import { TrackView } from "@/components/store/MetaPixel";
-import { ProductCard } from "@/components/store/ProductCard";
 import { ProductMedia, ReviewForm, Showcase } from "@/components/store/ProductParts";
 import { Stars } from "@/components/ui";
+import { Related } from "@/components/store/Related";
 type Props = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = await getProduct((await params).slug);
@@ -61,7 +61,7 @@ export default async function Page({ params }: Props) {
             : <p className="self-center text-lg text-smoke"><T>{"No reviews yet. If you’ve tried it, yours could be the first."}</T></p>}
         </div>
       </section>
-      {p.related.length > 0 && <section className="shell"><h2 className="display-md mb-10"><T>{labels.related}</T></h2><ul className="grid grid-cols-2 gap-x-3.5 gap-y-10 sm:gap-x-5 lg:grid-cols-4 lg:gap-x-7">{p.related.map((r) => <li key={r.id}><ProductCard p={r} /></li>)}</ul></section>}
+      <Related key={p.id} id={p.id} category={cat?.slug} title={labels.related} />
     </div>
   );
 }
