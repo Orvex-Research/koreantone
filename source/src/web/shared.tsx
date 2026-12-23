@@ -21,7 +21,7 @@ export function uncover() {
   const w = window as unknown as { requestIdleCallback?: (f: () => void, o: object) => number }, quiet = new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => (w.requestIdleCallback ? w.requestIdleCallback(() => r(), { timeout: 900 }) : setTimeout(r, 150)))));
   const pic = document.querySelector<HTMLImageElement>("#main img"), seen = pic ? pic.decode().catch(() => {}) : null;
   // On the homepage the blurred picture stands for a moment first, so the eye has time to see it turn clear.
-  const hold = c.querySelector(".aurora") ? new Promise((r) => setTimeout(r, Math.max(0, 1700 - performance.now()))) : null;
+  const hold = c.querySelector(".aurora") ? new Promise((r) => setTimeout(r, Math.max(0, 650 - performance.now()))) : null;
   void Promise.all([hold, Promise.race([Promise.all([quiet, seen]), new Promise((r) => setTimeout(r, 1300))])]).then(() => {
     // The drop lands: rings run outwards like a lens, the page behind them turns sharp and settles back into place.
     const d = document.createElement("div"); d.id = "drop"; d.setAttribute("aria-hidden", "true"); d.innerHTML = '<s></s><b class="drop-ring"></b><b class="drop-ring"></b><b class="drop-ring"></b>'; document.body.append(d);
@@ -29,9 +29,9 @@ export function uncover() {
     const stand = () => document.querySelectorAll<HTMLElement>("#main > *, .rise").forEach((e) => { e.style.animation = "none"; });
     stand(); root.classList.add("arrive"); c.classList.add("gone");
     // Its own animation, next to the ones the page already has, so none of those starts over.
-    const m = document.querySelector<HTMLElement>("#main > *"); if (m) { m.style.transformOrigin = "50% 50svh"; m.animate([{ scale: "1.2" }, { scale: "1" }], { duration: 2300, delay: 300, fill: "backwards", easing: "cubic-bezier(0.3, 0.3, 0.2, 1)" }).finished.then(() => { m.style.transformOrigin = ""; }, () => {}); } setTimeout(() => c.remove(), 420);
+    const m = document.querySelector<HTMLElement>("#main > *"); if (m) { m.style.transformOrigin = "50% 50svh"; m.animate([{ scale: "1.2" }, { scale: "1" }], { duration: 1200, delay: 40, fill: "backwards", easing: "cubic-bezier(0.3, 0.3, 0.2, 1)" }).finished.then(() => { m.style.transformOrigin = ""; }, () => {}); } setTimeout(() => c.remove(), 420);
     // Everything that measures the page does so again once it stands still.
-    setTimeout(() => { d.remove(); stand(); root.classList.remove("arrive"); window.dispatchEvent(new Event("kt:arrived")); }, 2950);
+    setTimeout(() => { d.remove(); stand(); root.classList.remove("arrive"); window.dispatchEvent(new Event("kt:arrived")); }, 1400);
   });
 }
 export const Trouble = ({ title, text }: { title: string; text: string }) => <main className="grid min-h-svh place-items-center px-6 text-center"><div className="max-w-xl"><h1 className="font-serif text-4xl font-light">{title}</h1><p className="mt-5 text-lg text-smoke">{text}</p><button className="btn btn-ink mt-8" onClick={() => location.reload()}>Try again</button></div></main>;
