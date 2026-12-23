@@ -17,11 +17,11 @@ function Bottle({ model, progress, still }: { model: ModelConfig; progress: RefO
     // The first frame looks exactly like the photograph before it, and everything else grows out of that.
     born.current = Math.min(1, born.current + dt / 1.6);
     const wake = ease(born.current), a = seg(p, 0.02, 0.42), z = seg(p, 0.72, 1);
-    const base = tall ? 0.775 : 1.275, zoom = tall ? 1.24 : 1.85;
-    const s = (base + (zoom - base) * a + z * 0.5);
+    const base = tall ? 0.775 : 1.275, zoom = tall ? 0.86 : 1.7;
+    const s = (base + (zoom - base) * a + z * (tall ? 0.06 : 0.42));
     o.scale.setScalar(s);
     o.position.x = tall ? 0 : a * 1.15;
-    o.position.y = (tall ? -0.337 + a * 0.7 : -0.073) - a * (tall ? 0 : 0.12) + (still ? 0 : Math.sin(clock.elapsedTime * 0.9) * 0.035 * wake);
+    o.position.y = (tall ? -0.337 + a * 0.5 : -0.073) - a * (tall ? 0 : 0.12) + (still ? 0 : Math.sin(clock.elapsedTime * 0.9) * 0.035 * wake);
     const ry = -0.32 + p * Math.PI * 2 + (still || !model.spin ? 0 : clock.elapsedTime * model.spin * 0.6) + (still ? 0 : pointer.x * 0.32 * wake);
     o.rotation.y += (ry - o.rotation.y) * k;
     o.rotation.z += (-0.16 * a + 0.1 * z - o.rotation.z) * k;

@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { create } from "zustand";
 import { AnimatePresence, motion } from "framer-motion";
 import { Bell, PackageCheck, Tag, X } from "lucide-react";
+import { noteIcon } from "@/lib/push-client";
 import { rpc } from "@/lib/sb";
 import { cx, dateTime } from "@/lib/format";
 import { CloseButton, Dialog } from "../ui";
@@ -47,7 +48,7 @@ export function NewsCenter({ steps }: { steps: Record<string, string | null> }) 
       const live = new Set(now.offers.map((c) => c.id)), items = [...fresh, ...had.filter((x) => x.kind === "order" || live.has(x.id))].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 30);
       put("kt-news", items); s.set({ items, ...(fresh.length && { card: fresh[0] }) });
       if (moved && onOrder) r.refresh();
-      if (fresh.length && location.protocol !== "file:" && "Notification" in window && Notification.permission === "granted") void navigator.serviceWorker?.getRegistration().then((g) => g?.showNotification(fresh[0]!.title, { body: fresh[0]!.text, icon: "icons/icon-192.png", tag: fresh[0]!.id, data: { href: fresh[0]!.href } })).catch(() => {});
+      if (fresh.length && location.protocol !== "file:" && "Notification" in window && Notification.permission === "granted") void navigator.serviceWorker?.getRegistration().then((g) => g?.showNotification(fresh[0]!.title, { body: fresh[0]!.text, icon: noteIcon(), tag: fresh[0]!.id, data: { href: fresh[0]!.href } })).catch(() => {});
     };
     const a = setTimeout(look, 1200), b = setInterval(look, onOrder ? 10_000 : 25_000), v = () => { if (!document.hidden) void look(); }; document.addEventListener("visibilitychange", v);
     return () => { stop = true; clearTimeout(a); clearInterval(b); document.removeEventListener("visibilitychange", v); };

@@ -6,7 +6,9 @@ const TAB = "kt-alerts-tab";
 /** Alerts shown by an open admin tab. They need no server function, and stop when the last admin tab is closed. */
 export const tabAlerts = () => { try { return canPush() && Notification.permission === "granted" && localStorage.getItem(TAB) === "1"; } catch { return false; } };
 const tab = (on: boolean) => { try { if (on) localStorage.setItem(TAB, "1"); else localStorage.removeItem(TAB); } catch { /* private mode */ } };
-export async function showHere(title: string, body: string, href: string, tag: string) { const g = await navigator.serviceWorker.getRegistration() ?? await navigator.serviceWorker.register("sw.js"); await g.showNotification(title, { body, icon: "icons/icon-192.png", tag, requireInteraction: true, data: { href } }); }
+/** The icon chosen under Logo & colours, or the built-in one. */
+export const noteIcon = () => { try { const i = JSON.parse(localStorage.getItem("kt-boot") ?? "{}").settings?.brand?.icon as string | undefined; if (i) return new URL(i.replace(/^\/(?!\/)/, ""), document.baseURI).href; } catch { /* the built-in one */ } return new URL("icons/icon-192.png", document.baseURI).href; };
+export async function showHere(title: string, body: string, href: string, tag: string) { const g = await navigator.serviceWorker.getRegistration() ?? await navigator.serviceWorker.register("sw.js"); await g.showNotification(title, { body, icon: noteIcon(), tag, requireInteraction: true, data: { href } }); }
 export async function pushOn() { if (!canPush() || Notification.permission !== "granted") return false; return !!(await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription()); }
 /** Must run from a tap: browsers only show the permission box then. */
 export async function enablePush(extra: { staff?: boolean; order?: { number: string; key: string } } = {}): Promise<"full" | "tab" | void> {

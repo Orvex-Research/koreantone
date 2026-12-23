@@ -12,7 +12,7 @@ export const CONTENT_GROUPS: Group[] = [
   { title: "Header menu", about: "The links at the top of every page and in the phone menu. Seven or fewer fit best.", fields: [links("menu", "Menu links", [link("Home", "/"), link("Shop", "/shop"), link("Skincare", "/category/skincare"), link("Makeup", "/category/makeup"), link("Collections", "/collections"), link("About", "/about"), link("Contact", "/contact")])] },
   {
     title: "Footer", fields: [
-      T("newsTitle", "Newsletter headline", "Notes on skin,\nonce or twice a month.", { kind: "textarea", max: 160 }),
+      { key: "footerNews", label: "Newsletter form in the footer", kind: "bool", default: false }, T("newsTitle", "Newsletter headline", "Notes on skin,\nonce or twice a month.", { kind: "textarea", max: 160 }),
       T("newsButton", "Newsletter button", "Join", { max: 40 }),
       T("footerShopTitle", "First column title", "Shop", { max: 40, help: "This column lists your categories by itself" }), T("footerHelpTitle", "Second column title", "Help", { max: 40 }),
       links("footerHelp", "Second column links", [link("Track an order", "/track"), link("Delivery", "/policies/shipping"), link("Returns", "/policies/returns"), link("Questions", "/faq"), link("Contact", "/contact")]),
@@ -27,8 +27,8 @@ export const CONTENT_GROUPS: Group[] = [
     ],
   },
   { title: "Homepage extras", about: "These sit around the sections of the homepage builder.", fields: [
-    { key: "trust", label: "Delivery and payment strip", help: "Under the opening picture. The facts come from your delivery and payment settings", kind: "bool", default: true }, { key: "shelf", label: "Product shelf", help: "Eight featured products near the top", kind: "bool", default: true }, T("shelfTitle", "Shelf title", "Loved right now", { max: 80 }),
-    { key: "guide", label: "Shop guide and questions", help: "At the end of the homepage. It helps people and Google understand what you sell", kind: "bool", default: true }, T("guideTitle", "Guide title", "Korean skincare in Bangladesh", { max: 100 }),
+    { key: "trust", label: "Delivery and payment strip", help: "Under the opening picture. The facts come from your delivery and payment settings", kind: "bool", default: true }, { key: "shelf", label: "Product shelf", help: "Nine featured products near the top, the first one large", kind: "bool", default: true }, T("shelfTitle", "Shelf title", "Loved right now", { max: 80 }),
+    { key: "guide", label: "Shop guide and questions", help: "At the end of the homepage. It helps people and Google understand what you sell", kind: "bool", default: false }, T("guideTitle", "Guide title", "Korean skincare in Bangladesh", { max: 100 }),
     T("guideText", "Guide text", "Korean serums, toners, sunscreen, face wash and makeup, with prices in taka and delivery to all 64 districts. Order without an account, pay cash when it arrives, and follow your parcel with your phone number.\n\nকোরিয়ান স্কিন কেয়ার ও কসমেটিকস এখন ঘরে বসেই অর্ডার করুন। সারা বাংলাদেশে ডেলিভারি, পণ্য হাতে পেয়ে টাকা দিন।", { kind: "textarea", max: 1200 }),
   ] },
   { title: "Contact page", fields: [T("contactTitle", "Headline", "Talk to us", { max: 80 }), T("contactBody", "Text", "Unsure which serum suits you, or wondering where your parcel is? Write to us and a person will answer.", { kind: "textarea", max: 600 })] },
@@ -55,6 +55,6 @@ const flat = (g: Group[]) => g.flatMap((x) => x.fields);
 const withDefaults = (fields: Field[]) => { const d = Object.fromEntries(fields.map((f) => [f.key, f.default])), s = fieldSchema(fields); return z.preprocess((v) => ({ ...d, ...(v as object) }), s); };
 export type Link = { label: string; href: string };
 export type Qa = { q: string; a: string };
-export type Content = { menu: Link[]; newsTitle: string; newsButton: string; footerShopTitle: string; footerHelpTitle: string; footerHelp: Link[]; footerAboutTitle: string; footerAbout: Link[]; footerNote: string; watermark: string; aboutImage: string | null; aboutHeading: string; aboutButton: string; brandsHeading: string; contactTitle: string; contactBody: string; shopTitle: string; shopIntro: string; collectionsTitle: string; journalTitle: string; faqTitle: string; faq: Qa[]; trust: boolean; shelf: boolean; shelfTitle: string; guide: boolean; guideTitle: string; guideText: string };
+export type Content = { menu: Link[]; newsTitle: string; newsButton: string; footerShopTitle: string; footerHelpTitle: string; footerHelp: Link[]; footerAboutTitle: string; footerAbout: Link[]; footerNote: string; watermark: string; aboutImage: string | null; aboutHeading: string; aboutButton: string; brandsHeading: string; contactTitle: string; contactBody: string; shopTitle: string; shopIntro: string; collectionsTitle: string; journalTitle: string; faqTitle: string; faq: Qa[]; trust: boolean; shelf: boolean; shelfTitle: string; guide: boolean; footerNews: boolean; guideTitle: string; guideText: string };
 export const CONTENT = withDefaults(flat(CONTENT_GROUPS)) as unknown as z.ZodType<Content>;
 export const LABELS = withDefaults(flat(LABEL_GROUPS)) as unknown as z.ZodType<Labels>;

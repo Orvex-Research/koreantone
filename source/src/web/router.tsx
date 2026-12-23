@@ -1,4 +1,5 @@
 import { cloneElement, isValidElement, startTransition, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { fromUrl, here, IS_ADMIN, toHref, type Spot } from "./url";
 export class Go extends Error { constructor(public to: string) { super("redirect"); } }
 export class Missing extends Error {}
@@ -19,6 +20,19 @@ let early: { key: string; at: number; v: Promise<ReactNode>; ready: boolean } | 
 const keyOf = (s: Spot) => `${s.pathname}?${s.search}`;
 /** A thin line at the top while something is on its way, so a click always shows at once that it was heard. */
 const busy = (on: boolean) => { let b = document.getElementById("bar"); if (!b) { if (!on) return; b = document.createElement("div"); b.id = "bar"; b.setAttribute("aria-hidden", "true"); document.body.append(b); } b.className = on ? "on" : "end"; };
+/** The product picture that was tapped. It grows into the picture on the next page where the browser can do that. */
+let tapped: HTMLElement | null = null;
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+function zoomIn(from: HTMLElement, draw: () => void) {
+  const root = document.documentElement; from.style.viewTransitionName = "product"; root.dataset.zoom = "";
+  let to: HTMLElement | null = null;
+  const v = document.startViewTransition(async () => {
+    from.style.viewTransitionName = ""; flushSync(draw); scrollTo({ top: 0, behavior: "instant" });
+    to = document.querySelector<HTMLElement>("[data-zoom-to]"); if (!to) return; to.style.viewTransitionName = "product";
+    const pic = to.querySelector("img"); if (pic) await Promise.race([pic.decode().catch(() => {}), new Promise((r) => setTimeout(r, 450))]);
+  });
+  v.ready.catch(() => {}); void v.finished.catch(() => {}).then(() => { if (to) to.style.viewTransitionName = ""; delete root.dataset.zoom; });
+}
 /** `keep` redraws with what was just fetched instead of asking for everything again. */
 export const refresh = (keep?: boolean) => { early = null; if (keep !== true) caches.clear(); show(true); };
 /** Pages were written as functions that wait for their data. This runs them, however deep they sit, before React draws anything. */
@@ -45,7 +59,8 @@ export function Router({ build, fail, first, wait }: { wait?: (s: Spot) => React
       catch (e) { if (id !== turn) return; if (e instanceof Go) return void navigate(e.to, { replace: true }); next = fail(e, () => void run(true)); }
       if (id !== turn) return;
       if (!again) busy(false); shown = at.pathname;
-      startTransition(() => set(next));
+      const pic = tapped; tapped = null;
+      if (pic?.isConnected && !again && at.pathname.startsWith("/product/") && "startViewTransition" in document && !calm()) zoomIn(pic, () => set(next)); else startTransition(() => set(next));
       if (!begun) { begun = true; first?.(); }
       if (!again) requestAnimationFrame(() => setTimeout(() => { const el = hash.length > 1 && document.getElementById(decodeURIComponent(hash.slice(1))); const l = (window as { __lenis?: { scrollTo(y: number, o: object): void } }).__lenis; if (el) el.scrollIntoView(); else if (l) l.scrollTo(y, { immediate: true, force: true }); else scrollTo({ top: y, behavior: "instant" }); }));
     };
@@ -60,6 +75,7 @@ export function Router({ build, fail, first, wait }: { wait?: (s: Spot) => React
       // With a <base> in the page, the browser would leave for the homepage on "#reviews".
       if (raw.startsWith("#")) { const t = document.getElementById(decodeURIComponent(raw.slice(1))); if (t) { e.preventDefault(); t.scrollIntoView({ behavior: "smooth" }); t.tabIndex = -1; t.focus({ preventScroll: true }); } return; }
       const s = fromUrl(a.href); if (!s || (file(s) === "admin") !== IS_ADMIN || location.protocol === "file:") return;
+      if (s.pathname.startsWith("/product/")) { tapped = (a.closest("article, [data-card]") ?? a).querySelector<HTMLElement>("img"); if (tapped && !calm()) tapped.animate([{ scale: "1" }, { scale: "1.07" }], { duration: 420, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" }).finished.then((x) => setTimeout(() => x.cancel(), 1200)).catch(() => {}); } else tapped = null;
       e.preventDefault(); navigate(`${s.pathname}${s.search.size ? `?${s.search}` : ""}${s.hash}`);
     };
     const submit = (e: SubmitEvent) => { const f = e.target as HTMLFormElement; if (e.defaultPrevented || f.method !== "get") return; e.preventDefault(); const q = new URLSearchParams([...new FormData(f)].filter((x): x is [string, string] => typeof x[1] === "string" && x[1] !== "")); navigate(`${spot.pathname}${q.size ? `?${q}` : ""}`); };

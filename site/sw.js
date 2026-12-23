@@ -6,7 +6,7 @@ self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener("push", (e) => {
   let d = {};
   try { d = e.data.json(); } catch { d = { title: "New message", body: e.data ? e.data.text() : "" }; }
-  e.waitUntil(self.registration.showNotification(d.title || "New message", { body: d.body || "", icon: "icons/icon-192.png", badge: "icons/icon-48.png", image: d.image, tag: d.tag, renotify: !!d.tag, requireInteraction: !!d.ring, vibrate: d.ring ? [300, 120, 300, 120, 500] : [120], data: { href: d.href || "/" } }));
+  e.waitUntil(self.registration.showNotification(d.title || "New message", { body: d.body || "", icon: d.icon || "icons/icon-192.png", badge: d.icon || "icons/icon-48.png", image: d.image, tag: d.tag, renotify: !!d.tag, requireInteraction: !!d.ring, vibrate: d.ring ? [300, 120, 300, 120, 500] : [120], data: { href: d.href || "/" } }));
 });
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();

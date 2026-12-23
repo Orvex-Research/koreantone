@@ -73,7 +73,8 @@ async function seal(sub: Any, text: string) {
 async function push(where: string, msg: { title: string; body: string; href?: string; image?: string | null; tag?: string; ring?: boolean }) {
   let sent = 0, failed = 0;
   const keys = await vapid(), sign = await crypto.subtle.importKey("jwk", keys.jwk, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]), image = msg.image ? new URL(msg.image, `${SITE}/`).href : undefined, tokens = new Map<string, string>();
-  const text = JSON.stringify({ ...msg, image, href: msg.href ?? "/" });
+  const own = (await setting("brand"))?.icon as string | undefined, icon = own ? new URL(own, `${SITE}/`).href : undefined;
+  const text = JSON.stringify({ ...msg, image, icon, href: msg.href ?? "/" });
   for (let from = 0; ; from += 100) {
     const subs = await db(`PushSub?${where}&order=id&limit=100&offset=${from}`), gone: string[] = [];
     for (const o of new Set<string>(subs.map((s: Any) => new URL(s.endpoint).origin))) if (!tokens.has(o)) {

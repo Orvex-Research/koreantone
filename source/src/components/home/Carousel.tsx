@@ -26,7 +26,7 @@ export function Carousel({ title, items }: { title?: string; items: P[] }) {
   return (
     <section ref={ref} aria-roledescription="carousel" aria-label={title || "Featured products"} className="py-14 md:py-20" onPointerEnter={(e) => e.pointerType === "mouse" && setHover(true)} onPointerLeave={() => setHover(false)} onFocus={() => setHover(true)} onBlur={() => setHover(false)}>
       {title && <div className="shell mb-7 md:mb-10"><Reveal text={title} className="display-lg" /></div>}
-      <div className="relative h-[39rem] max-h-[92svh] min-h-[34rem] overflow-hidden bg-ivory md:h-[44rem]">
+      <div data-card className="relative h-[39rem] max-h-[92svh] min-h-[34rem] overflow-hidden bg-ivory md:mx-[clamp(1.15rem,4vw,4rem)] md:h-[40rem] md:rounded-[40px] 2xl:mx-auto 2xl:max-w-[88rem]">
         <AnimatePresence initial={false} custom={dir} mode="popLayout">
           <motion.div key={p.id} custom={dir} variants={{ in: (d: number) => ({ x: `${d * 60}%`, opacity: 0 }), on: { x: 0, opacity: 1 }, out: (d: number) => ({ x: `${d * -40}%`, opacity: 0 }) }} initial="in" animate="on" exit="out" transition={{ duration: still ? 0 : 0.95, ease: [0.22, 1, 0.36, 1] }}
             drag="x" dragConstraints={{ left: 0, right: 0 }} dragElastic={0.35} dragDirectionLock onDragEnd={(_, d) => { if (Math.abs(d.offset.x) > 80 || Math.abs(d.velocity.x) > 500) go(d.offset.x > 0 ? -1 : 1); }}

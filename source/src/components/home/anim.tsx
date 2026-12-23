@@ -20,7 +20,7 @@ export function useScene(ref: RefObject<HTMLElement | null>, fn: (el: HTMLElemen
 export function Reveal({ text: raw, as: Tag = "h2", className }: { text: string; as?: "h1" | "h2" | "p"; className?: string }) {
   const ref = useRef<HTMLHeadingElement>(null), text = useT()(raw);
   useScene(ref, (el) => {
-    gsap.from(el.querySelectorAll("[data-w]"), { yPercent: 115, rotate: 5, duration: 1.25, stagger: 0.07, ease: "expo.out", scrollTrigger: { trigger: el, start: "top 86%" } });
+    gsap.from(el.querySelectorAll("[data-w]"), { yPercent: 115, rotate: 5, duration: 0.95, stagger: 0.045, ease: "expo.out", scrollTrigger: { trigger: el, start: "top 97%" } });
   }, [text]);
   return (
     <Tag ref={ref} className={className}>
@@ -31,6 +31,6 @@ export function Reveal({ text: raw, as: Tag = "h2", className }: { text: string;
 }
 export function Fade({ children, className }: { children: React.ReactNode; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
-  useScene(ref, (el) => { gsap.from(el, { opacity: 0, y: 36, duration: 1.1, ease: "power3.out", scrollTrigger: { trigger: el, start: "top 90%" } }); });
+  useScene(ref, (el) => { gsap.from(el, { opacity: 0, y: 26, duration: 0.8, ease: "power3.out", scrollTrigger: { trigger: el, start: "top 98%" } }); });
   return <div ref={ref} className={cx(className)}>{children}</div>;
 }

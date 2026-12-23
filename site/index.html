@@ -12,9 +12,9 @@
 <link rel="icon" href="icons/icon-48.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="manifest" href="manifest.json">
-<link rel="preload" as="script" href="js/store.js?v=mxz8xsrq">
+<link rel="preload" as="script" href="js/store.js?v=mxzmxz3e">
 <link rel="preload" as="script" fetchpriority="low" href="js/3d.js">
-<link rel="stylesheet" href="css/style.css?v=mxz8xsrq">
+<link rel="stylesheet" href="css/style.css?v=mxzmxz3e">
 <script>
 /* Runs before the first paint: the saved colours and dark mode, so the page never flashes. */
 (function () {
@@ -37,6 +37,6 @@
 /* Asks for the shop's settings while the rest of the page is still loading, which saves a round trip. */
 (function (c) { if (c && /^https?:/.test(c.url) && !/YOUR-/.test(c.url + c.key)) window.KT_BOOT = fetch(c.url.replace(/\/+$/, "") + "/rest/v1/rpc/kt_boot", { method: "POST", headers: { apikey: c.key, "Content-Type": "application/json" }, body: "{}" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); })(window.KT_CONFIG);
 </script>
-<script src="js/store.js?v=mxz8xsrq"></script>
+<script src="js/store.js?v=mxzmxz3e"></script>
 </body>
 </html>
