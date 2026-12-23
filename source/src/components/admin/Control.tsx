@@ -93,7 +93,7 @@ export const chime = (c: AudioContext, out: AudioNode) => NOTES.forEach((f, i) =
 export function TestRing() { const say = useUi((s) => s.say); return <button type="button" className="btn btn-soft min-h-11" onClick={() => { try { const c = new AudioContext(); void c.resume(); chime(c, c.destination); setTimeout(() => void c.close(), 2500); } catch { say("This browser can’t play the sound.", true); } }}><BellRing size={16} />Hear the ring</button>; }
 /** Watches for orders while any admin page is open, and rings until someone looks. */
 export function OrderBell({ ring, seconds, onCounts }: { ring: boolean; seconds: number; onCounts: (unread: number, pending: number) => void }) {
-  const last = useRef<string | null>(null), [hit, setHit] = useState<{ title: string; body: string; href: string } | null>(null), stop = useRef<() => void>(() => {}), r = useRouter(), ctx = useRef<AudioContext | null>(null);
+  const last = useRef<string | null>(null), newest = useRef(""), [hit, setHit] = useState<{ title: string; body: string; href: string } | null>(null), stop = useRef<() => void>(() => {}), r = useRouter(), ctx = useRef<AudioContext | null>(null);
   useEffect(() => {
     // Browsers allow sound only after a first tap on the page.
     const wake = () => { try { ctx.current ??= new AudioContext(); void ctx.current.resume(); } catch { /* no sound here */ } };
@@ -107,16 +107,18 @@ export function OrderBell({ ring, seconds, onCounts }: { ring: boolean; seconds:
       return () => { clearInterval(every); clearTimeout(end); out.disconnect(); };
     };
     const look = async () => {
-      const d = await api<{ unread: number; pending: number; last: { id: string; title: string; body: string; href: string | null } | null }>("/api/admin/live").catch(() => null);
+      const d = await api<{ unread: number; pending: number; last: { id: string; title: string; body: string; href: string | null; at?: string } | null }>("/api/admin/live").catch(() => null);
       if (!live || !d) return;
       onCounts(d.unread, d.pending);
       const id = d.last?.id ?? "";
-      if (last.current !== null && id && id !== last.current) { stop.current(); if (ring) { stop.current = bell(); navigator.vibrate?.([300, 120, 300]); } if (document.hidden && tabAlerts()) void showHere(d.last!.title, d.last!.body, d.last!.href ?? "/admin/orders", id).catch(() => {}); setHit({ title: d.last!.title, body: d.last!.body, href: d.last!.href ?? "/admin/orders" }); document.title = `(1) ${d.last!.title}`; r.refresh(); }
-      last.current = id;
+      if (last.current !== null && id && id !== last.current && (!d.last?.at || d.last.at > newest.current)) { stop.current(); if (ring) { stop.current = bell(); navigator.vibrate?.([300, 120, 300]); } if (document.hidden && tabAlerts()) void showHere(d.last!.title, d.last!.body, d.last!.href ?? "/admin/orders", id).catch(() => {}); setHit({ title: d.last!.title, body: d.last!.body, href: d.last!.href ?? "/admin/orders" }); document.title = `(1) ${d.last!.title}`; r.refresh(); }
+      last.current = id; if (d.last?.at && d.last.at > newest.current) newest.current = d.last.at;
     };
     void look(); const t = setInterval(look, 8_000), back = () => { if (!document.hidden) void look(); };
     document.addEventListener("visibilitychange", back);
-    return () => { live = false; stop.current(); clearInterval(t); document.removeEventListener("visibilitychange", back); removeEventListener("pointerdown", wake); removeEventListener("keydown", wake); };
+    // After clearing the list an older order comes first. That is no news.
+    const fresh = () => { last.current = null; void look(); }; window.addEventListener("kt:cleared", fresh);
+    return () => { window.removeEventListener("kt:cleared", fresh); live = false; stop.current(); clearInterval(t); document.removeEventListener("visibilitychange", back); removeEventListener("pointerdown", wake); removeEventListener("keydown", wake); };
   }, [ring, seconds]); // eslint-disable-line react-hooks/exhaustive-deps
   const close = () => { stop.current(); setHit(null); };
   if (!hit) return null;

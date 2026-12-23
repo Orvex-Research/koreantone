@@ -335,9 +335,12 @@ create or replace function kt_live() returns jsonb language plpgsql security def
 begin
   perform kt_need(''); perform kt_expire();
   return jsonb_build_object('unread', (select count(*) from "Notifications" where "readAt" is null), 'pending', case when kt_can('orders.view') then (select count(*) from "Orders" where status = 'PENDING') else 0 end,
-    'last', case when kt_can('orders.view') then (select to_jsonb(x) from (select id, title, body, href from "Notifications" where type = 'ORDER' order by "createdAt" desc limit 1) x) end);
+    'last', case when kt_can('orders.view') then (select to_jsonb(x) from (select id, title, body, href, "createdAt" as at from "Notifications" where type = 'ORDER' order by "createdAt" desc limit 1) x) end);
 end $$;
 create or replace function kt_read(nid text default null) returns void language plpgsql security definer set search_path = public as $$ begin perform kt_need(''); update "Notifications" set "readAt" = now() where "readAt" is null and (nid is null or id = nid); end $$;
+-- Takes one notification off the list, or only the read ones, or all of them. The orders themselves are not touched.
+create or replace function kt_clear(nid text default null, seen boolean default false) returns int language plpgsql security definer set search_path = public as $$
+declare n int; begin perform kt_need('orders.manage'); delete from "Notifications" where (nid is null or id = nid) and (not seen or "readAt" is not null); get diagnostics n = row_count; return n; end $$;
 create or replace function kt_sum(oid text) returns text language sql stable security definer set search_path = public as $$ select number || ': ' || "customerName" || ', ' || phone || ', ' || kt_taka(total) || ', ' || status || ', ' || "paymentStatus" from "Orders" where id = oid $$;
 
 create or replace function kt_step(s text) returns text language sql immutable as $$ select case s when 'SHIPPED' then 'transferred' else lower(s) end $$;
@@ -717,7 +720,7 @@ revoke select on "Orders" from anon;
 grant insert, update, delete on "Categories", "Brands", "Ingredients", "Banners", "HomepageSections", "BlogPosts", "ShippingZone", "Coupons", "Campaign", "MediaAsset", "Addresses", "Wishlists" to authenticated;
 grant all on all tables in schema public to service_role;
 -- Functions: closed first, then only the ones a browser needs are opened.
-do $$ declare f record; open text[] := array['kt_boot', 'kt_search', 'kt_quote', 'kt_order', 'kt_view', 'kt_watch', 'kt_pulse', 'kt_visit', 'kt_track', 'kt_hello', 'kt_failed', 'kt_contact', 'kt_news', 'kt_push', 'kt_unpush', 'kt_pushkey', 'kt_uid', 'kt_staff', 'kt_can', 'kt_gate']; mine text[] := array['kt_profile', 'kt_review', 'kt_unreview', 'kt_admin', 'kt_live', 'kt_read', 'kt_act', 'kt_refund', 'kt_delete_orders', 'kt_customer', 'kt_devices', 'kt_seen', 'kt_active', 'kt_signout_staff', 'kt_block', 'kt_unblock', 'kt_save_staff', 'kt_drop_staff', 'kt_save_role', 'kt_drop_role', 'kt_save_product', 'kt_flag_product', 'kt_drop_product', 'kt_stock', 'kt_moderate', 'kt_save_setting', 'kt_order_sections', 'kt_save_model', 'kt_drop_model', 'kt_swap', 'kt_used', 'kt_clear_demo', 'kt_sales', 'kt_totals', 'kt_group', 'kt_low', 'kt_inventory', 'kt_online', 'kt_visitors'];
+do $$ declare f record; open text[] := array['kt_boot', 'kt_search', 'kt_quote', 'kt_order', 'kt_view', 'kt_watch', 'kt_pulse', 'kt_visit', 'kt_track', 'kt_hello', 'kt_failed', 'kt_contact', 'kt_news', 'kt_push', 'kt_unpush', 'kt_pushkey', 'kt_uid', 'kt_staff', 'kt_can', 'kt_gate']; mine text[] := array['kt_profile', 'kt_review', 'kt_unreview', 'kt_admin', 'kt_live', 'kt_clear', 'kt_read', 'kt_act', 'kt_refund', 'kt_delete_orders', 'kt_customer', 'kt_devices', 'kt_seen', 'kt_active', 'kt_signout_staff', 'kt_block', 'kt_unblock', 'kt_save_staff', 'kt_drop_staff', 'kt_save_role', 'kt_drop_role', 'kt_save_product', 'kt_flag_product', 'kt_drop_product', 'kt_stock', 'kt_moderate', 'kt_save_setting', 'kt_order_sections', 'kt_save_model', 'kt_drop_model', 'kt_swap', 'kt_used', 'kt_clear_demo', 'kt_sales', 'kt_totals', 'kt_group', 'kt_low', 'kt_inventory', 'kt_online', 'kt_visitors'];
 begin
   for f in select p.oid::regprocedure sig, p.proname from pg_proc p where p.pronamespace = 'public'::regnamespace and (p.proname like 'kt\_%' or p.proname = 'make_owner') loop
     execute format('revoke all on function %s from public, anon, authenticated', f.sig); execute format('grant execute on function %s to service_role', f.sig);

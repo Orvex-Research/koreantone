@@ -23,11 +23,13 @@ export function uncover() {
   void Promise.race([Promise.all([quiet, seen]), new Promise((r) => setTimeout(r, 1300))]).then(() => {
     // The drop lands: rings run outwards like a lens, the page behind them turns sharp and settles back into place.
     const d = document.createElement("div"); d.id = "drop"; d.setAttribute("aria-hidden", "true"); d.innerHTML = '<s></s><b class="drop-ring"></b><b class="drop-ring"></b><b class="drop-ring"></b>'; document.body.append(d);
-    root.classList.add("arrive"); c.classList.add("gone");
+    // What is on the page is already in its place: entrance effects of its own would make it vanish and come back.
+    const stand = () => document.querySelectorAll<HTMLElement>("#main > *, .rise").forEach((e) => { e.style.animation = "none"; });
+    stand(); root.classList.add("arrive"); c.classList.add("gone");
     // Its own animation, next to the ones the page already has, so none of those starts over.
-    const m = document.querySelector<HTMLElement>("#main > *"); if (m) { m.style.transformOrigin = "50% 50svh"; m.animate([{ scale: "1.17" }, { scale: "1" }], { duration: 1700, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)" }).finished.then(() => { m.style.transformOrigin = ""; }, () => {}); } setTimeout(() => c.remove(), 1260);
+    const m = document.querySelector<HTMLElement>("#main > *"); if (m) { m.style.transformOrigin = "50% 50svh"; m.animate([{ scale: "1.17" }, { scale: "1" }], { duration: 1700, delay: 150, fill: "backwards", easing: "cubic-bezier(0.3, 0.3, 0.2, 1)" }).finished.then(() => { m.style.transformOrigin = ""; }, () => {}); } setTimeout(() => c.remove(), 420);
     // Everything that measures the page does so again once it stands still.
-    setTimeout(() => { d.remove(); root.classList.remove("arrive"); window.dispatchEvent(new Event("kt:arrived")); }, 2080);
+    setTimeout(() => { d.remove(); stand(); root.classList.remove("arrive"); window.dispatchEvent(new Event("kt:arrived")); }, 2350);
   });
 }
 export const Trouble = ({ title, text }: { title: string; text: string }) => <main className="grid min-h-svh place-items-center px-6 text-center"><div className="max-w-xl"><h1 className="font-serif text-4xl font-light">{title}</h1><p className="mt-5 text-lg text-smoke">{text}</p><button className="btn btn-ink mt-8" onClick={() => location.reload()}>Try again</button></div></main>;

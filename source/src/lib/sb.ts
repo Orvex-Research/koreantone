@@ -15,6 +15,7 @@ export function fail(e: { message?: string; details?: string | null; code?: stri
   let f: Record<string, string> | undefined; try { f = JSON.parse(e.details || "null") ?? undefined; } catch { /* plain text */ }
   const n = status || Number(/^PT(\d{3})/.exec(e.code ?? "")?.[1] ?? 0), m = e.message ?? "";
   if (/failed to fetch|networkerror|load failed/i.test(m)) throw new ApiError("You seem to be offline. Check your connection and try again.", 0);
+  if (e.code === "PGRST202") throw new ApiError("The database needs an update first.", 404);
   if (e.code === "23505") throw new ApiError("That value is already in use.", 409, { slug: "Already in use", code: "Already in use", name: "Already in use" });
   if (e.code === "23503") throw new ApiError("Something else still uses this. Remove it there first.", 409);
   if (e.code === "42501" || e.code === "PGRST116") throw new ApiError("Your role doesn’t allow this.", 403);

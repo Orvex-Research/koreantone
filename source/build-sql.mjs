@@ -24,3 +24,11 @@ update "ShippingZone" set charge = 80 where name = 'Inside Dhaka' and charge = 7
 update "Settings" set value = value || '{"COD": true}' where key = 'payments' and not coalesce((value ->> 'COD')::boolean, true) and not coalesce((value ->> 'BKASH')::boolean, true) and not coalesce((value ->> 'NAGAD')::boolean, true) and not coalesce((value ->> 'SSLCOMMERZ')::boolean, true);
 select 'Update finished' as result, (select count(*) from "Products") as products, (select count(*) from "HomepageSections") as homepage_sections, (select string_agg(name || ' ' || charge, ', ' order by sort) from "ShippingZone" where active) as delivery;
 `);
+/** One small step for a shop that is already running, so the long update need not be pasted again. */
+const fn = (n) => new RegExp(`create or replace function ${n}\\([^]*?\\$\\$;\\n`).exec(at("functions.sql"))[0];
+w(new URL("../supabase/4-clear-notifications.sql", import.meta.url), `-- KOREAN TONE: lets the admin clear notifications. Paste into Supabase > SQL Editor > New query and press Run. Orders are not touched.
+${fn("kt_live")}${fn("kt_clear")}revoke all on function kt_clear(text, boolean) from public, anon;
+grant execute on function kt_clear(text, boolean) to authenticated, service_role;
+notify pgrst, 'reload schema';
+select 'Ready: notifications can be cleared from the admin' as result;
+`);

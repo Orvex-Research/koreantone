@@ -43,6 +43,7 @@ async function save(key: SettingKey, value: object) { const now = (await db.sett
 const TELL: Record<string, string> = { status: "status", tracking: "tracking", message: "message" };
 export const A: Record<string, H> = {
   "GET /admin/live": () => rpc("kt_live"), "PATCH /admin/notifications": (b) => rpc("kt_read", { nid: b.id ?? null }),
+  "DELETE /admin/notifications": async (b) => { try { const n = await rpc<number>("kt_clear", { nid: b.id ?? null, seen: !!b.read }); window.dispatchEvent(new Event("kt:cleared")); return { n }; } catch (e) { if ((e as { status?: number }).status === 404) bad("One small step first: run 4-clear-notifications.sql in Supabase, SQL Editor."); throw e; } },
   "PATCH /admin/orders/*": async (b, id) => {
     if (b.action === "refund") { if (b.mode === "gateway") await server({ do: "refund", id, amount: b.amount, reason: b.reason, restock: b.restock }); else await rpc("kt_refund", { oid: id, amt: b.amount, why: b.reason, md: "manual", ref: b.reference ?? "", restock: !!b.restock }); nudge({ do: "tell", what: "refund", id }); return {}; }
     await rpc("kt_act", { oid: id, d: b }); if (TELL[b.action]) nudge({ do: "tell", what: TELL[b.action], id }); return {};
