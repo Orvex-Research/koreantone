@@ -12,7 +12,7 @@ const langs: Field[] = [
 const look: Field[] = [
   { key: "theme", label: "Opens in", kind: "select", required: true, options: [{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }, { value: "system", label: "Same as the visitor's device" }] }, { key: "themeToggle", label: "Dark mode button", help: "Lets shoppers switch", kind: "bool" },
   { key: "view360", label: "360° view on products", help: "Off hides the 3D button on every product page. One product: Products, 3D model, Shape, No 3D", kind: "bool" },
-  { key: "loader", label: "Opening screen", help: "Shown for about a second on the first page of a visit", kind: "select", required: true, options: [{ value: "logo", label: "Your logo" }, { value: "photo", label: "A photograph" }, { value: "off", label: "None" }] }, { key: "loaderImage", label: "Opening photograph", kind: "image" },
+  { key: "loader", label: "Opening screen", help: "A drop of water falls and the page turns clear. The photograph shows on the first page of a visit", kind: "select", required: true, options: [{ value: "logo", label: "Water, with your name" }, { value: "photo", label: "A photograph" }, { value: "off", label: "Water only" }] }, { key: "loaderImage", label: "Opening photograph", kind: "image" },
 ];
 export default async function Page() {
   await requireAdmin("settings.manage"); const [d, w] = await Promise.all([getSettingFresh("display"), getSettingFresh("i18n")]);

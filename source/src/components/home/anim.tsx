@@ -5,6 +5,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { cx } from "@/lib/format";
 import { useT } from "../I18n";
 
+if (typeof window !== "undefined") window.addEventListener("kt:arrived", () => ScrollTrigger.refresh());
 const useIso = typeof window === "undefined" ? useEffect : useLayoutEffect;
 export const MOTION = "(prefers-reduced-motion: no-preference)";
 /** Runs GSAP only for visitors who allow motion, scoped to one element and cleaned up with it. */

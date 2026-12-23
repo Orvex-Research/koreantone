@@ -1,6 +1,6 @@
 import { getSetting } from "../lib/settings";
 import { themeCss } from "../lib/theme";
-import { asset } from "./url";
+import { asset, IS_ADMIN } from "./url";
 export function match<P>(routes: [string, P, string?][], path: string) {
   const a = path.split("/").filter(Boolean).map(decodeURIComponent);
   for (const [r, page, group] of routes) { const b = r.split("/").filter(Boolean), params: Record<string, string> = {}; if (a.length === b.length && b.every((s, i) => (s[0] === ":" ? ((params[s.slice(1)] = a[i]!), true) : s === a[i]))) return { page, params, group }; }
@@ -13,6 +13,22 @@ export async function paint() {
   const icon = document.querySelector<HTMLLinkElement>("link[rel=icon]"); if (icon && b.icon) icon.href = asset(b.icon);
 }
 /** The first visit has no saved colours, so the plain cover stays until everything is known. */
-export const uncover = () => { const c = document.getElementById("wait"); if (c) { c.classList.add("gone"); setTimeout(() => c.remove(), 600); } };
+export function uncover() {
+  const c = document.getElementById("wait"); if (!c) return;
+  const root = document.documentElement, calm = matchMedia("(prefers-reduced-motion: reduce)").matches || IS_ADMIN;
+  if (calm) { c.style.transition = "opacity .4s"; c.style.opacity = "0"; c.style.pointerEvents = "none"; return void setTimeout(() => c.remove(), 420); }
+  // The page is still being drawn at this moment. Starting now would skip half of the effect, so it waits for a quiet moment and the first picture.
+  const w = window as unknown as { requestIdleCallback?: (f: () => void, o: object) => number }, quiet = new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => (w.requestIdleCallback ? w.requestIdleCallback(() => r(), { timeout: 900 }) : setTimeout(r, 150)))));
+  const pic = document.querySelector<HTMLImageElement>("#main img"), seen = pic ? pic.decode().catch(() => {}) : null;
+  void Promise.race([Promise.all([quiet, seen]), new Promise((r) => setTimeout(r, 1300))]).then(() => {
+    // The drop lands: rings run outwards like a lens, the page behind them turns sharp and settles back into place.
+    const d = document.createElement("div"); d.id = "drop"; d.setAttribute("aria-hidden", "true"); d.innerHTML = '<s></s><b class="drop-ring"></b><b class="drop-ring"></b><b class="drop-ring"></b>'; document.body.append(d);
+    root.classList.add("arrive"); c.classList.add("gone");
+    // Its own animation, next to the ones the page already has, so none of those starts over.
+    const m = document.querySelector<HTMLElement>("#main > *"); if (m) { m.style.transformOrigin = "50% 50svh"; m.animate([{ scale: "1.17" }, { scale: "1" }], { duration: 1700, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)" }).finished.then(() => { m.style.transformOrigin = ""; }, () => {}); } setTimeout(() => c.remove(), 1260);
+    // Everything that measures the page does so again once it stands still.
+    setTimeout(() => { d.remove(); root.classList.remove("arrive"); window.dispatchEvent(new Event("kt:arrived")); }, 2080);
+  });
+}
 export const Trouble = ({ title, text }: { title: string; text: string }) => <main className="grid min-h-svh place-items-center px-6 text-center"><div className="max-w-xl"><h1 className="font-serif text-4xl font-light">{title}</h1><p className="mt-5 text-lg text-smoke">{text}</p><button className="btn btn-ink mt-8" onClick={() => location.reload()}>Try again</button></div></main>;
 

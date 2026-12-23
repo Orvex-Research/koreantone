@@ -9,7 +9,7 @@ const here = import.meta.dirname, src = path.join(here, "src"), out = path.join(
 const NEXT = { "@supabase/realtime-js": "realtime.ts", "next/link": "link.tsx", "next/image": "image.tsx", "next/navigation": "navigation.ts", "next/headers": "headers.ts", "next/dynamic": "dynamic.tsx", "next/script": "script.tsx", next: "types.ts", "@prisma/client": "types.ts", "server-only": "empty.ts", "react/jsx-runtime": "jsx/jsx-runtime.ts" };
 const find = (p) => [p, `${p}.ts`, `${p}.tsx`, `${p}/index.tsx`, `${p}/index.ts`].find((f) => existsSync(f) && statSync(f).isFile());
 /** Files fetched only when needed: the 3D library and the PDF maker. */
-const LAZY = { [S("components/three/HeroScene.tsx")]: ["3d", "HeroScene"], [S("components/three/Viewer3D.tsx")]: ["3d", "Viewer3D"], [S("web/files.ts")]: ["files", "files"], [S("components/store/MapPin.tsx")]: ["map", "MapPin"] };
+const LAZY = { [S("components/three/HeroScene.tsx")]: ["3d", "HeroScene"], [S("components/three/Viewer3D.tsx")]: ["3d", "Viewer3D"], [S("components/three/Parcel3D.tsx")]: ["3d", "Parcel3D"], [S("web/files.ts")]: ["files", "files"], [S("components/store/MapPin.tsx")]: ["map", "MapPin"] };
 const plugin = (name) => ({ name: "kt", setup(b) {
   b.onResolve({ filter: /.*/ }, (a) => {
     if (a.namespace !== "file" && a.namespace !== "") return;
@@ -42,7 +42,7 @@ for (const n of ["store", "admin"]) {
   writeFileSync(path.join(here, `.${n}-first.js`), first("./.nothing.js").replace(/\nimport "\.\/\.nothing\.js";/, ""));
   writeFileSync(path.join(here, `.${n}.js`), `import "./.${n}-first.js";\nimport "./src/web/${n}.tsx";`);
 }
-writeFileSync(path.join(here, ".3d.js"), `import * as HeroScene from "./src/components/three/HeroScene.tsx"; import * as Viewer3D from "./src/components/three/Viewer3D.tsx"; window.KT["3d"] = { HeroScene, Viewer3D };`);
+writeFileSync(path.join(here, ".3d.js"), `import * as HeroScene from "./src/components/three/HeroScene.tsx"; import * as Viewer3D from "./src/components/three/Viewer3D.tsx"; import * as Parcel3D from "./src/components/three/Parcel3D.tsx"; window.KT["3d"] = { HeroScene, Viewer3D, Parcel3D };`);
 writeFileSync(path.join(here, ".files.js"), `import * as files from "./src/web/files.ts"; window.KT.files = { files };`);
 writeFileSync(path.join(here, ".map.js"), `import * as MapPin from "./src/components/store/MapPin.tsx"; window.KT.map = { MapPin };`);
 const made = await Promise.all(["store", "admin", "3d", "files", "map"].map((n) => esbuild.build({ ...common, entryPoints: [path.join(here, `.${n}.js`)], outfile: path.join(out, "js", `${n}.js`), plugins: [lazyLoader, plugin(n)], metafile: true })));
@@ -57,7 +57,12 @@ for (const [p, f] of [["@fontsource-variable/hahmlet", "index.css"], ["@fontsour
 }
 writeFileSync(path.join(here, ".in.css"), readFileSync(S("app/globals.css"), "utf8").replace('@import "tailwindcss";', `@import "tailwindcss" source(none);\n@source "./src";`));
 execFileSync(process.execPath, [path.join(nm, "@tailwindcss/cli/dist/index.mjs"), "-i", ".in.css", "-o", "../site/css/style.css", "--minify"], { cwd: here, stdio: ["ignore", "ignore", "inherit"] }); rmSync(path.join(here, ".in.css"));
-writeFileSync(path.join(out, "css/style.css"), `${readFileSync(path.join(nm, "leaflet/dist/leaflet.css"), "utf8").replace(/url\(images[^)]*\)/g, "none").replace(/\s+/g, " ")}\n${faces.replace(/\/\*[^]*?\*\//g, "").replace(/\s+/g, " ")}\n${readFileSync(path.join(out, "css/style.css"), "utf8")}\n#wait{position:fixed;inset:0;z-index:95;display:grid;place-items:center;background:var(--color-blush,#f6e0da);transition:opacity .5s}#wait.gone{opacity:0;pointer-events:none}#wait i{width:9rem;height:2px;border-radius:2px;overflow:hidden;background:color-mix(in srgb,var(--color-ink,#211517) 14%,transparent)}#wait i::after{content:"";display:block;height:100%;width:40%;background:var(--color-gold,#c8a15f);animation:wait 1.1s ease-in-out infinite alternate}@keyframes wait{to{transform:translateX(150%)}}`);
+writeFileSync(path.join(out, "css/style.css"), `${readFileSync(path.join(nm, "leaflet/dist/leaflet.css"), "utf8").replace(/url\(images[^)]*\)/g, "none").replace(/\s+/g, " ")}\n${faces.replace(/\/\*[^]*?\*\//g, "").replace(/\s+/g, " ")}\n${readFileSync(path.join(out, "css/style.css"), "utf8")}\n@property --clear{syntax:"<length-percentage>";inherits:false;initial-value:0%}#wait{position:fixed;inset:0;z-index:95;overflow:hidden;background:radial-gradient(60vmax 40vmax at 50% 50%,var(--color-white,#fffdfb),transparent 75%),linear-gradient(165deg,var(--color-blush,#f6e0da),color-mix(in srgb,var(--color-clay,#c9917c) 38%,var(--color-blush,#f6e0da)));}#wait em{position:absolute;inset:auto 0 calc(50% - 7.5rem);text-align:center;font:300 1.5rem/1 var(--font-serif,Georgia,serif);letter-spacing:-.02em;color:var(--color-ink,#211517);animation:wait-name 1s ease both}#wait[data-plain] em{display:none}@keyframes wait-name{from{opacity:0;filter:blur(10px)}}
+#wait b,.drop-ring{position:absolute;left:50%;top:50%;width:11rem;height:11rem;margin:-5.5rem;border-radius:50%;box-shadow:inset 0 0 0 2px rgb(255 255 255/.95),inset 0 -6px 22px rgb(255 255 255/.75),inset 0 10px 26px color-mix(in srgb,var(--color-ink,#211517) 13%,transparent),0 0 0 1px color-mix(in srgb,var(--color-ink,#211517) 20%,transparent),0 10px 26px color-mix(in srgb,var(--color-ink,#211517) 18%,transparent)}#wait b{animation:ripple 2.4s cubic-bezier(.12,.6,.35,1) infinite backwards}#wait b:nth-of-type(2){animation-delay:.28s}#wait b:nth-of-type(3){animation-delay:.56s}@keyframes ripple{0%{transform:scale(0);opacity:0}8%{opacity:1}100%{transform:scale(2.6);opacity:0}}
+#wait i{position:absolute;left:50%;top:50%;width:13px;height:13px;margin:-6px;border-radius:50% 50% 50% 0;rotate:135deg;background:radial-gradient(circle at 35% 65%,#fff,color-mix(in srgb,var(--color-clay,#c9917c) 55%,#fff));animation:drop-fall 2.4s cubic-bezier(.6,0,.9,.5) infinite}@keyframes drop-fall{0%,72%{translate:0 -46vh;opacity:0}76%{opacity:1}99%{translate:0 0;opacity:1}100%{translate:0 0;opacity:0}}
+#wait.gone{pointer-events:none;-webkit-mask:radial-gradient(circle at 50% 50%,#0000 var(--clear),#000 calc(var(--clear) + 26vmax));mask:radial-gradient(circle at 50% 50%,#0000 var(--clear),#000 calc(var(--clear) + 26vmax));animation:wait-open 1.25s cubic-bezier(.3,.1,.3,1) both}#wait.gone>*{opacity:0!important;animation:none!important;transition:opacity .2s}@keyframes wait-open{from{--clear:-26vmax}to{--clear:78vmax}}
+#drop{position:fixed;inset:0;z-index:94;pointer-events:none;overflow:hidden}#drop s{position:absolute;inset:0;-webkit-backdrop-filter:blur(26px) saturate(1.25);backdrop-filter:blur(26px) saturate(1.25);animation:unblur 1.55s cubic-bezier(.3,0,.25,1) both}@keyframes unblur{to{-webkit-backdrop-filter:blur(0) saturate(1);backdrop-filter:blur(0) saturate(1)}}.drop-ring{-webkit-mask:radial-gradient(closest-side,#0000 70%,#000 82%,#000);mask:radial-gradient(closest-side,#0000 70%,#000 82%,#000);-webkit-backdrop-filter:blur(3px) brightness(1.14) contrast(1.06);backdrop-filter:blur(3px) brightness(1.14) contrast(1.06);animation:ring-out 1.7s cubic-bezier(.16,.55,.35,1) both}.drop-ring:nth-of-type(2){animation-delay:.16s}.drop-ring:nth-of-type(3){animation-delay:.34s}@keyframes ring-out{0%{transform:scale(0);opacity:1}70%{opacity:.75}100%{transform:scale(11);opacity:0}}
+body:has(#wait:not(.gone)) .rise{animation-play-state:paused}.arrive #main{overflow-x:clip}`);
 // ───── pictures: a small copy of each for phones ─────
 for (const d of ["products", "scenes"]) { const dir = path.join(out, d); mkdirSync(path.join(dir, "s"), { recursive: true }); for (const f of readdirSync(dir).filter((x) => x.endsWith(".webp") && !existsSync(path.join(dir, "s", x)))) await sharp(path.join(dir, f)).resize({ width: 640, withoutEnlargement: true }).webp({ quality: 80 }).toFile(path.join(dir, "s", f)); }
 // ───── one HTML file per page ─────
@@ -91,6 +96,7 @@ ${n === "index" ? `<link rel="preload" as="script" fetchpriority="low" href="js/
 (function () {
   try {
     var css = localStorage.getItem("kt-theme-css"), saved = JSON.parse(localStorage.getItem("kt-boot") || "{}"), d = (saved.settings || {}).display || {};
+    if (((saved.settings || {}).site || {}).name || d.loader === "off") window.KT_WAIT = { name: saved.settings.site && saved.settings.site.name, off: d.loader === "off" };
     if (css) { var s = document.createElement("style"); s.id = "theme"; s.textContent = css; document.head.appendChild(s); }
     var mine = localStorage.getItem("${admin ? "ck:kt_admin_theme" : "ck:kt_theme"}"), t = ${admin ? 'mine || "light"' : '(d.themeToggle !== false && mine) || d.theme || "light"'};
     if (t === "system") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
@@ -101,7 +107,8 @@ ${n === "index" ? `<link rel="preload" as="script" fetchpriority="low" href="js/
 </head>
 <body>
 <div id="root">${PLAIN[n] ?? ""}</div>
-<div id="wait" aria-hidden="true"><i></i></div>
+<div id="wait" aria-hidden="true"><b></b><b></b><b></b><i></i><em>Korean Tone</em></div>
+<script>(function (w, k) { if (!k) return; if (k.name) w.querySelector("em").textContent = k.name; if (k.off) w.dataset.plain = ""; })(document.getElementById("wait"), window.KT_WAIT);</script>
 <noscript>Please turn on JavaScript to use this shop.</noscript>
 <script src="config.js"></script>
 ${admin ? "" : `<script>

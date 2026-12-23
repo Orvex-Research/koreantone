@@ -1,5 +1,7 @@
 "use client";
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
+import dynamic from "next/dynamic";
+import { Safe3D } from "../three/Safe3D";
 import { motion } from "framer-motion";
 import { BadgeCheck, ClipboardList, House, PackageOpen, Truck } from "lucide-react";
 import { cx } from "@/lib/format";
@@ -31,10 +33,16 @@ function Scene({ status }: { status: string }) {
     </div>
   );
 }
+const Parcel3D = dynamic(() => import("../three/Parcel3D"), { ssr: false });
+/** Packing and handing over play in real 3D. The drawn scene stands in while it loads, and where a device can't show 3D. */
+function Film({ status }: { status: "PROCESSING" | "DELIVERED" }) {
+  const [on, set] = useState(false), drawn = <Scene status={status} />;
+  return <Safe3D asked eager fallback={drawn}><div role="img" aria-label={SAY[status]} className="j-scene j-film relative mx-auto h-64 w-full overflow-hidden rounded-[22px] sm:h-[24rem]">{status === "DELIVERED" && <><P n="cloud" w={86} x={20} y={15} a="j-float" /><P n="cloud" w={62} x={58} y={10} a="j-float" d={1.3} /></>}<div className={cx("absolute inset-0 transition-opacity duration-700", !on && "opacity-0")}><Parcel3D scene={status === "DELIVERED" ? "deliver" : "pack"} onReady={() => set(true)} /></div></div></Safe3D>;
+}
 export function Journey({ status }: { status: string }) {
   const at = Math.max(0, STEPS.findIndex(([k]) => k === status)), far = (at / (STEPS.length - 1)) * 100;
   return <section aria-label="Order progress" className="rounded-[28px] bg-ivory p-3 pb-7 sm:p-5 sm:pb-8">
-    <Scene key={status} status={STEPS[at]![0]} />
+    {status === "PROCESSING" || status === "DELIVERED" ? <Film key={status} status={status} /> : <Scene key={status} status={STEPS[at]![0]} />}
     <p key={`t${at}`} className="page-in mb-14 mt-6 text-center font-serif text-2xl font-light tracking-tight sm:text-4xl"><T>{SAY[STEPS[at]![0]]}</T></p>
     <div className="relative"><div className="absolute inset-x-[10%] top-5 h-1 rounded-full bg-line"><motion.div className="h-full rounded-full bg-gold" initial={{ width: 0 }} animate={{ width: `${far}%` }} transition={{ duration: 1.4, ease: [0.22, 1, 0.36, 1] }} /><motion.img src={asset("/scenes/order/package.webp")} alt="" width={256} height={256} className="absolute -top-[3.4rem] size-8 -translate-x-1/2" initial={{ left: "0%" }} animate={{ left: `${far}%`, y: [0, -7, 0] }} transition={{ left: { duration: 1.4, ease: [0.22, 1, 0.36, 1] }, y: { duration: 1.6, repeat: Infinity, ease: "easeInOut" } }} /></div>
       <ol className="relative grid grid-cols-5">{STEPS.map(([k, name, Icon], i) => <li key={k} aria-current={i === at ? "step" : undefined} className="text-center text-[0.68rem] sm:text-sm"><span className={cx("relative mx-auto mb-2 grid size-11 place-items-center rounded-full border-4 border-ivory transition-colors duration-700", i <= at ? "bg-ink text-white" : "bg-line text-smoke", i === at && "pulse")}><Icon size={17} /></span><span className={cx(i === at && "font-semibold")}><T>{name}</T></span></li>)}</ol></div>

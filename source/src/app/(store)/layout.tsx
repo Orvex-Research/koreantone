@@ -30,7 +30,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
     <main className="aurora relative grid min-h-svh place-items-center overflow-hidden px-6 text-center"><div className="relative flex flex-col items-center"><Logo scale={1.4} /><h1 className="display-md mx-auto mt-10 max-w-2xl"><I18nProvider lang={lang} words={words}><T>{"This service isn't available from your connection. Please contact us."}</T></I18nProvider></h1>{site.email && <a className="link mt-8 inline-block" href={`mailto:${site.email}`}>{site.email}</a>}</div></main>
   );
   const offer = popup.on && (!popup.startsAt || new Date(popup.startsAt) <= now) && (!popup.endsAt || new Date(popup.endsAt) > now) ? popup : null;
-  void jar; const cover = display.loader !== "off" && !seen();
+  void jar; const cover = display.loader === "photo" && !!display.loaderImage && !seen();
   if (site.maintenance) return (
     <main className="aurora relative grid min-h-svh place-items-center overflow-hidden px-6 text-center"><div className="relative flex flex-col items-center"><Logo scale={1.4} /><h1 className="display-md mx-auto mt-10 max-w-2xl">{site.maintenanceMessage}</h1>{site.email && <a className="link mt-8 inline-block" href={`mailto:${site.email}`}>{site.email}</a>}</div></main>
   );
@@ -38,7 +38,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
   const cats = nav.categories.filter((c) => c.kind === "CATEGORY" && !parents.has(c.id));
   return (
     <I18nProvider lang={lang} words={words}>
-      {cover && <div className="cover" aria-hidden>{display.loader === "photo" && display.loaderImage ? <Image src={display.loaderImage} alt="" fill priority sizes="100vw" /> : <div className="flex flex-col items-center"><Logo scale={1.5} max={280} /><div className="cover-bar" /></div>}</div>}
+      {cover && <div className="cover" aria-hidden><Image src={display.loaderImage!} alt="" fill priority sizes="100vw" /></div>}
       <CoverSeen />
       {guess && <LangGuess langs={langs} />}
       <MetaPixel id={tracking.metaPixelId} />
