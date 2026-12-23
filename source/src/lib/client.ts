@@ -1,4 +1,5 @@
 "use client";
+import { track } from "./tags";
 import { api } from "./api";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
@@ -71,8 +72,4 @@ export async function toggleWish(id: string, name: string, sku?: string, value?:
   });
 }
 
-/** Meta Pixel. Does nothing until a Pixel ID is saved in Admin → Website Settings. */
-export function track(event: string, data: object = {}, eventID?: string) {
-  const f = (window as unknown as { fbq?: (...a: unknown[]) => void }).fbq;
-  f?.("track", event, data, eventID ? { eventID } : undefined);
-}
+export { track } from "./tags";

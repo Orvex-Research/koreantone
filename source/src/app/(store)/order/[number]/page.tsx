@@ -1,7 +1,7 @@
 import { T } from "@/components/I18n";
 import { getSetting } from "@/lib/settings";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { rpc } from "@/lib/sb";
 import { FollowOrder } from "@/components/store/NewsCenter";
 import { OrderView } from "@/components/store/OrderView";
@@ -9,6 +9,8 @@ import { TrackView } from "@/components/store/MetaPixel";
 export const metadata: Metadata = { title: "Your order", robots: { index: false }, referrer: "no-referrer" };
 export default async function Page({ params, searchParams }: { params: Promise<{ number: string }>; searchParams: Promise<{ key?: string }> }) {
   const { number } = await params, key = (await searchParams).key;
+  // An address without its key, for example copied to another phone: the phone number opens the order there.
+  if (typeof key !== "string") redirect("/track");
   const o = typeof key === "string" ? await rpc<any>("kt_view", { num: number, k: key }) : null;
   if (!o) notFound();
   o.createdAt = new Date(o.createdAt);

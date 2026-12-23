@@ -19,7 +19,7 @@ import { Overlays } from "@/components/store/Overlays";
 import { NewsCenter } from "@/components/store/NewsCenter";
 import { Visits } from "@/components/store/Visits";
 import { Cursor, SmoothScroll } from "@/components/store/Motion";
-import { MetaPixel } from "@/components/store/MetaPixel";
+import { Tags } from "@/components/store/MetaPixel";
 
 const seen = () => { try { return !!sessionStorage.getItem("kt_seen"); } catch { return true; } };
 export default async function StoreLayout({ children }: { children: React.ReactNode }) {
@@ -41,7 +41,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
       {cover && <div className="cover" aria-hidden><Image src={display.loaderImage!} alt="" fill priority sizes="100vw" /></div>}
       <CoverSeen />
       {guess && <LangGuess langs={langs} />}
-      <MetaPixel id={tracking.metaPixelId} />
+      <Tags google={tracking.googleTag} pixel={tracking.metaPixelId} />
       <JsonLd data={storeLd(site, seo, brand.v)} />
       <SmoothScroll />
       <Header announcement={site.announcement} menu={content.menu} langs={langs} themes={display.themeToggle} />

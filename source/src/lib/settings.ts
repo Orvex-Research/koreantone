@@ -1,3 +1,4 @@
+import { googleId, pixelId } from "./tags";
 import { z } from "zod";
 import { boot } from "./boot";
 import { db } from "./db";
@@ -64,7 +65,9 @@ export const SETTINGS = {
     codNote: s("Pay the courier in cash when your parcel arrives."),
   }),
   tracking: z.object({
-    metaPixelId: z.string().trim().regex(/^(\d{8,20})?$/, "A Pixel ID contains only digits").default(""),
+    /** Whole codes may be pasted: only the ID is kept. The first value comes from the file written when the site is published. */
+    googleTag: z.string().trim().transform((s) => googleId(s) ?? s).pipe(z.string().regex(/^((GTM|GT|G)-[A-Z0-9]{4,14}|AW-\d{6,14})?$/, "No Google ID found in this text")).default(() => (typeof window === "undefined" ? "" : (window as unknown as { KT_CONFIG?: { tag?: string } }).KT_CONFIG?.tag) ?? ""),
+    metaPixelId: z.string().trim().transform((s) => pixelId(s) ?? s).pipe(z.string().regex(/^(\d{8,20})?$/, "A Pixel ID contains only digits")).default(""),
     metaTestCode: s("", 40),
   }),
   policies: z.object({ shipping: s("", 20000), returns: s("", 20000), privacy: s("", 20000), terms: s("", 20000) }),

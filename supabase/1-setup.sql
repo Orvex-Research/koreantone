@@ -1490,4 +1490,7 @@ create policy "kt media write" on storage.objects for all to authenticated using
 exception when insufficient_privilege then raise warning 'Storage was not set up: create a public bucket named media by hand'; end $$;
 notify pgrst, 'reload schema'; notify pgrst, 'reload config';
 
+-- The privacy page says that Google and Facebook are told about visits.
+update "Settings" set value = jsonb_set(value, '{privacy}', to_jsonb((value ->> 'privacy') || E'\n\n## Google and Facebook\nWe use Google Analytics and the Facebook Pixel to see how the shop is used and whether our advertisements work. They set cookies and receive the pages you open, the products you look at and the amount of a purchase. They may also receive an email address or phone number in scrambled form, to recognise the same visitor. You can stop this with an ad blocker or in your Google and Facebook settings.')) where key = 'policies' and value ? 'privacy' and value ->> 'privacy' not like '%## Google and Facebook%';
+
 select case when exists (select 1 from pg_policies where schemaname = 'storage' and policyname = 'kt media write') then 'Setup finished. Now run 2-demo.sql' else 'Setup finished, but file storage needs one more step. Send this message to your developer. You can run 2-demo.sql now' end as result;

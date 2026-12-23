@@ -29,6 +29,7 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL || vars.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_KEY || vars.SUPABASE_KEY }}
           SITE_URL: ${{ secrets.SITE_URL || vars.SITE_URL || steps.pages.outputs.base_url }}
+          GOOGLE_TAG: ${{ vars.GOOGLE_TAG || 'GTM-WTL8JMV8' }} # only until one is saved in the admin page
         run: node deploy/config.mjs
       - uses: actions/upload-pages-artifact@v5
         with:

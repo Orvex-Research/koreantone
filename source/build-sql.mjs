@@ -32,3 +32,9 @@ grant execute on function kt_clear(text, boolean) to authenticated, service_role
 notify pgrst, 'reload schema';
 select 'Ready: notifications can be cleared from the admin' as result;
 `);
+/** The Google tag for this shop, and the sentence about it on the privacy page. */
+w(new URL("../supabase/5-google-facebook.sql", import.meta.url), `-- KOREAN TONE: Google tag and privacy text. Paste into Supabase > SQL Editor > New query and press Run. It can be run again without harm, and never changes an ID you saved in the admin page.
+insert into "Settings" (key, value) values ('tracking', '{"googleTag": "GTM-WTL8JMV8", "metaPixelId": "", "metaTestCode": ""}')
+on conflict (key) do update set value = '{"googleTag": "GTM-WTL8JMV8"}'::jsonb || "Settings".value, "updatedAt" = now();
+${at("functions.sql").slice(at("functions.sql").indexOf("-- The privacy page says that Google"))}select 'Ready' as result, value ->> 'googleTag' as google_tag, nullif(value ->> 'metaPixelId', '') as facebook_pixel from "Settings" where key = 'tracking';
+`);

@@ -1,6 +1,6 @@
 import { cloneElement, isValidElement, startTransition, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { flushSync } from "react-dom";
-import { fromUrl, here, IS_ADMIN, toHref, type Spot } from "./url";
+import { fromUrl, here, IS_ADMIN, toHref, type Spot, hush } from "./url";
 export class Go extends Error { constructor(public to: string) { super("redirect"); } }
 export class Missing extends Error {}
 export const caches = new Map<string, { at: number; v: Promise<unknown> }>();
@@ -9,10 +9,10 @@ export const useSpot = () => useSyncExternalStore(sub, () => spot);
 let show: (again: boolean, hash?: string, y?: number) => void = () => {};
 const file = (s: Spot) => (s.pathname.startsWith("/admin") ? "admin" : "store");
 export function navigate(to: string, o: { replace?: boolean; scroll?: boolean } = {}) {
-  const href = toHref(to), s = fromUrl(href);
+  const href = toHref(to), s = fromUrl(href), shown = hush(href);
   // Another site, the other half of this one, or a page opened straight from disk: an ordinary page load.
   if (!s || (file(s) === "admin") !== IS_ADMIN || location.protocol === "file:") return o.replace ? location.replace(href) : location.assign(href);
-  if (!o.replace) { history.replaceState({ y: scrollY }, ""); history.pushState({ y: 0 }, "", href); } else history.replaceState({ y: 0 }, "", href);
+  if (!o.replace) { history.replaceState({ y: scrollY }, ""); const x = window as unknown as { KT_SHY?: number; gtag?: (...a: unknown[]) => void }; if (x.KT_SHY) x.gtag?.("set", { page_location: new URL(shown, document.baseURI).href }); history.pushState({ y: 0 }, "", shown); } else history.replaceState({ y: 0 }, "", shown);
   spot = s; subs.forEach((f) => f()); show(false, s.hash, o.scroll === false ? scrollY : 0);
 }
 /** A page whose data was already asked for while the pointer was still on its link. */

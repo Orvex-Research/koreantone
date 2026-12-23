@@ -16,6 +16,9 @@ export function toHref(l: string): string {
   u.searchParams.forEach((v, k) => out.append(k, v));
   return `${own ? `${a}/${encodeURIComponent(p)}` : `${file}.html`}${tidy(out)}${u.hash}`;
 }
+/** The key of an order opens it for anyone, and Google and Facebook read the address of each page. So the key is kept in this browser and taken out of the address. */
+export const hush = (href: string) => (window as unknown as { KT_HUSH?: (h: string) => string }).KT_HUSH?.(href) ?? href;
+const keyFor = (n: string) => { try { return (JSON.parse(localStorage.getItem("kt-keys") ?? "{}") as Record<string, string>)[n] ?? null; } catch { return null; } };
 export type Spot = { pathname: string; search: URLSearchParams; hash: string };
 export function fromUrl(url: string | URL): Spot | null {
   const u = new URL(url, document.baseURI), dir = new URL(".", document.baseURI);
@@ -24,6 +27,7 @@ export function fromUrl(url: string | URL): Spot | null {
   const [first = "", ...deep] = u.pathname.slice(dir.pathname.length).split("/").filter(Boolean).map((x) => x.replace(/\.html$/, "")), name = first || "index";
   if (!PAGES.includes(name) || (deep.length && (deep.length > 1 || !NESTED.includes(name)))) return null;
   const q = new URLSearchParams(u.search), k = name === "order" && q.has("number") ? "number" : "p", p = (deep[0] ? decodeURIComponent(deep[0]) : q.get(k) ?? "").replace(/^\/+/, ""); q.delete(k);
+  if (name === "order" && p && !q.has("key")) { const own = keyFor(p); if (own) q.set("key", own); }
   return { pathname: name === "index" ? "/" : `/${name}${p ? `/${p.split("/").map(encodeURIComponent).join("/")}` : ""}`, search: q, hash: u.hash };
 }
 export const here = (): Spot => fromUrl(location.href) ?? { pathname: "/404", search: new URLSearchParams(), hash: "" };

@@ -2,6 +2,7 @@
  * Writes site/config.js from the settings of GitHub or Cloudflare, so the project address and key are not in the repository.
  *   SUPABASE_URL   https://xxxx.supabase.co
  *   SUPABASE_KEY   the Publishable key (sb_publishable_...). Browsers see it, which is what it is made for.
+ *   GOOGLE_TAG     optional: the Google tag to start with, until one is saved in Admin, Google & Facebook
  *   SITE_URL       optional: your own domain, for Google and shared links
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -25,11 +26,12 @@ edit("404.html", (s) => s.replace("<head>\n", `<head>\n<base href="${site ? new 
 
 // ───── one real page for every product, category, brand, ingredient and article, so search engines and shared links see them without running anything ─────
 const esc = (v) => String(v ?? "").replace(/[<>&"]/g, (c) => `&#${c.charCodeAt(0)};`), taka = (n) => `৳${Number(n).toLocaleString("en-IN")}`, clip = (v, n = 158) => { const t = String(v).replace(/\s+/g, " ").trim(); return t.length <= n ? t : `${t.slice(0, n - 1).replace(/\s+\S*$/, "")}…`; };
-const fill = (t, v) => t.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? "").replace(/\s+/g, " ").replace(/\s+([.,:])/g, "$1").trim(), full = (u) => (/^https?:/.test(u ?? "") ? u : site && u ? site + u.replace(/^\//, "") : ""), urls = [], pages = {};
+const fill = (t, v) => t.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? "").replace(/\s+/g, " ").replace(/\s+([.,:])/g, "$1").trim(), full = (u) => (/^https?:/.test(u ?? "") ? u : site && u ? site + u.replace(/^\//, "") : ""), urls = [], pages = {}; let saved;
 const get = async (path, body) => { const r = await fetch(`${url}/rest/v1/${path}`, { signal: AbortSignal.timeout(25_000), headers: { apikey: key, "Content-Type": "application/json" }, ...(body && { method: "POST", body: JSON.stringify(body) }) }); if (!r.ok) throw new Error(`${path.split("?")[0]} answered ${r.status}`); return r.json(); };
 const all = async (path) => { const out = []; for (let at = 0; ; at += 500) { const r = await get(`${path}&limit=500&offset=${at}`); out.push(...r); if (r.length < 500) return out; } };
 try {
   const [boot, products, posts] = await Promise.all([get("rpc/kt_boot", {}), all("Products?select=slug,name,tagline,description,benefits,howToUse,effectivePrice,updatedAt,seoTitle,seoDescription,brand:Brands(name,slug),images:ProductImages(url,alt,sort),categories:Categories(name,slug,kind,parentId),variants:ProductVariants(sku,name,priceDelta,active,inventory:Inventory(quantity)),ingredients:ProductIngredient(ingredient:Ingredients(name,slug))&status=eq.PUBLISHED&order=id"), all(`BlogPosts?select=slug,title,excerpt,body,cover,publishedAt,updatedAt,seoTitle,seoDescription&status=eq.PUBLISHED&publishedAt=lte.${new Date().toISOString()}&order=id`)]);
+  saved = boot.settings?.tracking;
   const seo = { title: "", description: "", productTitle: "{name} by {brand}: Price in Bangladesh", productDescription: "Buy {name} by {brand} in Bangladesh for {price}. {text}", categoryTitle: "Korean {name} in Bangladesh", ...boot.settings?.seo }, shop = boot.settings?.site?.name || "Korean Tone", tpl = seo.titleTemplate?.includes("%s") ? seo.titleTemplate : `%s – ${shop}`;
   const listed = seo.index !== false && !boot.settings?.site?.maintenance, link = (k, slug, t) => `<a href="${k}/${encodeURIComponent(slug)}">${esc(t)}</a>`, list = (r) => `<ul>${r.map((p) => `<li>${link("product", p.slug, p.name)} ${taka(p.effectivePrice)}</li>`).join("")}</ul>`;
   const ld = (d) => `<script type="application/ld+json">${JSON.stringify(d).replace(/</g, "\\u003c")}</script>`;
@@ -79,5 +81,9 @@ try {
 for (const n of names) if (n !== "404" && !/<base /.test(existsSync(new URL(`${n}.html`, dir)) ? readFileSync(new URL(`${n}.html`, dir), "utf8") : "<base ")) edit(`${n}.html`, (h) => h.replace(/<head>\r?\n/, '<head>\n<base href="./">\n'));
 // A new address each time, so no browser keeps yesterday's list of pages.
 for (const f of [...names.map((n) => `${n}.html`), ...Object.entries(pages).flatMap(([k, v]) => v.map((x) => `${k}/${x}.html`))]) edit(f, (h) => h.replace(/config\.js\?v=[\w]*/g, `config.js?v=${Date.now().toString(36)}`));
-writeFileSync(new URL("config.js", dir), `window.KT_CONFIG = ${JSON.stringify({ url, key, site: site.replace(/\/$/, ""), pages })};\n`);
+// The Google tag stands in every page exactly as Google asks for it: right at the top, readable without running anything.
+const wanted = String(saved?.googleTag ?? env("GOOGLE_TAG")).toUpperCase(), tag = /^((GTM|GT|G)-[A-Z0-9]{4,14}|AW-\d{6,14})$/.test(wanted) ? wanted : "", gtm = tag.startsWith("GTM-");
+const google = tag && `<!-- Google tag -->\n<script async src="https://www.googletagmanager.com/${gtm ? "gtm.js" : "gtag/js"}?id=${tag}"></script>\n<script>\n  window.dataLayer = window.dataLayer || [];\n  function gtag(){dataLayer.push(arguments);}\n  if (window.KT_SHY) gtag('set', {page_location: location.origin + location.pathname});\n  gtag('js', new Date());${gtm ? "" : `\n  gtag('config', '${tag}');`}\n  window.KT_TAG = '${tag}';\n</script>\n`;
+for (const f of [...names.map((n) => `${n}.html`), ...Object.entries(pages).flatMap(([k, v]) => v.map((x) => `${k}/${x}.html`))]) edit(f, (h) => h.replace(/<!--google-->\r?\n/, () => google));
+writeFileSync(new URL("config.js", dir), `window.KT_CONFIG = ${JSON.stringify({ url, key, site: site.replace(/\/$/, ""), tag, pages })};\n`);
 console.log(`config.js is ready${site ? ` for ${site}` : ""}.`);

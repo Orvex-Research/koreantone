@@ -37,6 +37,7 @@ import * as Profile from "../app/admin/(panel)/profile/page";
 import * as Reviews from "../app/admin/(panel)/reviews/page";
 import * as Roles from "../app/admin/(panel)/roles/page";
 import * as Security from "../app/admin/(panel)/security/page";
+import * as Tracking from "../app/admin/(panel)/tracking/page";
 import * as Seo from "../app/admin/(panel)/seo/page";
 import * as Settings from "../app/admin/(panel)/settings/page";
 import * as Staff from "../app/admin/(panel)/staff/page";
@@ -45,7 +46,7 @@ import * as Studio from "../app/admin/(panel)/studio/page";
 import * as Model from "../app/admin/(panel)/studio/[id]/page";
 import * as Resource from "../app/admin/(panel)/[resource]/page";
 type Page = { default: (p: any) => ReactNode | Promise<ReactNode> };
-const ROUTES: [string, Page, string?][] = [["/admin/login", Login, "bare"], ["/admin", Dash], ["/admin/analytics", Analytics], ["/admin/appearance", Appearance], ["/admin/checkout", Checkout], ["/admin/customers", Customers], ["/admin/customers/:id", Customer], ["/admin/display", Display], ["/admin/homepage", Homepage], ["/admin/inventory", Inventory], ["/admin/logs", Logs], ["/admin/media", Media], ["/admin/no-access", NoAccess], ["/admin/notifications", Notes], ["/admin/offers", Offers], ["/admin/orders", Orders], ["/admin/orders/:id", Order], ["/admin/pages", Pages], ["/admin/payments", Payments], ["/admin/products", Products], ["/admin/products/:id", Product], ["/admin/profile", Profile], ["/admin/reviews", Reviews], ["/admin/roles", Roles], ["/admin/security", Security], ["/admin/seo", Seo], ["/admin/settings", Settings], ["/admin/staff", Staff], ["/admin/visitors", Visitors], ["/admin/studio", Studio], ["/admin/studio/:id", Model], ["/admin/:resource", Resource]];
+const ROUTES: [string, Page, string?][] = [["/admin/login", Login, "bare"], ["/admin", Dash], ["/admin/analytics", Analytics], ["/admin/appearance", Appearance], ["/admin/checkout", Checkout], ["/admin/customers", Customers], ["/admin/customers/:id", Customer], ["/admin/display", Display], ["/admin/homepage", Homepage], ["/admin/inventory", Inventory], ["/admin/logs", Logs], ["/admin/media", Media], ["/admin/no-access", NoAccess], ["/admin/notifications", Notes], ["/admin/offers", Offers], ["/admin/orders", Orders], ["/admin/orders/:id", Order], ["/admin/pages", Pages], ["/admin/payments", Payments], ["/admin/products", Products], ["/admin/products/:id", Product], ["/admin/profile", Profile], ["/admin/reviews", Reviews], ["/admin/roles", Roles], ["/admin/security", Security], ["/admin/seo", Seo], ["/admin/tracking", Tracking], ["/admin/settings", Settings], ["/admin/staff", Staff], ["/admin/visitors", Visitors], ["/admin/studio", Studio], ["/admin/studio/:id", Model], ["/admin/:resource", Resource]];
 let shell: ReactElement | null = null, wrap: ((n: ReactNode) => ReactNode) | null = null;
 /** The menu around every page. Its counts are kept up to date by the bell, so moving around doesn't wait for them again. */
 const panel = async (again: boolean) => { if (!shell || again) { const r = await settle(<Panel>{[]}</Panel>); if (isValidElement(r)) shell = r; } return shell!; };

@@ -1,0 +1,6 @@
+-- KOREAN TONE: Google tag and privacy text. Paste into Supabase > SQL Editor > New query and press Run. It can be run again without harm, and never changes an ID you saved in the admin page.
+insert into "Settings" (key, value) values ('tracking', '{"googleTag": "GTM-WTL8JMV8", "metaPixelId": "", "metaTestCode": ""}')
+on conflict (key) do update set value = '{"googleTag": "GTM-WTL8JMV8"}'::jsonb || "Settings".value, "updatedAt" = now();
+-- The privacy page says that Google and Facebook are told about visits.
+update "Settings" set value = jsonb_set(value, '{privacy}', to_jsonb((value ->> 'privacy') || E'\n\n## Google and Facebook\nWe use Google Analytics and the Facebook Pixel to see how the shop is used and whether our advertisements work. They set cookies and receive the pages you open, the products you look at and the amount of a purchase. They may also receive an email address or phone number in scrambled form, to recognise the same visitor. You can stop this with an ad blocker or in your Google and Facebook settings.')) where key = 'policies' and value ? 'privacy' and value ->> 'privacy' not like '%## Google and Facebook%';
+select 'Ready' as result, value ->> 'googleTag' as google_tag, nullif(value ->> 'metaPixelId', '') as facebook_pixel from "Settings" where key = 'tracking';

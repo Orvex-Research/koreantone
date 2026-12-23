@@ -60,10 +60,10 @@ for (const [p, f] of [["@fontsource-variable/hahmlet", "index.css"], ["@fontsour
 writeFileSync(path.join(here, ".in.css"), readFileSync(S("app/globals.css"), "utf8").replace('@import "tailwindcss";', `@import "tailwindcss" source(none);\n@source "./src";`));
 execFileSync(process.execPath, [path.join(nm, "@tailwindcss/cli/dist/index.mjs"), "-i", ".in.css", "-o", "../site/css/style.css", "--minify"], { cwd: here, stdio: ["ignore", "ignore", "inherit"] }); rmSync(path.join(here, ".in.css"));
 writeFileSync(path.join(out, "css/style.css"), `${readFileSync(path.join(nm, "leaflet/dist/leaflet.css"), "utf8").replace(/url\(images[^)]*\)/g, "none").replace(/\s+/g, " ")}\n${faces.replace(/\/\*[^]*?\*\//g, "").replace(/\s+/g, " ")}\n${readFileSync(path.join(out, "css/style.css"), "utf8")}\n@property --clear{syntax:"<length-percentage>";inherits:false;initial-value:0%}#wait{position:fixed;inset:0;z-index:95;overflow:hidden;background:var(--color-blush,#f6e0da)}#wait[data-plain]>*{display:none}
-#wait .fog{position:absolute;inset:0;scale:1.17;filter:blur(26px) saturate(1.25);color:var(--color-ink,#211517)}#wait .fog u{position:absolute;inset:0 0 auto;height:2.2rem}#wait .fog img{display:block}#wait .fog.aurora,#wait .fog.aurora *{animation:none!important}
+#wait .fog{position:absolute;inset:0;scale:1.2;filter:blur(44px) saturate(1.35);color:var(--color-ink,#211517)}#wait .fog u{position:absolute;inset:0 0 auto;height:2.2rem}#wait .fog img{display:block}#wait .fog.aurora,#wait .fog.aurora *{animation:none!important}
 #wait .fog:not(.aurora){background:var(--color-white,#fffdfb)}#wait .fog s{position:absolute;border-radius:2rem;background:var(--color-blush,#f6e0da)}#wait .fog s:nth-of-type(1){left:9%;top:20%;width:34%;height:9%;background:color-mix(in srgb,var(--color-ink,#211517) 55%,transparent)}#wait .fog s:nth-of-type(2){left:9%;top:40%;width:24%;height:52%}#wait .fog s:nth-of-type(3){left:37%;top:40%;width:24%;height:52%;background:color-mix(in srgb,var(--color-clay,#c9917c) 45%,var(--color-blush,#f6e0da))}#wait .fog s:nth-of-type(4){left:65%;top:40%;width:26%;height:52%}#wait .fog s:nth-of-type(5){left:46%;top:58%;width:7%;height:26%;background:var(--color-clay,#c9917c)}
 #wait.gone{pointer-events:none;opacity:0;transition:opacity .38s ease}
-#drop{position:fixed;inset:0;z-index:94;pointer-events:none;overflow:hidden}#drop>s{position:absolute;inset:0;-webkit-backdrop-filter:blur(26px) saturate(1.25);backdrop-filter:blur(26px) saturate(1.25);animation:unblur 1.6s cubic-bezier(.35,0,.25,1) .22s both}@keyframes unblur{to{-webkit-backdrop-filter:blur(0) saturate(1);backdrop-filter:blur(0) saturate(1)}}
+#drop{position:fixed;inset:0;z-index:94;pointer-events:none;overflow:hidden}#drop>s{position:absolute;inset:0;-webkit-backdrop-filter:blur(44px) saturate(1.35);backdrop-filter:blur(44px) saturate(1.35);animation:unblur 2.3s cubic-bezier(.45,0,.2,1) .35s both}@keyframes unblur{to{-webkit-backdrop-filter:blur(0) saturate(1);backdrop-filter:blur(0) saturate(1)}}
 .drop-ring{position:absolute;left:50%;top:50%;width:11rem;height:11rem;margin:-5.5rem;border-radius:50%;box-shadow:inset 0 0 0 1.5px rgb(255 255 255/.8),inset 0 0 18px rgb(255 255 255/.5),0 0 0 1px color-mix(in srgb,var(--color-ink,#211517) 10%,transparent);-webkit-mask:radial-gradient(closest-side,#0000 70%,#000 82%,#000);mask:radial-gradient(closest-side,#0000 70%,#000 82%,#000);-webkit-backdrop-filter:blur(3px) brightness(1.12) contrast(1.06);backdrop-filter:blur(3px) brightness(1.12) contrast(1.06);animation:ring-out 1.75s cubic-bezier(.16,.55,.35,1) .2s both}.drop-ring:nth-of-type(2){animation-delay:.38s}.drop-ring:nth-of-type(3){animation-delay:.56s}@keyframes ring-out{0%{transform:scale(0);opacity:0}6%{opacity:1}70%{opacity:.75}100%{transform:scale(11);opacity:0}}
 body:has(#wait) .rise,.arrive .rise{animation:none!important}.arrive #main{overflow-x:clip}`);
 // ───── pictures: a small copy of each for phones ─────
@@ -85,7 +85,11 @@ for (const [n, [t, d]] of Object.entries(PAGES)) {
   writeFileSync(path.join(out, `${n}.html`), `<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
+${admin ? "" : `<script>/* Order keys and login tokens stay out of the address before anything else reads it. */
+window.KT_HUSH = function (h) { try { var u = new URL(h, document.baseURI), q = u.searchParams, k = q.get("key"), n = q.get("number"); if (!k || !n) return h; var a = JSON.parse(localStorage.getItem("kt-keys") || "{}"); delete a[n]; a[n] = k; var l = Object.keys(a); while (l.length > 40) delete a[l.shift()]; localStorage.setItem("kt-keys", JSON.stringify(a)); q.delete("key"); return u.href; } catch (e) { return h; } };
+(function () { try { var h = KT_HUSH(location.href); if (h !== location.href) history.replaceState(history.state, "", h); if (/token=|[?&]key=|[?&]code=/.test(location.search + location.hash)) window.KT_SHY = 1; } catch (e) {} })();</script>
+<!--google-->
+`}<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${name.replace(/&/g, "&amp;")}</title>
 <meta name="description" content="${(d ?? D).replace(/&/g, "&amp;")}">
