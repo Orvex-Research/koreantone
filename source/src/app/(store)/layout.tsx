@@ -44,7 +44,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
       <MetaPixel id={tracking.metaPixelId} />
       <JsonLd data={storeLd(site, seo, brand.v)} />
       <SmoothScroll />
-      <Header announcement={site.announcement} menu={content.menu} categories={cats} langs={langs} themes={display.themeToggle} />
+      <Header announcement={site.announcement} menu={content.menu} langs={langs} themes={display.themeToggle} />
       <main id="main" className="min-h-[60svh]">{children}</main>
       <Footer site={site} content={content} categories={cats} langs={langs} />
       <Overlays />

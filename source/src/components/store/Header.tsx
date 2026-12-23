@@ -3,7 +3,7 @@ import { T, useT } from "@/components/I18n";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Heart, Menu, Search, ShoppingBag, User } from "lucide-react";
+import { ArrowUpRight, Heart, Menu, Package, Search, ShoppingBag, User } from "lucide-react";
 import { useShop, useUi } from "@/lib/client";
 import { cx } from "@/lib/format";
 import type { Link as L } from "@/lib/content";
@@ -14,7 +14,7 @@ import { LangSelect, ThemeToggle } from "./Prefs";
 import { CloseButton, Dialog } from "../ui";
 
 
-export function Header({ announcement, menu: nav, categories, langs, themes }: { langs: Lang[]; themes: boolean; announcement: string; menu: L[]; categories: { name: string; slug: string }[] }) {
+export function Header({ announcement, menu: nav, langs, themes }: { langs: Lang[]; themes: boolean; announcement: string; menu: L[] }) {
   const t = useT();
   const path = usePathname(), brand = useBrand(), { menu, set, user } = useUi();
   const [solid, setSolid] = useState(false), [away, setAway] = useState(false);
@@ -50,13 +50,16 @@ export function Header({ announcement, menu: nav, categories, langs, themes }: {
         </div>
       </header>
       <Dialog open={menu} onClose={() => set({ menu: false })} title="Menu" side="left">
-        <div className="flex min-h-full flex-col bg-blush px-6 pb-10 pt-5">
-          <div className="flex items-center justify-between"><Logo /><CloseButton onClick={() => set({ menu: false })} /></div>
-          <nav aria-label={t("Mobile")} className="mt-8 grid">{nav.map(({ label: t, href: h }, i) => <Link key={i} href={h} className="rise py-1.5 font-serif text-[2.15rem] font-light leading-tight tracking-[-0.035em]" style={{ animationDelay: `${i * 45}ms` }}><T>{t}</T></Link>)}</nav>
-          <div className="mt-8 flex flex-wrap gap-2">{categories.map((c) => <Link key={c.slug} href={`/category/${c.slug}`} className="rounded-full bg-white/70 px-4 py-2.5 text-sm"><T>{c.name}</T></Link>)}</div>
-          <div className="mt-8 flex items-center gap-2"><LangSelect langs={langs} className="rounded-full bg-white/70 px-4" />{themes && <ThemeToggle className="grid size-11 place-items-center rounded-full bg-white/70" />}</div>
-          <div className="mt-auto grid grid-cols-3 gap-2 pt-10 text-center text-sm font-semibold">
-            <Link href={user ? "/account" : "/login"} className="rounded-2xl bg-white/70 py-3.5">{user ? <T>{"Account"}</T> : <T>{"Sign in"}</T>}</Link><Link href="/wishlist" className="rounded-2xl bg-white/70 py-3.5"><T>Wishlist</T></Link><Link href="/track" className="rounded-2xl bg-white/70 py-3.5"><T>Track order</T></Link>
+        <div className="flex min-h-full flex-col bg-[linear-gradient(170deg,var(--color-white),var(--color-blush)_70%)] px-6 pb-[max(1.75rem,env(safe-area-inset-bottom))] pt-5">
+          <div className="flex items-center justify-between"><Logo /><CloseButton onClick={() => set({ menu: false })} className="-mr-2 bg-white/70" /></div>
+          <nav aria-label={t("Mobile")} className="mt-7 border-t border-ink/10">{nav.map(({ label: t, href: h }, i) => { const on = h === "/" ? path === "/" : path.startsWith(h); return (
+            <Link key={i} href={h} aria-current={on ? "page" : undefined} className="rise group flex items-center justify-between border-b border-ink/10 py-[clamp(0.6rem,1.75svh,1.05rem)]" style={{ animationDelay: `${60 + i * 45}ms` }}>
+              <span className={cx("font-serif text-[1.85rem] font-light leading-tight tracking-[-0.03em] transition-transform duration-500 ease-silk group-hover:translate-x-2", on && "text-clay-deep")}><T>{t}</T></span>
+              <span className={cx("grid size-9 place-items-center rounded-full transition-colors duration-300", on ? "bg-ink text-white" : "bg-white/70 group-hover:bg-ink group-hover:text-white")}><ArrowUpRight size={16} /></span>
+            </Link>); })}</nav>
+          <div className="mt-auto pt-8">
+            <div className="grid grid-cols-3 gap-px overflow-hidden rounded-[24px] bg-ink/8 text-center text-[0.82rem] font-semibold shadow-soft">{([[user ? "/account" : "/login", user ? "Account" : "Sign in", User], ["/wishlist", "Wishlist", Heart], ["/track", "Track order", Package]] as const).map(([h, l, I]) => <Link key={h} href={h} className="flex flex-col items-center gap-2 bg-white px-1 py-4 transition-colors hover:bg-ivory"><I size={19} strokeWidth={1.7} /><T>{l}</T></Link>)}</div>
+            <div className="mt-4 flex items-center justify-between gap-2 empty:hidden"><LangSelect langs={langs} className="rounded-full bg-white/70 px-4" />{themes && <ThemeToggle className="ml-auto grid size-11 place-items-center rounded-full bg-white/70" />}</div>
           </div>
         </div>
       </Dialog>
