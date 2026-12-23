@@ -45,6 +45,8 @@ for (const n of ["store", "admin"]) {
 writeFileSync(path.join(here, ".3d.js"), `import * as HeroScene from "./src/components/three/HeroScene.tsx"; import * as Viewer3D from "./src/components/three/Viewer3D.tsx"; import * as Parcel3D from "./src/components/three/Parcel3D.tsx"; window.KT["3d"] = { HeroScene, Viewer3D, Parcel3D };`);
 writeFileSync(path.join(here, ".files.js"), `import * as files from "./src/web/files.ts"; window.KT.files = { files };`);
 writeFileSync(path.join(here, ".map.js"), `import * as MapPin from "./src/components/store/MapPin.tsx"; window.KT.map = { MapPin };`);
+// The colour rules on their own, for deploy/config.mjs: a first visitor then sees the shop's colours from the very first moment.
+await esbuild.build({ entryPoints: [path.join(src, "lib/theme.ts")], outfile: path.join(here, "../deploy/theme.mjs"), bundle: true, minify: true, format: "esm", platform: "neutral", tsconfigRaw: {} });
 const made = await Promise.all(["store", "admin", "3d", "files", "map"].map((n) => esbuild.build({ ...common, entryPoints: [path.join(here, `.${n}.js`)], outfile: path.join(out, "js", `${n}.js`), plugins: [lazyLoader, plugin(n)], metafile: true })));
 for (const n of ["store-first", "admin-first", "store", "admin", "3d", "files", "map"]) rmSync(path.join(here, `.${n}.js`));
 // ───── styles and fonts ─────
@@ -96,11 +98,11 @@ ${PRIVATE.has(n) ? '<meta name="robots" content="noindex">\n' : ""}<meta propert
 <link rel="manifest" href="manifest.json">
 <link rel="preload" as="script" href="js/${admin ? "admin" : "store"}.js?v=${ver}">
 ${n === "index" ? `<link rel="preload" as="script" fetchpriority="low" href="js/3d.js?v=${ver}">\n` : ""}<link rel="stylesheet" href="css/style.css?v=${ver}">
-<script>
+${admin ? "" : "<!--colours-->\n"}<script>
 /* Runs before the first paint: the saved colours and dark mode, so the page never flashes. */
 (function () {
   try {
-    var css = localStorage.getItem("kt-theme-css"), saved = JSON.parse(localStorage.getItem("kt-boot") || "{}"), d = (saved.settings || {}).display || {};
+    var css = localStorage.getItem("kt-theme-css") || window.KT_CSS, saved = JSON.parse(localStorage.getItem("kt-boot") || "{}"), d = (saved.settings || {}).display || window.KT_DISPLAY || {};
     if (d.loader === "off") window.KT_WAIT = 1;
     if (css) { var s = document.createElement("style"); s.id = "theme"; s.textContent = css; document.head.appendChild(s); }
     var mine = localStorage.getItem("${admin ? "ck:kt_admin_theme" : "ck:kt_theme"}"), t = ${admin ? 'mine || "light"' : '(d.themeToggle !== false && mine) || d.theme || "light"'};
