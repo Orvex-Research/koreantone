@@ -57,7 +57,7 @@ for (const [p, f] of [["@fontsource-variable/hahmlet", "index.css"], ["@fontsour
 }
 writeFileSync(path.join(here, ".in.css"), readFileSync(S("app/globals.css"), "utf8").replace('@import "tailwindcss";', `@import "tailwindcss" source(none);\n@source "./src";`));
 execFileSync(process.execPath, [path.join(nm, "@tailwindcss/cli/dist/index.mjs"), "-i", ".in.css", "-o", "../site/css/style.css", "--minify"], { cwd: here, stdio: ["ignore", "ignore", "inherit"] }); rmSync(path.join(here, ".in.css"));
-writeFileSync(path.join(out, "css/style.css"), `${readFileSync(path.join(nm, "leaflet/dist/leaflet.css"), "utf8").replace(/url\(images[^)]*\)/g, "none").replace(/\s+/g, " ")}\n${faces.replace(/\/\*[^]*?\*\//g, "").replace(/\s+/g, " ")}\n${readFileSync(path.join(out, "css/style.css"), "utf8")}\n@property --clear{syntax:"<length-percentage>";inherits:false;initial-value:0%}#wait{position:fixed;inset:0;z-index:95;overflow:hidden;background:radial-gradient(60vmax 40vmax at 50% 50%,var(--color-white,#fffdfb),transparent 75%),linear-gradient(165deg,var(--color-blush,#f6e0da),color-mix(in srgb,var(--color-clay,#c9917c) 38%,var(--color-blush,#f6e0da)));}#wait em{position:absolute;inset:auto 0 calc(50% - 7.5rem);text-align:center;font:300 1.5rem/1 var(--font-serif,Georgia,serif);letter-spacing:-.02em;color:var(--color-ink,#211517);animation:wait-name 1s ease both}#wait[data-plain] em{display:none}@keyframes wait-name{from{opacity:0;filter:blur(10px)}}
+writeFileSync(path.join(out, "css/style.css"), `${readFileSync(path.join(nm, "leaflet/dist/leaflet.css"), "utf8").replace(/url\(images[^)]*\)/g, "none").replace(/\s+/g, " ")}\n${faces.replace(/\/\*[^]*?\*\//g, "").replace(/\s+/g, " ")}\n${readFileSync(path.join(out, "css/style.css"), "utf8")}\n@property --clear{syntax:"<length-percentage>";inherits:false;initial-value:0%}#wait{position:fixed;inset:0;z-index:95;overflow:hidden;background:radial-gradient(60vmax 40vmax at 50% 50%,var(--color-white,#fffdfb),transparent 75%),linear-gradient(165deg,var(--color-blush,#f6e0da),color-mix(in srgb,var(--color-clay,#c9917c) 38%,var(--color-blush,#f6e0da)));}#wait[data-plain]>*{display:none}
 #wait b,.drop-ring{position:absolute;left:50%;top:50%;width:11rem;height:11rem;margin:-5.5rem;border-radius:50%;box-shadow:inset 0 0 0 2px rgb(255 255 255/.95),inset 0 -6px 22px rgb(255 255 255/.75),inset 0 10px 26px color-mix(in srgb,var(--color-ink,#211517) 13%,transparent),0 0 0 1px color-mix(in srgb,var(--color-ink,#211517) 20%,transparent),0 10px 26px color-mix(in srgb,var(--color-ink,#211517) 18%,transparent)}#wait b{animation:ripple 2.4s cubic-bezier(.12,.6,.35,1) infinite backwards}#wait b:nth-of-type(2){animation-delay:.28s}#wait b:nth-of-type(3){animation-delay:.56s}@keyframes ripple{0%{transform:scale(0);opacity:0}8%{opacity:1}100%{transform:scale(2.6);opacity:0}}
 #wait i{position:absolute;left:50%;top:50%;width:13px;height:13px;margin:-6px;border-radius:50% 50% 50% 0;rotate:135deg;background:radial-gradient(circle at 35% 65%,#fff,color-mix(in srgb,var(--color-clay,#c9917c) 55%,#fff));animation:drop-fall 2.4s cubic-bezier(.6,0,.9,.5) infinite}@keyframes drop-fall{0%,72%{translate:0 -46vh;opacity:0}76%{opacity:1}99%{translate:0 0;opacity:1}100%{translate:0 0;opacity:0}}
 #wait.gone{pointer-events:none;-webkit-mask:radial-gradient(circle at 50% 50%,#0000 var(--clear),#000 calc(var(--clear) + 26vmax));mask:radial-gradient(circle at 50% 50%,#0000 var(--clear),#000 calc(var(--clear) + 26vmax));animation:wait-open 1.25s cubic-bezier(.3,.1,.3,1) both}#wait.gone>*{opacity:0!important;animation:none!important;transition:opacity .2s}@keyframes wait-open{from{--clear:-26vmax}to{--clear:78vmax}}
@@ -96,7 +96,7 @@ ${n === "index" ? `<link rel="preload" as="script" fetchpriority="low" href="js/
 (function () {
   try {
     var css = localStorage.getItem("kt-theme-css"), saved = JSON.parse(localStorage.getItem("kt-boot") || "{}"), d = (saved.settings || {}).display || {};
-    if (((saved.settings || {}).site || {}).name || d.loader === "off") window.KT_WAIT = { name: saved.settings.site && saved.settings.site.name, off: d.loader === "off" };
+    if (d.loader === "off") window.KT_WAIT = 1;
     if (css) { var s = document.createElement("style"); s.id = "theme"; s.textContent = css; document.head.appendChild(s); }
     var mine = localStorage.getItem("${admin ? "ck:kt_admin_theme" : "ck:kt_theme"}"), t = ${admin ? 'mine || "light"' : '(d.themeToggle !== false && mine) || d.theme || "light"'};
     if (t === "system") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
@@ -107,8 +107,8 @@ ${n === "index" ? `<link rel="preload" as="script" fetchpriority="low" href="js/
 </head>
 <body>
 <div id="root">${PLAIN[n] ?? ""}</div>
-<div id="wait" aria-hidden="true"><b></b><b></b><b></b><i></i><em>Korean Tone</em></div>
-<script>(function (w, k) { if (!k) return; if (k.name) w.querySelector("em").textContent = k.name; if (k.off) w.dataset.plain = ""; })(document.getElementById("wait"), window.KT_WAIT);</script>
+<div id="wait" aria-hidden="true"><b></b><b></b><b></b><i></i></div>
+<script>if (window.KT_WAIT) document.getElementById("wait").dataset.plain = "";</script>
 <noscript>Please turn on JavaScript to use this shop.</noscript>
 <script src="config.js"></script>
 ${admin ? "" : `<script>

@@ -9,30 +9,28 @@ import { StudioLight } from "./Lights";
 const ease = (t: number) => t * t * (3 - 2 * t);
 const seg = (p: number, a: number, b: number) => ease(THREE.MathUtils.clamp((p - a) / (b - a), 0, 1));
 
-function Bottle({ model, progress, still }: { model: ModelConfig; progress: RefObject<number>; still: boolean }) {
+function Bottle({ model, progress }: { model: ModelConfig; progress: RefObject<number> }) {
   const g = useRef<THREE.Group>(null), { size } = useThree(), tall = size.width < 768 || size.width < size.height;
-  const born = useRef(0);
-  useFrame(({ pointer, clock }, dt) => {
+  // It stands perfectly still until someone scrolls. From then on the scroll position alone moves it.
+  useFrame((_, dt) => {
     const o = g.current!, p = progress.current ?? 0, k = 1 - Math.exp(-dt * 7);
-    // The first frame looks exactly like the photograph before it, and everything else grows out of that.
-    born.current = Math.min(1, born.current + dt / 1.6);
-    const wake = ease(born.current), a = seg(p, 0.02, 0.42), z = seg(p, 0.72, 1);
+    const a = seg(p, 0.02, 0.42), z = seg(p, 0.72, 1);
     const base = tall ? 0.775 : 1.275, zoom = tall ? 0.86 : 1.7;
     const s = (base + (zoom - base) * a + z * (tall ? 0.06 : 0.42));
     o.scale.setScalar(s);
     o.position.x = tall ? 0 : a * 1.15;
-    o.position.y = (tall ? -0.337 + a * 0.5 : -0.073) - a * (tall ? 0 : 0.12) + (still ? 0 : Math.sin(clock.elapsedTime * 0.9) * 0.035 * wake);
-    const ry = -0.32 + p * Math.PI * 2 + (still || !model.spin ? 0 : clock.elapsedTime * model.spin * 0.6) + (still ? 0 : pointer.x * 0.32 * wake);
+    o.position.y = (tall ? -0.337 + a * 0.5 : -0.073) - a * (tall ? 0 : 0.12);
+    const ry = -0.32 + p * Math.PI * 2;
     o.rotation.y += (ry - o.rotation.y) * k;
     o.rotation.z += (-0.16 * a + 0.1 * z - o.rotation.z) * k;
-    o.rotation.x += ((still ? 0 : -pointer.y * 0.1) + z * 0.22 - o.rotation.x) * k;
+    o.rotation.x += (z * 0.22 - o.rotation.x) * k;
   });
   return <group ref={g} rotation={[0, -0.32, 0]} scale={tall ? 0.775 : 1.275} position={[0, tall ? -0.337 : -0.073, 0]}><ProductModel model={model} /></group>;
 }
 function Petals({ progress, color }: { color: string; progress: RefObject<number> }) {
   const ref = useRef<THREE.InstancedMesh>(null), N = 12;
   const geo = useMemo(() => { const p = new THREE.SphereGeometry(0.2, 18, 10, 0, Math.PI * 2, 0, 0.85); p.scale(1, 0.55, 1.35); return p; }, []);
-  const d = useMemo(() => Array.from({ length: N }, (_, i) => { const r = (n: number) => { const s = Math.sin(i * 91.7 + n * 47.3) * 43758.5; return s - Math.floor(s); }; return { x: (r(1) - 0.5) * 9, y: r(2) * 7, z: -2.6 + r(3) * 3.6, v: 0.1 + r(4) * 0.16, r: r(5) * 6, s: 0.5 + r(6) * 0.8 }; }), []);
+  const d = useMemo(() => Array.from({ length: N }, (_, i) => { const r = (n: number) => { const s = Math.sin(i * 91.7 + n * 47.3) * 43758.5; return s - Math.floor(s); }; return { x: (r(1) - 0.5) * 9, y: r(2) * 7, z: -3.4 + r(3) * 2.3, v: 0.1 + r(4) * 0.16, r: r(5) * 6, s: 0.5 + r(6) * 0.8 }; }), []);
   const o = useMemo(() => new THREE.Object3D(), []);
   useFrame(({ clock }) => {
     const t = clock.elapsedTime, p = progress.current ?? 0;
@@ -60,7 +58,7 @@ export function PosterCanvas({ model, onReady }: { model: ModelConfig; onReady: 
   );
 }
 /** The library waits for scrolling to end before it measures itself. Someone who scrolls at once would never get the 3D scene. */
-export const NOW = { scroll: false, debounce: 0 };
+export const NOW = { scroll: false, debounce: 0, offsetSize: true /* the true size, also while the page is still zooming into place */ };
 /** Browsers may take the graphics chip away, for instance after sleep. The scene is then built again instead of standing still. */
 export const revive = (c: HTMLCanvasElement, again: () => void) => c.addEventListener("webglcontextlost", (e) => { if (!c.isConnected) return; e.preventDefault(); setTimeout(() => { if (c.isConnected) again(); }, 800); }, { once: true });
 const Ready = ({ done }: { done: () => void }) => { const n = useRef(0); useFrame(() => { if (++n.current === 2) done(); }); return null; };
@@ -79,8 +77,8 @@ export default function HeroScene({ model, progress, still, petals = true, petal
         <Suspense fallback={null}>
           <StudioLight intensity={model.light ?? 1} resolution={128} />
           <directionalLight position={[-4, 5, 5]} intensity={1.1} color="#fff1e6" />
-          <Bottle model={model} progress={progress} still={still} />
-          {!still && petals && <><Petals progress={progress} color={petalColor} /><Sparkles count={28} scale={[9, 5, 3]} size={2.6} speed={0.25} opacity={0.55} color="#fff7f0" /></>}
+          <Bottle model={model} progress={progress} />
+          {!still && petals && <><Petals progress={progress} color={petalColor} /><Sparkles count={28} position={[0, 0, -2.4]} scale={[11, 6, 2]} size={2.6} speed={0.25} opacity={0.55} color="#fff7f0" /></>}
           <Ready done={onReady} />
         </Suspense>
       </Canvas>
