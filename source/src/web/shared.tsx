@@ -10,7 +10,7 @@ export const query = (s: URLSearchParams) => { const q: Record<string, string | 
 export async function paint() {
   const b = await getSetting("brand"); let e = document.getElementById("theme") as HTMLStyleElement | null; if (!e) { e = document.createElement("style"); e.id = "theme"; document.head.append(e); }
   const css = themeCss(b); if (e.textContent !== css) e.textContent = css; try { localStorage.setItem("kt-theme-css", css); } catch { /* full */ }
-  const icon = document.querySelector<HTMLLinkElement>("link[rel=icon]"); if (icon && b.icon) icon.href = asset(b.icon);
+  const icon = document.querySelector<HTMLLinkElement>("link[rel=icon]"); if (icon && b.icon && icon.dataset.of !== b.icon) icon.href = asset(b.icon);
 }
 /** The first visit has no saved colours, so the plain cover stays until everything is known. */
 export function uncover() {

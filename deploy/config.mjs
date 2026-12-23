@@ -5,6 +5,7 @@
  *   GOOGLE_TAG     optional: the Google tag to start with, until one is saved in Admin, Google & Facebook
  *   SITE_URL       optional: your own domain, for Google and shared links
  */
+import { createRequire } from "node:module";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 const dir = new URL(`${process.env.SITE_DIR ?? "../site"}/`, import.meta.url), env = (k) => (process.env[k] ?? "").trim().replace(/^["']|["']$/g, "");
 const stop = (m) => { console.error(`\n${process.env.GITHUB_ACTIONS ? "::error::" : ""}${m}\n`); process.exit(1); };
@@ -27,6 +28,18 @@ edit("404.html", (s) => s.replace("<head>\n", `<head>\n<base href="${site ? new 
 // ───── one real page for every product, category, brand, ingredient and article, so search engines and shared links see them without running anything ─────
 const esc = (v) => String(v ?? "").replace(/[<>&"]/g, (c) => `&#${c.charCodeAt(0)};`), taka = (n) => `৳${Number(n).toLocaleString("en-IN")}`, clip = (v, n = 158) => { const t = String(v).replace(/\s+/g, " ").trim(); return t.length <= n ? t : `${t.slice(0, n - 1).replace(/\s+\S*$/, "")}…`; };
 const fill = (t, v) => t.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? "").replace(/\s+/g, " ").replace(/\s+([.,:])/g, "$1").trim(), full = (u) => (/^https?:/.test(u ?? "") ? u : site && u ? site + u.replace(/^\//, "") : ""), urls = [], pages = {}; let saved;
+/** Google looks for a plain picture on the shop's own address, square and well filled. So the icon from the admin is cut to its content and saved as PNG and favicon.ico. */
+async function makeIcons(src) {
+  try {
+    const at = [process.env.SHARP_DIR, new URL("../source", import.meta.url).pathname].filter(Boolean), load = (d) => { try { return createRequire(`${d}/x.js`)("sharp"); } catch { return null; } }, sharp = at.map(load).find(Boolean); if (!sharp) throw new Error("sharp is not installed");
+    const file = /^https?:/.test(src) ? Buffer.from(await (await fetch(src, { signal: AbortSignal.timeout(20_000) })).arrayBuffer()) : readFileSync(new URL(src.replace(/^\//, ""), dir));
+    const cut = await sharp(file, { density: 300 }).ensureAlpha().trim().toBuffer(), clear = { r: 255, g: 255, b: 255, alpha: 0 };
+    const make = async (n, solid) => { const pad = Math.round(n * (solid ? 0.1 : 0.03)), p = sharp(cut).resize(n - pad * 2, n - pad * 2, { fit: "contain", background: clear }).extend({ top: pad, bottom: pad, left: pad, right: pad, background: clear }); return (solid ? p.flatten({ background: "#ffffff" }) : p).png().toBuffer(); };
+    const small = await make(48), out = [[48, small], [180, await make(180, true)], [192, await make(192, true)], [512, await make(512, true)]]; for (const [n, b] of out) writeFileSync(new URL(`icons/icon-${n}.png`, dir), b);
+    const h = Buffer.alloc(22); h.writeUInt16LE(1, 2); h.writeUInt16LE(1, 4); h[6] = 48; h[7] = 48; h.writeUInt16LE(1, 10); h.writeUInt16LE(32, 12); h.writeUInt32LE(small.length, 14); h.writeUInt32LE(22, 18); writeFileSync(new URL("favicon.ico", dir), Buffer.concat([h, small]));
+    return true;
+  } catch (e) { console.log(`The shop's icon is used from where it is stored: ${e.message}`); return false; }
+}
 const get = async (path, body) => { const r = await fetch(`${url}/rest/v1/${path}`, { signal: AbortSignal.timeout(25_000), headers: { apikey: key, "Content-Type": "application/json" }, ...(body && { method: "POST", body: JSON.stringify(body) }) }); if (!r.ok) throw new Error(`${path.split("?")[0]} answered ${r.status}`); return r.json(); };
 const all = async (path) => { const out = []; for (let at = 0; ; at += 500) { const r = await get(`${path}&limit=500&offset=${at}`); out.push(...r); if (r.length < 500) return out; } };
 try {
@@ -59,8 +72,10 @@ try {
   for (const b of posts) make("journal", b.slug, { title: b.seoTitle || b.title, about: b.seoDescription || clip(b.excerpt), image: b.cover, images: [b.cover], at: b.updatedAt, body: b.body.split(/\n+/).map((l) => (l.startsWith("## ") ? `<h2>${esc(l.slice(3))}</h2>` : `<p>${esc(l.replace(/^- /, ""))}</p>`)).join("") });
   for (const [k, t] of [["shipping", "Delivery in Bangladesh"], ["returns", "Returns"], ["privacy", "Privacy"], ["terms", "Terms"]]) make("policies", k, { title: t, about: `${t} at ${shop}: how it works, in plain words.`, body: "" });
   // The browser tab, the home screen and Google show the shop's own icon and name.
-  const icon = boot.settings?.brand?.icon; writeFileSync(new URL("manifest.json", dir), JSON.stringify({ name: shop, short_name: shop.slice(0, 24), start_url: "index.html", display: "standalone", background_color: "#ffffff", theme_color: boot.settings?.brand?.primary || "#f6e0da", icons: icon ? [{ src: icon, sizes: "any", type: `image/${/\.(png|jpe?g|svg)/.exec(icon)?.[1]?.replace("jpg", "jpeg").replace("svg", "svg+xml") ?? "webp"}` }] : [192, 512].map((n) => ({ src: `icons/icon-${n}.png`, sizes: `${n}x${n}`, type: "image/png" })) }));
-  if (icon) for (const f of [...names.map((n) => `${n}.html`), ...Object.entries(pages).flatMap(([k, v]) => v.map((x) => `${k}/${x}.html`))]) edit(f, (h) => h.replace(/(<link rel="(?:icon|apple-touch-icon)" href=")[^"]*/g, (_, a) => a + esc(icon)));
+  const icon = boot.settings?.brand?.icon, own = icon ? await makeIcons(icon) : false; if (!own) writeFileSync(new URL("manifest.json", dir), JSON.stringify({ name: shop, short_name: shop.slice(0, 24), start_url: "index.html", display: "standalone", background_color: "#ffffff", theme_color: boot.settings?.brand?.primary || "#f6e0da", icons: icon ? [{ src: icon, sizes: "any", type: `image/${/\.(png|jpe?g|svg)/.exec(icon)?.[1]?.replace("jpg", "jpeg").replace("svg", "svg+xml") ?? "webp"}` }] : [192, 512].map((n) => ({ src: `icons/icon-${n}.png`, sizes: `${n}x${n}`, type: "image/png" })) }));
+  if (own) writeFileSync(new URL("manifest.json", dir), JSON.stringify({ name: shop, short_name: shop.slice(0, 24), start_url: "index.html", display: "standalone", background_color: "#ffffff", theme_color: boot.settings?.brand?.primary || "#f6e0da", icons: [192, 512].map((n) => ({ src: `icons/icon-${n}.png`, sizes: `${n}x${n}`, type: "image/png" })) }));
+  if (own) for (const f of [...names.map((n) => `${n}.html`), ...Object.entries(pages).flatMap(([k, v]) => v.map((x) => `${k}/${x}.html`))]) edit(f, (h) => h.replace('<link rel="icon" ', () => `<link rel="icon" type="image/png" sizes="48x48" data-of="${esc(icon)}" `));
+  if (icon && !own) for (const f of [...names.map((n) => `${n}.html`), ...Object.entries(pages).flatMap(([k, v]) => v.map((x) => `${k}/${x}.html`))]) edit(f, (h) => h.replace(/(<link rel="(?:icon|apple-touch-icon)" href=")[^"]*/g, (_, a) => a + esc(icon)));
   // The shop's own colours and dark mode stand in the page itself, so not even a first visitor sees the standard ones flash by.
   const { themeCss, DEFAULT_THEME } = await import("./theme.mjs"), safe = (x) => JSON.stringify(x).replace(/</g, "\\u003c"), colours = `<script>window.KT_CSS = ${safe(themeCss({ ...DEFAULT_THEME, ...boot.settings?.brand }))}; window.KT_DISPLAY = ${safe(boot.settings?.display ?? {})};</script>`;
   for (const f of [...names.map((n) => `${n}.html`), ...Object.entries(pages).flatMap(([k, v]) => v.map((x) => `${k}/${x}.html`))]) edit(f, (h) => h.replace("<!--colours-->", () => colours));
@@ -83,7 +98,9 @@ for (const n of names) if (n !== "404" && !/<base /.test(existsSync(new URL(`${n
 for (const f of [...names.map((n) => `${n}.html`), ...Object.entries(pages).flatMap(([k, v]) => v.map((x) => `${k}/${x}.html`))]) edit(f, (h) => h.replace(/config\.js\?v=[\w]*/g, `config.js?v=${Date.now().toString(36)}`));
 // The Google tag stands in every page exactly as Google asks for it: right at the top, readable without running anything.
 const wanted = String(saved?.googleTag ?? env("GOOGLE_TAG")).toUpperCase(), tag = /^((GTM|GT|G)-[A-Z0-9]{4,14}|AW-\d{6,14})$/.test(wanted) ? wanted : "", gtm = tag.startsWith("GTM-");
+// Google also knows the shop by its address without the lock (http). Those visitors go to the safe one.
+const safeOnly = site.startsWith("https:") ? `<script>if (location.protocol === "http:" && location.host === "${new URL(site).host}") location.replace("https:" + location.href.slice(5));</script>\n` : "";
 const google = tag && `<!-- Google tag -->\n<script async src="https://www.googletagmanager.com/${gtm ? "gtm.js" : "gtag/js"}?id=${tag}"></script>\n<script>\n  window.dataLayer = window.dataLayer || [];\n  function gtag(){dataLayer.push(arguments);}\n  if (window.KT_SHY) gtag('set', {page_location: location.origin + location.pathname});\n  gtag('js', new Date());${gtm ? "" : `\n  gtag('config', '${tag}');`}\n  window.KT_TAG = '${tag}';\n</script>\n`;
-for (const f of [...names.map((n) => `${n}.html`), ...Object.entries(pages).flatMap(([k, v]) => v.map((x) => `${k}/${x}.html`))]) edit(f, (h) => h.replace(/<!--google-->\r?\n/, () => google));
+for (const f of [...names.map((n) => `${n}.html`), ...Object.entries(pages).flatMap(([k, v]) => v.map((x) => `${k}/${x}.html`))]) edit(f, (h) => h.replace(/<!--google-->\r?\n/, () => safeOnly + google));
 writeFileSync(new URL("config.js", dir), `window.KT_CONFIG = ${JSON.stringify({ url, key, site: site.replace(/\/$/, ""), tag, pages })};\n`);
 console.log(`config.js is ready${site ? ` for ${site}` : ""}.`);

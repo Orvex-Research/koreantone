@@ -24,8 +24,12 @@ jobs:
       - uses: actions/checkout@v7
       - id: pages
         uses: actions/configure-pages@v6
+      - name: Tool that turns the shop's icon into the sizes Google wants
+        continue-on-error: true
+        run: npm install --prefix "$RUNNER_TEMP/pic" --no-audit --no-fund sharp@0.35
       - name: Put the project address and key in place
         env:
+          SHARP_DIR: ${{ runner.temp }}/pic
           SUPABASE_URL: ${{ secrets.SUPABASE_URL || vars.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_KEY || vars.SUPABASE_KEY }}
           SITE_URL: ${{ secrets.SITE_URL || vars.SITE_URL || steps.pages.outputs.base_url }}

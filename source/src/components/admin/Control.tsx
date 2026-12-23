@@ -1,4 +1,5 @@
 "use client";
+import { db } from "@/lib/db";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Bell, BellRing, Ban, Send, Trash2 } from "lucide-react";
@@ -111,7 +112,11 @@ export function OrderBell({ ring, seconds, onCounts }: { ring: boolean; seconds:
       if (!live || !d) return;
       onCounts(d.unread, d.pending);
       const id = d.last?.id ?? "";
-      if (last.current !== null && id && id !== last.current && (!d.last?.at || d.last.at > newest.current)) { stop.current(); if (ring) { stop.current = bell(); navigator.vibrate?.([300, 120, 300]); } if (document.hidden && tabAlerts()) void showHere(d.last!.title, d.last!.body, d.last!.href ?? "/admin/orders", id).catch(() => {}); setHit({ title: d.last!.title, body: d.last!.body, href: d.last!.href ?? "/admin/orders" }); document.title = `(1) ${d.last!.title}`; r.refresh(); }
+      if (last.current !== null && id && id !== last.current && (!d.last?.at || d.last.at > newest.current)) { stop.current(); if (ring) { stop.current = bell(); navigator.vibrate?.([300, 120, 300]); } 
+        // Two orders can come between two looks. Each of them is announced.
+        const since = newest.current, all = since ? await db.notification!.findMany({ where: { type: "ORDER", createdAt: { gt: since } }, orderBy: { createdAt: "asc" }, take: 10 }).catch(() => []) as { id: string; title: string; body: string; href: string | null }[] : [], news = all.length ? all : [{ ...d.last!, id }], one = news[news.length - 1]!, many = news.length > 1;
+        if (document.hidden && tabAlerts()) for (const n of news) void showHere(n.title, n.body, n.href ?? "/admin/orders", n.id).catch(() => {});
+        setHit(many ? { title: `${news.length} new orders`, body: news.map((n) => n.title.replace(/^New order /, "")).join(", "), href: "/admin/orders" } : { title: one.title, body: one.body, href: one.href ?? "/admin/orders" }); document.title = `(${news.length}) ${many ? "New orders" : one.title}`; r.refresh(); }
       last.current = id; if (d.last?.at && d.last.at > newest.current) newest.current = d.last.at;
     };
     void look(); const t = setInterval(look, 8_000), back = () => { if (!document.hidden) void look(); };
