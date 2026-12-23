@@ -5,7 +5,9 @@ export class Go extends Error { constructor(public to: string) { super("redirect
 export class Missing extends Error {}
 export const caches = new Map<string, { at: number; v: Promise<unknown> }>();
 let spot = here(); const subs = new Set<() => void>(), sub = (f: () => void) => { subs.add(f); return () => void subs.delete(f); };
-export const useSpot = () => useSyncExternalStore(sub, () => spot);
+/** What the visitor sees. While the next page is still loading that is the page before, so header and content always change together. */
+let seen = spot; const tell = () => { seen = spot; subs.forEach((f) => f()); };
+export const useSpot = () => useSyncExternalStore(sub, () => seen);
 let show: (again: boolean, hash?: string, y?: number) => void = () => {};
 const file = (s: Spot) => (s.pathname.startsWith("/admin") ? "admin" : "store");
 export function navigate(to: string, o: { replace?: boolean; scroll?: boolean } = {}) {
@@ -13,7 +15,7 @@ export function navigate(to: string, o: { replace?: boolean; scroll?: boolean } 
   // Another site, the other half of this one, or a page opened straight from disk: an ordinary page load.
   if (!s || (file(s) === "admin") !== IS_ADMIN || location.protocol === "file:") return o.replace ? location.replace(href) : location.assign(href);
   if (!o.replace) { history.replaceState({ y: scrollY }, ""); const x = window as unknown as { KT_SHY?: number; gtag?: (...a: unknown[]) => void }; if (x.KT_SHY) x.gtag?.("set", { page_location: new URL(shown, document.baseURI).href }); history.pushState({ y: 0 }, "", shown); } else history.replaceState({ y: 0 }, "", shown);
-  spot = s; subs.forEach((f) => f()); show(false, s.hash, o.scroll === false ? scrollY : 0);
+  spot = s; dispatchEvent(new Event("kt:leave")); if (s.pathname === seen.pathname) tell(); show(false, s.hash, o.scroll === false ? scrollY : 0);
 }
 /** A page whose data was already asked for while the pointer was still on its link. */
 let early: { key: string; at: number; v: Promise<ReactNode>; ready: boolean } | null = null;
@@ -23,13 +25,26 @@ const busy = (on: boolean) => { let b = document.getElementById("bar"); if (!b) 
 /** The product picture that was tapped. It grows into the picture on the next page where the browser can do that. */
 let tapped: HTMLElement | null = null;
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-function zoomIn(from: HTMLElement, draw: () => void) {
-  const root = document.documentElement; from.style.viewTransitionName = "product"; root.dataset.zoom = "";
+const inView = (e: Element | null) => { const r = e?.getBoundingClientRect(); return !!r && r.width > 0 && r.bottom > 40 && r.top < innerHeight - 40; };
+/** True while the page that is about to be drawn starts at its top, so what lies below the screen may follow a moment later. */
+export let lazy = true;
+/**
+ * One page turns into the next: the new one fades in on top of the old one, so nothing white shows between them.
+ * A tapped product picture grows into the product page, and shrinks back to its card on the way back.
+ */
+function swap(draw: () => void, y: number, hash: string, from: HTMLElement | null, slug: string) {
+  const root = document.documentElement, place = () => { if (hash.length < 2) scrollTo({ top: y, behavior: "instant" }); };
+  // From now on pages arrive by fading over each other. Their own entrance effects would start again afterwards and flash.
+  root.classList.add("moved"); lazy = !y && hash.length < 2;
+  if (!("startViewTransition" in document) || calm() || document.visibilityState !== "visible") { flushSync(draw); return place(); }
+  if (from) { from.style.viewTransitionName = "product"; root.dataset.zoom = ""; }
   let to: HTMLElement | null = null;
   const v = document.startViewTransition(async () => {
-    from.style.viewTransitionName = ""; flushSync(draw); scrollTo({ top: 0, behavior: "instant" });
-    to = document.querySelector<HTMLElement>("[data-zoom-to]"); if (!to) return; to.style.viewTransitionName = "product";
-    const pic = to.querySelector("img"); if (pic) await Promise.race([pic.decode().catch(() => {}), new Promise((r) => setTimeout(r, 450))]);
+    if (from) from.style.viewTransitionName = "";
+    flushSync(draw); place(); if (!from) return;
+    to = document.querySelector<HTMLElement>("[data-zoom-to]") ?? [...document.querySelectorAll<HTMLAnchorElement>("#main a[href]")].filter((a) => slug && fromUrl(a.href)?.pathname === slug).map((a) => (a.closest("article, [data-card]") ?? a).querySelector<HTMLElement>("img")).find(inView) ?? null;
+    if (!to) return; to.style.viewTransitionName = "product";
+    const pic = to instanceof HTMLImageElement ? to : to.querySelector("img"); if (pic) await Promise.race([pic.decode().catch(() => {}), new Promise((r) => setTimeout(r, 300))]);
   });
   v.ready.catch(() => {}); void v.finished.catch(() => {}).then(() => { if (to) to.style.viewTransitionName = ""; delete root.dataset.zoom; });
 }
@@ -54,18 +69,21 @@ export function Router({ build, fail, first, wait }: { wait?: (s: Spot) => React
     const run = async (again: boolean, hash = "", y = 0) => {
       const id = ++turn;
       let next: ReactNode; const at = spot, k = keyOf(at), pre = !again && early?.key === k && Date.now() - early.at < 8000 ? early : null; early = null;
-      if (begun && !again) { busy(true); if (!pre?.ready && at.pathname !== shown) { const w = wait?.(at); if (w) { set(w); shown = at.pathname; scrollTo({ top: 0, behavior: "instant" }); } } }
+      if (begun && !again) { busy(true); if (!pre?.ready && at.pathname !== shown) { const w = wait?.(at); if (w) { tell(); set(w); shown = at.pathname; scrollTo({ top: 0, behavior: "instant" }); } } }
       try { next = await (pre?.v ?? build(at, again)); }
       catch (e) { if (id !== turn) return; if (e instanceof Go) return void navigate(e.to, { replace: true }); next = fail(e, () => void run(true)); }
       if (id !== turn) return;
       if (!again) busy(false); shown = at.pathname;
-      const pic = tapped; tapped = null;
-      if (pic?.isConnected && !again && at.pathname.startsWith("/product/") && "startViewTransition" in document && !calm()) zoomIn(pic, () => set(next)); else startTransition(() => set(next));
+      const pic = tapped, before = seen.pathname, turned = begun && !again && !IS_ADMIN && at.pathname !== before; tapped = null;
+      if (turned) {
+        const big = before.startsWith("/product/") ? document.querySelector<HTMLElement>("[data-zoom-to]") : null, from = at.pathname.startsWith("/product/") ? (pic?.isConnected ? pic : null) : inView(big) ? big : null;
+        swap(() => { tell(); set(next); }, y, hash, from, before);
+      } else { if (seen !== at) tell(); startTransition(() => set(next)); }
       if (!begun) { begun = true; first?.(); }
       if (!again) requestAnimationFrame(() => setTimeout(() => { const el = hash.length > 1 && document.getElementById(decodeURIComponent(hash.slice(1))); const l = (window as { __lenis?: { scrollTo(y: number, o: object): void } }).__lenis; if (el) el.scrollIntoView(); else if (l) l.scrollTo(y, { immediate: true, force: true }); else scrollTo({ top: y, behavior: "instant" }); }));
     };
     show = run; history.scrollRestoration = "manual";
-    const pop = (e: PopStateEvent) => { const s = here(), same = s.pathname + s.search === spot.pathname + spot.search; spot = s; subs.forEach((f) => f()); if (!same) void run(false, s.hash, e.state?.y ?? 0); };
+    const pop = (e: PopStateEvent) => { const s = here(), same = s.pathname + s.search === spot.pathname + spot.search; spot = s; dispatchEvent(new Event("kt:leave")); if (s.pathname === seen.pathname) tell(); if (!same) void run(false, s.hash, e.state?.y ?? 0); };
     const click = (e: MouseEvent) => {
       if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const a = (e.target as Element).closest?.("a"); if (!a) return;

@@ -29,7 +29,7 @@ export function uncover() {
     const stand = () => document.querySelectorAll<HTMLElement>("#main > *, .rise").forEach((e) => { e.style.animation = "none"; });
     stand(); root.classList.add("arrive"); c.classList.add("gone");
     // Its own animation, next to the ones the page already has, so none of those starts over.
-    const m = document.querySelector<HTMLElement>("#main > *"); if (m) { m.style.transformOrigin = "50% 50svh"; m.animate([{ scale: "1.2" }, { scale: "1" }], { duration: 1200, delay: 40, fill: "backwards", easing: "cubic-bezier(0.3, 0.3, 0.2, 1)" }).finished.then(() => { m.style.transformOrigin = ""; }, () => {}); } setTimeout(() => c.remove(), 420);
+    const m = document.querySelector<HTMLElement>("#main > *"); if (m) { m.style.transformOrigin = "50% 50svh"; m.animate([{ scale: "1.2" }, { scale: "1" }], { duration: 1200, delay: 40, fill: "backwards", easing: "cubic-bezier(0.3, 0.3, 0.2, 1)" }).finished.then(() => { m.style.transformOrigin = ""; }, () => {}); } setTimeout(() => c.remove(), matchMedia("(pointer: coarse)").matches ? 1150 : 420);
     // Everything that measures the page does so again once it stands still.
     setTimeout(() => { d.remove(); stand(); root.classList.remove("arrive"); window.dispatchEvent(new Event("kt:arrived")); }, 1400);
   });

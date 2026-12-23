@@ -21,7 +21,7 @@ export function Hero({ c, model, pick }: { c: HeroContent; model: ModelConfig; p
   const ref = useRef<HTMLElement>(null), progress = useRef(0), [ready, setReady] = useState(false), [late, setLate] = useState(false), [still] = useState(() => typeof window !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches);
   const tr = useT(), lines = tr(c.title).split("\n").filter(Boolean), n = c.chapters.length;
   useScene(ref, (el) => {
-    const q = gsap.utils.selector(el), wide = innerWidth >= 768 && innerWidth > innerHeight;
+    const q = gsap.utils.selector(el), wide = matchMedia("(min-width: 768px) and (orientation: landscape)").matches;
     const tl = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: el, start: "top top", end: "bottom bottom", scrub: 0.6, onUpdate: (s) => { progress.current = s.progress; } } });
     tl.to(q("[data-l]"), { xPercent: wide ? -42 : 0, yPercent: wide ? 0 : -60, opacity: 0, duration: 0.3 }, 0.02)
       .to(q("[data-r]"), { xPercent: wide ? 42 : 0, yPercent: wide ? 0 : -60, opacity: 0, duration: 0.3 }, 0.02)

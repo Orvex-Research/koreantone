@@ -13,10 +13,12 @@ export function canRender3D(asked = false) {
   try {
     const strict = !asked && localStorage.getItem("kt-3d") !== "on";
     const c = document.createElement("canvas"), gl = c.getContext("webgl2");
+    // Phones with very little memory keep the photograph: a 3D scene can make them close the page.
+    const small = strict && ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) < 3;
     const save = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
     const info = strict ? gl?.getExtension("WEBGL_debug_renderer_info") : null;
     const software = !!info && /swiftshader|llvmpipe|software|basic render/i.test(String(gl!.getParameter(info.UNMASKED_RENDERER_WEBGL)));
-    cached = !!gl && !save && !software;
+    cached = !!gl && !save && !software && !small;
     gl?.getExtension("WEBGL_lose_context")?.loseContext();
   } catch { cached = false; }
   // A "no" may only mean the graphics chip was busy, for instance right after a reload, so it is asked again.

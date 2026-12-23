@@ -15,7 +15,7 @@ const admin = async (_u, _m, { key, value }) => { const now = (await db.setting.
 const session = async () => { const r = await fetch(`${U}/auth/v1/token?grant_type=password`, { method: "POST", headers: { apikey: keys.anon, "Content-Type": "application/json" }, body: JSON.stringify({ email: "owner@example.com", password: "owner-password-1" }) }); return JSON.stringify(await r.json()); };
 const asOwner = async (c) => c.addInitScript((v) => { if (!localStorage.getItem("kt-admin")) localStorage.setItem("kt-admin", v); }, await session());
 /** What a new visitor reads on a page once it has loaded. */
-const seen = async (l) => { const v = await visitor(); await v.p.goto(at(l)); await v.p.locator("footer, main").first().waitFor(); await v.p.waitForTimeout(1200); const t = await v.p.content(); await v.c.close(); return { text: t }; };
+const seen = async (l) => { const v = await visitor(); await v.p.goto(at(l)); await v.p.locator("footer, main").first().waitFor(); await v.p.locator("#wait, #drop").first().waitFor({ state: "detached" }).catch(() => {}); await v.p.waitForTimeout(1200); await v.p.waitForFunction(() => !document.querySelector("[data-later]"), null, { timeout: 9000 }); const t = await v.p.content(); await v.c.close(); return { text: t }; };
 await admin("/api/admin/settings", "PUT", { key: "tracking", value: { metaPixelId: "1234567890123456", metaTestCode: "" } });
 await admin("/api/admin/settings", "PUT", { key: "popup", value: { on: false } }); await admin("/api/admin/settings", "PUT", { key: "alerts", value: { ask: false } });
 /** Replaces Meta's script with one that records what the real one would receive. Nothing leaves this machine. */

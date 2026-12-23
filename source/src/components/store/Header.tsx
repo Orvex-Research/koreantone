@@ -25,13 +25,13 @@ export function Header({ announcement, menu: nav, langs, themes }: { langs: Lang
     f(); addEventListener("scroll", f, { passive: true });
     return () => removeEventListener("scroll", f);
   }, []);
-  useEffect(() => set({ menu: false }), [path, set]);
+  useEffect(() => { const f = () => set({ menu: false }); f(); addEventListener("kt:leave", f); return () => removeEventListener("kt:leave", f); }, [path, set]);
   const home = path === "/", icon = "relative grid size-11 place-items-center rounded-full transition-colors hover:bg-ink/6";
   const Badge = ({ n }: { n: number }) => (n ? <span className="absolute right-0.5 top-0.5 grid min-w-[1.1rem] place-items-center rounded-full bg-ink px-1 text-[0.66rem] font-bold leading-[1.1rem] text-white">{n}</span> : null);
   return (
     <>
       <a href="#main" className="sr-only z-[70] rounded-full bg-ink px-5 py-3 text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4"><T>Skip to content</T></a>
-      <header className={cx("no-print inset-x-0 top-0 z-40 transition duration-500 ease-silk", home ? "fixed" : "sticky", away && "-translate-y-full focus-within:translate-y-0", solid ? "bg-white/80 shadow-[0_1px_0_rgb(25_25_25/0.06)] backdrop-blur-xl" : home ? "bg-transparent" : "bg-white")}>
+      <header className={cx("no-print inset-x-0 top-0 z-40 transition duration-500 ease-silk", home ? "fixed" : "sticky", away && "-translate-y-full focus-within:translate-y-0", solid ? "bar-solid bg-white/80 shadow-[0_1px_0_rgb(25_25_25/0.06)] backdrop-blur-xl" : home ? "bg-transparent" : "bg-white")}>
         {announcement && <p className={cx("lacquer overflow-hidden px-4 text-center text-[0.8rem] text-white transition-all duration-500", solid ? "max-h-0 py-0" : "max-h-16 py-2")}><T>{announcement}</T></p>}
         <div className={cx("shell flex items-center justify-between transition-all duration-500", solid ? "h-15" : "h-18")}>
           <button className={cx(icon, "-ml-2.5 lg:hidden")} aria-label={t("Open menu")} aria-expanded={menu} onClick={() => set({ menu: true })}><Menu size={21} /></button>

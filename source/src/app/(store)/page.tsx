@@ -1,5 +1,6 @@
 import { T } from "@/components/I18n";
 import type { ReactNode } from "react";
+import { Later } from "@/components/home/Later";
 import Link from "next/link";
 import { refresh } from "@/web/router";
 import { cached } from "@/lib/cache";
@@ -81,8 +82,8 @@ export default async function Home() {
 }
 async function below(sections: Awaited<ReturnType<typeof getHome>>, render: (s: any) => Promise<ReactNode>) {
   const [text, zones, pay, seo, nav] = await Promise.all([getSetting("content"), getZones(), getSetting("payments"), getSetting("seo"), getNav()]), shelf = text.shelf ? await getFeatured(9) : [];
-  const top = <div key="top">{text.trust && <Trust zones={zones} cod={pay.COD !== false} days={seo.returnDays} />}{shelf.length > 0 && <Shelf title={text.shelfTitle} items={shelf} />}</div>;
-  const guide = text.guide && <Guide key="guide" title={text.guideTitle} text={text.guideText} cats={nav.categories.filter((c) => c.kind === "CATEGORY" && c.description.length > 3)} faq={text.faq.slice(0, 5)} />;
+  const top = <div key="top"><Later>{text.trust && <Trust zones={zones} cod={pay.COD !== false} days={seo.returnDays} />}{shelf.length > 0 && <Shelf title={text.shelfTitle} items={shelf} />}</Later></div>;
+  const guide = text.guide && <Later key="guide"><Guide title={text.guideTitle} text={text.guideText} cats={nav.categories.filter((c) => c.kind === "CATEGORY" && c.description.length > 3)} faq={text.faq.slice(0, 5)} /></Later>;
   const nodes = await Promise.all(sections.map(async (s) => ({ id: s.id, el: await render(s) })));
-  return nodes.length ? [...nodes.flatMap((n, i) => [<div key={n.id}>{n.el}</div>, ...(i === 0 ? [top] : [])]), guide] : <div className="shell pt-40"><Empty title="The homepage has no visible sections" body="Turn sections on in Admin, Homepage builder."><Link href="/shop" className="btn btn-ink"><T>Visit the shop</T></Link></Empty></div>;
+  return nodes.length ? [...nodes.flatMap((n, i) => [<div key={n.id}>{i === 0 ? n.el : n.el && <Later>{n.el}</Later>}</div>, ...(i === 0 ? [top] : [])]), guide] : <div className="shell pt-40"><Empty title="The homepage has no visible sections" body="Turn sections on in Admin, Homepage builder."><Link href="/shop" className="btn btn-ink"><T>Visit the shop</T></Link></Empty></div>;
 }
