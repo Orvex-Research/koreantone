@@ -28,6 +28,13 @@ const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const inView = (e: Element | null) => { const r = e?.getBoundingClientRect(); return !!r && r.width > 0 && r.bottom > 40 && r.top < innerHeight - 40; };
 /** True while the page that is about to be drawn starts at its top, so what lies below the screen may follow a moment later. */
 export let lazy = true;
+/** Heavy work such as 3D waits here until a page change has played. Started in between, it makes the picture stop halfway and jump. */
+let moving: Promise<void> | null = null;
+export const settled = async () => { while (moving) await moving; };
+let turn: { skipTransition(): void } | null = null, ended = -1e4;
+/** While pages fade, the browser gives every press to the page as a whole. The change is then cut short and the press handed on to what stands there. */
+const press = (e: MouseEvent) => { if (e.target !== document.documentElement || (!turn && performance.now() - ended > 400)) return; /* pressed during the change, let go just after it */ const { clientX: x, clientY: y } = e; turn?.skipTransition(); void settled().then(() => requestAnimationFrame(() => { const t = document.elementFromPoint(x, y)?.closest<HTMLElement>("a, button, input, textarea, select, label, summary"); if (t?.matches("input, textarea, select")) t.focus(); t?.click(); })); };
+const frame = (e: HTMLElement | null) => (e instanceof HTMLImageElement ? e.parentElement : null);
 /**
  * One page turns into the next: the new one fades in on top of the old one, so nothing white shows between them.
  * A tapped product picture grows into the product page, and shrinks back to its card on the way back.
@@ -37,16 +44,19 @@ function swap(draw: () => void, y: number, hash: string, from: HTMLElement | nul
   // From now on pages arrive by fading over each other. Their own entrance effects would start again afterwards and flash.
   root.classList.add("moved"); lazy = !y && hash.length < 2;
   if (!("startViewTransition" in document) || calm() || document.visibilityState !== "visible") { flushSync(draw); return place(); }
-  if (from) { from.style.viewTransitionName = "product"; root.dataset.zoom = ""; }
+  const boxes: HTMLElement[] = [], bare = (e: HTMLElement | null) => { const b = frame(e); if (b) { b.style.backgroundColor = "transparent"; boxes.push(b); } };
+  if (from) { from.style.viewTransitionName = "product"; bare(from); root.dataset.zoom = from.matches("[data-zoom-to]") ? "back" : "in"; }
   let to: HTMLElement | null = null;
   const v = document.startViewTransition(async () => {
     if (from) from.style.viewTransitionName = "";
     flushSync(draw); place(); if (!from) return;
     to = document.querySelector<HTMLElement>("[data-zoom-to]") ?? [...document.querySelectorAll<HTMLAnchorElement>("#main a[href]")].filter((a) => slug && fromUrl(a.href)?.pathname === slug).map((a) => (a.closest("article, [data-card]") ?? a).querySelector<HTMLElement>("img")).find(inView) ?? null;
-    if (!to) return; to.style.viewTransitionName = "product";
+    if (!to) return; to.style.viewTransitionName = "product"; bare(to);
     const pic = to instanceof HTMLImageElement ? to : to.querySelector("img"); if (pic) await Promise.race([pic.decode().catch(() => {}), new Promise((r) => setTimeout(r, 300))]);
   });
-  v.ready.catch(() => {}); void v.finished.catch(() => {}).then(() => { if (to) to.style.viewTransitionName = ""; delete root.dataset.zoom; });
+  turn = v;
+  const mine = (moving = v.finished.catch(() => {}).then(() => { if (moving === mine) { moving = null; turn = null; ended = performance.now(); delete root.dataset.zoom; } if (to) to.style.viewTransitionName = ""; boxes.forEach((b) => { b.style.backgroundColor = ""; }); }));
+  v.ready.catch(() => {});
 }
 /** `keep` redraws with what was just fetched instead of asking for everything again. */
 export const refresh = (keep?: boolean) => { early = null; if (keep !== true) caches.clear(); show(true); };
@@ -65,14 +75,14 @@ export type Build = (s: Spot, again: boolean) => Promise<ReactNode>;
 export function Router({ build, fail, first, wait }: { wait?: (s: Spot) => ReactNode; build: Build; fail: (e: unknown, again: () => void) => ReactNode; first?: () => void }) {
   const [view, set] = useState<ReactNode>(null);
   useEffect(() => {
-    let turn = 0, begun = false, shown = "", hover: ReturnType<typeof setTimeout> | undefined;
+    let turnNo = 0, begun = false, shown = "", hover: ReturnType<typeof setTimeout> | undefined;
     const run = async (again: boolean, hash = "", y = 0) => {
-      const id = ++turn;
+      const id = ++turnNo;
       let next: ReactNode; const at = spot, k = keyOf(at), pre = !again && early?.key === k && Date.now() - early.at < 8000 ? early : null; early = null;
       if (begun && !again) { busy(true); if (!pre?.ready && at.pathname !== shown) { const w = wait?.(at); if (w) { tell(); set(w); shown = at.pathname; scrollTo({ top: 0, behavior: "instant" }); } } }
       try { next = await (pre?.v ?? build(at, again)); }
-      catch (e) { if (id !== turn) return; if (e instanceof Go) return void navigate(e.to, { replace: true }); next = fail(e, () => void run(true)); }
-      if (id !== turn) return;
+      catch (e) { if (id !== turnNo) return; if (e instanceof Go) return void navigate(e.to, { replace: true }); next = fail(e, () => void run(true)); }
+      if (id !== turnNo) return;
       if (!again) busy(false); shown = at.pathname;
       const pic = tapped, before = seen.pathname, turned = begun && !again && !IS_ADMIN && at.pathname !== before; tapped = null;
       if (turned) {
@@ -102,9 +112,9 @@ export function Router({ build, fail, first, wait }: { wait?: (s: Spot) => React
     const load = (e: Event) => { clearTimeout(hover); const a = (e.target as Element).closest?.("a"), s = a && !a.target && a.getAttribute("href") && fromUrl(a.href); if (!s || file(s) !== "admin" || location.protocol === "file:") return; const k = keyOf(s); if (k === keyOf(spot) || (early?.key === k && Date.now() - early.at < 6000)) return; hover = setTimeout(() => { const x = { key: k, at: Date.now(), v: build(s, false), ready: false }; x.v.then(() => { x.ready = true; }, () => { if (early === x) early = null; }); early = x; }, e.type === "pointerover" ? 60 : 0); };
     if (IS_ADMIN) { document.addEventListener("pointerover", load, { passive: true }); document.addEventListener("pointerdown", load, { passive: true }); }
     else { document.addEventListener("pointerover", near, { passive: true }); document.addEventListener("touchstart", near, { passive: true }); }
-    addEventListener("popstate", pop); document.addEventListener("click", click); document.addEventListener("submit", submit);
+    addEventListener("popstate", pop); document.addEventListener("click", press); document.addEventListener("click", click); document.addEventListener("submit", submit);
     void run(false, spot.hash);
-    return () => { removeEventListener("popstate", pop); document.removeEventListener("click", click); document.removeEventListener("submit", submit); };
+    return () => { removeEventListener("popstate", pop); document.removeEventListener("click", press); document.removeEventListener("click", click); document.removeEventListener("submit", submit); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return view;
 }

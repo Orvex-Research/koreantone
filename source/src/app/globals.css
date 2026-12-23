@@ -76,7 +76,8 @@
 .link:hover { background-size: 0 1px; background-position: 100% 100%; }
 
 .aurora { background: radial-gradient(60% 55% at 22% 28%, var(--color-petal) 0, transparent 70%), radial-gradient(50% 60% at 80% 22%, var(--color-glow) 0, transparent 70%), radial-gradient(70% 60% at 62% 88%, color-mix(in srgb, var(--color-petal) 82%, var(--color-clay)) 0, transparent 72%), var(--color-blush); }
-.aurora::before { will-change: transform; content: ""; position: absolute; inset: -20%; background: radial-gradient(34% 34% at 30% 40%, color-mix(in srgb, var(--color-white) 82%, var(--color-ivory)), transparent), radial-gradient(30% 34% at 72% 62%, color-mix(in srgb, var(--color-petal) 75%, transparent), transparent); animation: drift 18s ease-in-out infinite alternate; }
+/* The colour behind everything, never on top of it: a layer above would swallow every press on what stands in the panel. */
+.aurora { isolation: isolate; } .aurora::before { z-index: -1; pointer-events: none; will-change: transform; content: ""; position: absolute; inset: -20%; background: radial-gradient(34% 34% at 30% 40%, color-mix(in srgb, var(--color-white) 82%, var(--color-ivory)), transparent), radial-gradient(30% 34% at 72% 62%, color-mix(in srgb, var(--color-petal) 75%, transparent), transparent); animation: drift 18s ease-in-out infinite alternate; }
 @keyframes drift { to { transform: translate3d(7%, -6%, 0) scale(1.12) rotate(6deg); } }
 @keyframes rise { from { opacity: 0; transform: translateY(0.5em); } }
 .rise { animation: rise 1.3s var(--ease-silk) both; }
@@ -180,6 +181,8 @@
 /* The old picture stays whole underneath while the new one fades in over it. Two half-faded pictures would let the white page shine through. */
 ::view-transition-old(root), ::view-transition-old(product) { animation: none; mix-blend-mode: normal; } ::view-transition-old(product):only-child { animation: page-out 0.3s ease both; } @keyframes page-out { to { opacity: 0; } }
 ::view-transition-new(root) { animation: page-in 0.42s ease both; mix-blend-mode: normal; } ::view-transition-new(product) { animation: page-in 0.3s ease both; }
+/* On the way back the sharp large picture shrinks, and only at the very end its small copy takes over. */
+[data-zoom=back]::view-transition-new(product) { animation: page-in 0.12s 0.5s linear both; } [data-zoom=back]::view-transition-group(product) { animation-timing-function: cubic-bezier(0.45, 0, 0.15, 1); }
 .moved #main > .page-in, .moved .rise { animation: none; }
 /* Phones: blurring what lies behind a moving layer is the most expensive thing a page can ask of them. */
 @media (pointer: coarse) { *, *::before, *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; } .bar-solid { background-color: color-mix(in srgb, var(--color-white) 96%, transparent); } .aurora::before { animation: none; } }

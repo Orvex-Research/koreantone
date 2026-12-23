@@ -25,5 +25,5 @@ export function FooterLogo() { const { brand: b } = useContext(Ctx); if (b.foote
 export function BottomMark({ word }: { word: string }) {
   const { brand: b } = useContext(Ctx); if (b.bottomOn === false) return null;
   if (b.bottom) return <img src={b.bottom.src} alt="" className="mx-auto mb-10 block max-h-[34vh] w-auto max-w-[min(86vw,60rem)] object-contain opacity-90" />;
-  return <p aria-hidden className="-mb-[0.24em] select-none whitespace-nowrap text-center font-serif font-light leading-none tracking-[-0.06em] text-white/[0.07]" style={{ fontSize: `${Math.min(30, 189 / Math.max(5, word.length))}vw` }}>{word}</p>;
+  return <p aria-hidden className="pointer-events-none -mb-[0.24em] select-none whitespace-nowrap text-center font-serif font-light leading-none tracking-[-0.06em] text-white/[0.07]" style={{ fontSize: `${Math.min(30, 189 / Math.max(5, word.length))}vw` }}>{word}</p>;
 }

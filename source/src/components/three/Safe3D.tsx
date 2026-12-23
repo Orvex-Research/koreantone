@@ -1,4 +1,5 @@
 "use client";
+import { settled } from "@/web/router";
 import { Component, useEffect, useRef, useState, type ReactNode } from "react";
 
 const known = new Map<boolean, boolean>();
@@ -38,12 +39,12 @@ export function Safe3D({ fallback, pending, children, className, eager, asked }:
     if (!canRender3D(asked)) { setNo(true); if (tries < 3) k = setTimeout(() => setTries(tries + 1), 700 * (tries + 1)); return () => clearTimeout(k); }
     if (eager) {
       // The opening effect comes first. Starting underneath it would make both stutter, and the scene would measure a page that is still zooming.
-      const w = window as unknown as { requestIdleCallback?: (f: () => void, o: object) => number }; let t: ReturnType<typeof setTimeout> | undefined;
-      const start = () => { clearTimeout(t); t = setTimeout(() => (w.requestIdleCallback ? w.requestIdleCallback(() => setGo(true), { timeout: 600 }) : setGo(true)), 120); };
+      const w = window as unknown as { requestIdleCallback?: (f: () => void, o: object) => number }; let t: ReturnType<typeof setTimeout> | undefined, off = false;
+      const start = () => { clearTimeout(t); t = setTimeout(() => void settled().then(() => { if (!off) (w.requestIdleCallback ? w.requestIdleCallback(() => setGo(true), { timeout: 600 }) : setGo(true)); }), 120); };
       if (document.getElementById("wait") || document.getElementById("drop")) { window.addEventListener("kt:arrived", start, { once: true }); t = setTimeout(start, 9000); } else start();
-      return () => { clearTimeout(t); window.removeEventListener("kt:arrived", start); };
+      return () => { off = true; clearTimeout(t); window.removeEventListener("kt:arrived", start); };
     }
-    const io = new IntersectionObserver(([e]) => { if (e!.isIntersecting) { setGo(true); io.disconnect(); } }, { rootMargin: "500px" });
+    const io = new IntersectionObserver(([e]) => { if (e!.isIntersecting) { io.disconnect(); void settled().then(() => setGo(true)); } }, { rootMargin: "500px" });
     io.observe(ref.current!);
     return () => io.disconnect();
   }, [eager, asked, again[0]]); // eslint-disable-line react-hooks/exhaustive-deps

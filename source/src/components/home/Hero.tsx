@@ -21,11 +21,11 @@ export function Hero({ c, model, pick }: { c: HeroContent; model: ModelConfig; p
   const ref = useRef<HTMLElement>(null), progress = useRef(0), [ready, setReady] = useState(false), [late, setLate] = useState(false), [still] = useState(() => typeof window !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches);
   const tr = useT(), lines = tr(c.title).split("\n").filter(Boolean), n = c.chapters.length;
   useScene(ref, (el) => {
-    const q = gsap.utils.selector(el), wide = matchMedia("(min-width: 768px) and (orientation: landscape)").matches;
-    const tl = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: el, start: "top top", end: "bottom bottom", scrub: 0.6, onUpdate: (s) => { progress.current = s.progress; } } });
+    const q = gsap.utils.selector(el), foot = el.querySelector<HTMLElement>("[data-foot]"), wide = matchMedia("(min-width: 768px) and (orientation: landscape)").matches;
+    const tl = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: el, start: "clamp(top top)" /* never above the page: measured during the opening zoom it would count as already scrolled */, end: "bottom bottom", scrub: 0.6, onUpdate: (s) => { progress.current = s.progress; if (foot) foot.style.pointerEvents = s.progress > 0.1 ? "none" : ""; } } });
     tl.to(q("[data-l]"), { xPercent: wide ? -42 : 0, yPercent: wide ? 0 : -60, opacity: 0, duration: 0.3 }, 0.02)
       .to(q("[data-r]"), { xPercent: wide ? 42 : 0, yPercent: wide ? 0 : -60, opacity: 0, duration: 0.3 }, 0.02)
-      .to(q("[data-foot]"), { opacity: 0, y: -40, duration: 0.14, pointerEvents: "none" }, 0.02);
+      .to(q("[data-foot]"), { opacity: 0, y: -40, duration: 0.14 }, 0.02);
     const span = 0.62 / Math.max(1, n);
     q("[data-ch]").forEach((ch, i) => {
       const at = 0.34 + i * span;
