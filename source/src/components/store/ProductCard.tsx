@@ -38,11 +38,11 @@ export function ProductCard({ p, priority, sizes = "(min-width: 1280px) 22vw, (m
           {p.images[0] && <Image src={p.images[0].url} alt="" fill sizes={sizes} priority={priority} className="object-cover transition duration-[1200ms] ease-silk group-hover:scale-[1.06]" />}
           {p.images[1] && <Image src={p.images[1].url} alt="" fill sizes={sizes} loading="lazy" className="hidden object-cover opacity-0 transition duration-700 group-hover:opacity-100 hover-none:hidden md:block" />}
         </Link>
-        <div className="pointer-events-none absolute left-3 top-3 flex flex-wrap gap-1.5 text-xs font-semibold">
+        <div data-over className="pointer-events-none absolute left-3 top-3 flex flex-wrap gap-1.5 text-xs font-semibold">
           {off > 0 && <span className="rounded-full bg-ink px-2.5 py-1 text-white"><T v={{ n: off }}>{"{n}% off"}</T></span>}
           {p.isNew && <span className="rounded-full bg-white/90 px-2.5 py-1"><T>New</T></span>}
         </div>
-        <div className="absolute right-2 top-2 flex flex-col gap-1.5">
+        <div data-over className="absolute right-2 top-2 flex flex-col gap-1.5">
           <WishButton p={p} className="size-10 bg-white/85 backdrop-blur" />
           <button type="button" aria-pressed={compared} aria-label={`Compare ${p.name}`} onClick={() => { if (!useShop.getState().toggleCompare(p.id)) say("You can compare up to four products", true); }}
             className={cx("hidden size-10 place-items-center rounded-full backdrop-blur transition md:grid", compared ? "bg-ink text-white" : "bg-white/85 opacity-0 focus-visible:opacity-100 group-hover:opacity-100")}><GitCompareArrows size={17} /></button>

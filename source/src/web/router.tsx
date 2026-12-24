@@ -31,8 +31,8 @@ export let lazy = true;
 /** Heavy work such as 3D waits here until a page change has played. Started in between, it makes the picture stop halfway and jump. */
 let moving: Promise<void> | null = null;
 export const settled = async () => { while (moving) await moving; };
-/** Where someone was on this page before they reloaded it, or left it and came back. The browser keeps the number with the page. */
-export const resume = () => { const n = (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)?.type; return n === "reload" || n === "back_forward" ? Number(history.state?.y) || 0 : 0; };
+/** Where someone was on this page before they left the site and came back. A reload starts at the top. */
+export const resume = () => { const n = (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)?.type; return n === "back_forward" ? Number(history.state?.y) || 0 : 0; };
 let turn: { skipTransition(): void } | null = null, ended = -1e4;
 /** While pages fade, the browser gives every press to the page as a whole. The change is then cut short and the press handed on to what stands there. */
 const press = (e: MouseEvent) => { if (e.target !== document.documentElement || (!turn && performance.now() - ended > 400)) return; /* pressed during the change, let go just after it */ const { clientX: x, clientY: y } = e; turn?.skipTransition(); void settled().then(() => requestAnimationFrame(() => { const t = document.elementFromPoint(x, y)?.closest<HTMLElement>("a, button, input, textarea, select, label, summary"); if (t?.matches("input, textarea, select")) t.focus(); t?.click(); })); };
@@ -46,21 +46,22 @@ function swap(draw: () => void, y: number, hash: string, from: HTMLElement | nul
   // From now on pages arrive by fading over each other. Their own entrance effects would start again afterwards and flash.
   root.classList.add("moved"); lazy = !y && hash.length < 2;
   if (!("startViewTransition" in document) || calm() || document.visibilityState !== "visible") { flushSync(draw); return place(); }
+  const names: HTMLElement[] = [], over = (e: HTMLElement | null) => { e?.closest("article, [data-card]")?.querySelectorAll<HTMLElement>("[data-over]").forEach((x, i) => { x.style.setProperty("view-transition-name", `over-${i}`); x.style.setProperty("view-transition-class", "over"); names.push(x); }); }, plain = () => { for (const x of names.splice(0)) { x.style.removeProperty("view-transition-name"); x.style.removeProperty("view-transition-class"); } };
   const boxes: HTMLElement[] = [], bare = (e: HTMLElement | null) => { const b = frame(e); if (b) { b.style.backgroundColor = "transparent"; boxes.push(b); } };
-  if (from) { from.style.viewTransitionName = "product"; bare(from); root.dataset.zoom = from.matches("[data-zoom-to]") ? "back" : "in"; }
+  if (from) { from.style.viewTransitionName = "product"; bare(from); over(from); root.dataset.zoom = from.matches("[data-zoom-to]") ? "back" : "in"; }
   let to: HTMLElement | null = null;
   const v = document.startViewTransition(async () => {
-    if (from) from.style.viewTransitionName = "";
+    if (from) from.style.viewTransitionName = ""; plain();
     const small = from instanceof HTMLImageElement ? from.currentSrc : "";
     flushSync(draw); place(); if (!from) return;
     to = document.querySelector<HTMLElement>("[data-zoom-to]") ?? [...document.querySelectorAll<HTMLAnchorElement>("#main a[href]")].filter((a) => slug && fromUrl(a.href)?.pathname === slug).map((a) => (a.closest("article, [data-card]") ?? a).querySelector<HTMLElement>("img")).find(inView) ?? null;
-    if (!to) return; to.style.viewTransitionName = "product"; bare(to);
+    if (!to) return; to.style.viewTransitionName = "product"; bare(to); over(to);
     // Until the large picture has arrived, the small one that was tapped stands in its place. An empty box would make the picture vanish on the way.
     const big = to.querySelector("img"); if (small && big && !(big.complete && big.naturalWidth)) { const box = big.parentElement!; box.style.background = `center / cover no-repeat url("${small}")`; big.style.opacity = "0"; const done = () => { big.style.opacity = ""; setTimeout(() => { box.style.background = ""; }, 60); }; void big.decode().then(done, done); }
     const pic = to instanceof HTMLImageElement ? to : to.querySelector("img"); if (pic) await Promise.race([pic.decode().catch(() => {}), new Promise((r) => setTimeout(r, small ? 60 : 200))]);
   });
   turn = v;
-  const mine = (moving = v.finished.catch(() => {}).then(() => { if (moving === mine) { moving = null; turn = null; ended = performance.now(); delete root.dataset.zoom; } if (to) to.style.viewTransitionName = ""; boxes.forEach((b) => { b.style.backgroundColor = ""; }); }));
+  const mine = (moving = v.finished.catch(() => {}).then(() => { if (moving === mine) { moving = null; turn = null; ended = performance.now(); delete root.dataset.zoom; } if (to) to.style.viewTransitionName = ""; plain(); boxes.forEach((b) => { b.style.backgroundColor = ""; }); }));
   v.ready.catch(() => {});
 }
 /** `keep` redraws with what was just fetched instead of asking for everything again. */
@@ -119,7 +120,7 @@ export function Router({ build, fail, first, wait }: { wait?: (s: Spot) => React
     if (IS_ADMIN) { document.addEventListener("pointerover", load, { passive: true }); document.addEventListener("pointerdown", load, { passive: true }); }
     else { document.addEventListener("pointerover", near, { passive: true }); document.addEventListener("touchstart", near, { passive: true }); }
     addEventListener("popstate", pop); document.addEventListener("click", press); document.addEventListener("click", click); document.addEventListener("submit", submit);
-    // Reloading keeps the place: it is noted when the page is left, and taken up again here.
+    // Coming back from another site keeps the place: it is noted when the page is left, and taken up again here.
     const note = () => { if (document.visibilityState === "hidden") history.replaceState({ ...history.state, y: Math.round(scrollY) }, ""); }, leave = () => history.replaceState({ ...history.state, y: Math.round(scrollY) }, "");
     addEventListener("pagehide", leave); document.addEventListener("visibilitychange", note);
     const from = spot.hash.length > 1 ? 0 : resume(); lazy = !from;

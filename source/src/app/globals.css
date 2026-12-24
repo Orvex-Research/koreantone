@@ -181,14 +181,16 @@
 /* The old picture stays whole underneath while the new one fades in over it. Two half-faded pictures would let the white page shine through. */
 ::view-transition-old(root), ::view-transition-old(product) { animation: none; mix-blend-mode: normal; } ::view-transition-old(product):only-child { animation: page-out 0.3s ease both; } @keyframes page-out { to { opacity: 0; } }
 ::view-transition-new(root) { animation: page-in 0.42s ease both; mix-blend-mode: normal; } ::view-transition-new(product) { animation: page-in 0.3s ease both; }
+/* What lies on top of the picture in its card, such as its name, comes and goes softly instead of jumping out from behind it. */
+::view-transition-group(*.over) { z-index: 3; animation-duration: 0.45s; } ::view-transition-old(*.over) { animation: page-out 0.16s ease both; } ::view-transition-new(*.over) { animation: page-in 0.26s 0.34s ease both; }
 /* On the way back the sharp large picture shrinks, and only at the very end its small copy takes over. */
-[data-zoom=back]::view-transition-new(product) { animation: page-in 0.12s 0.5s linear both; } [data-zoom=back]::view-transition-group(product) { animation-timing-function: cubic-bezier(0.45, 0, 0.15, 1); }
+[data-zoom=back]::view-transition-new(product) { animation: page-in 0.2s 0.42s ease both; } [data-zoom=back]::view-transition-group(product) { animation-timing-function: cubic-bezier(0.45, 0, 0.15, 1); }
 .moved #main > .page-in, .moved .rise { animation: none; }
 /* Only movement and transparency: the graphics chip does both alone. Colours and shadows would be painted again for every frame. */
 .sheet { transition-property: translate, transform, opacity, display, overlay; will-change: translate; } .sheet::backdrop { transition-property: opacity, display, overlay; }
 @media (pointer: coarse) { .sheet { transition-duration: 0.34s; } .sheet::backdrop { transition-duration: 0.34s; touch-action: none; } .sheet .rise { animation: none; } }
 /* Phones: blurring what lies behind a moving layer is the most expensive thing a page can ask of them. */
-@media (pointer: coarse) { [class*="backdrop-blur"], .sheet::backdrop, .drop-ring { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+@media (pointer: coarse) { [class*="backdrop-blur"], .sheet::backdrop { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
   /* Parts far from the screen sleep: they cost nothing while a menu opens or the page scrolls. */
   .part { content-visibility: auto; }
   .show { opacity: 0; translate: 0 22px; transition: opacity 0.6s ease-out, translate 0.7s cubic-bezier(0.22, 1, 0.36, 1); } .show.in { opacity: 1; translate: none; } .bar-solid { background-color: color-mix(in srgb, var(--color-white) 96%, transparent); } .aurora::before { animation: none; } }

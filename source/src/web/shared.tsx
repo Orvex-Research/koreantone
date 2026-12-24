@@ -20,8 +20,9 @@ export function uncover() {
   // The page is still being drawn at this moment. Starting now would skip half of the effect, so it waits for a quiet moment and the first picture.
   const w = window as unknown as { requestIdleCallback?: (f: () => void, o: object) => number }, quiet = new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => (w.requestIdleCallback ? w.requestIdleCallback(() => r(), { timeout: 900 }) : setTimeout(r, 150)))));
   const pic = document.querySelector<HTMLImageElement>("#main img"), seen = pic ? pic.decode().catch(() => {}) : null;
-  const phone = matchMedia("(pointer: coarse)").matches, fog = c.querySelector<HTMLElement>(".fog"), mid = phone && fog ? (fog.cloneNode(true) as HTMLElement) : null;
-  if (mid) { mid.style.filter = "blur(13px) saturate(1.15)"; c.prepend(mid); }
+  const phone = matchMedia("(pointer: coarse)").matches, lite = root.classList.contains("lite"), fog = c.querySelector<HTMLElement>(".fog");
+  // Weak phones: the same picture in three strengths, blurred once and then only faded.
+  const veils = lite && fog ? [7, 19].map((n) => { const v = fog.cloneNode(true) as HTMLElement; v.style.filter = `blur(${n}px) saturate(1.2)`; fog.before(v); return v; }) : []; if (veils.length) veils.push(fog!);
   // On the homepage the blurred picture stands for a moment first, so the eye has time to see it turn clear.
   const hold = c.querySelector(".aurora") ? new Promise((r) => setTimeout(r, Math.max(0, 650 - performance.now()))) : null;
   void Promise.all([hold, Promise.race([Promise.all([quiet, seen]), new Promise((r) => setTimeout(r, 1300))])]).then(() => {
@@ -32,10 +33,13 @@ export function uncover() {
     stand(); root.classList.add("arrive"); c.classList.add("gone");
     // Its own animation, next to the ones the page already has, so none of those starts over.
     const zoom = [{ scale: "1.2" }, { scale: "1" }], how: KeyframeAnimationOptions = { duration: 1200, delay: 40, fill: "both", easing: "cubic-bezier(0.3, 0.3, 0.2, 1)" };
-    if (mid && fog) { for (const f of [fog, mid]) f.animate(zoom, how); fog.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 480, delay: 90, fill: "both", easing: "ease-in-out" }); c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 560, delay: 480, fill: "both", easing: "ease-in-out" }); }
-    const m = (phone && scrollY < 2 && document.querySelector<HTMLElement>("[data-home] .aurora")) || document.querySelector<HTMLElement>("#main > *"); if (m) { m.style.transformOrigin = m.classList.contains("aurora") ? "50% 50%" : `50% calc(50svh + ${Math.round(scrollY)}px)`; m.animate([{ scale: "1.2" }, { scale: "1" }], { duration: 1200, delay: 40, fill: "backwards", easing: "cubic-bezier(0.3, 0.3, 0.2, 1)" }).finished.then(() => { m.style.transformOrigin = ""; }, () => {}); } setTimeout(() => c.remove(), matchMedia("(pointer: coarse)").matches ? 1150 : 420);
+    if (veils.length) { for (const f of veils) f.animate(zoom, how); const out = (e: HTMLElement, delay: number, duration: number) => e.animate([{ opacity: 1 }, { opacity: 0 }], { duration, delay, fill: "both", easing: "ease-in-out" }); out(veils[2]!, 60, 380); out(veils[1]!, 330, 340); out(c, 590, 440); }
+    // A phone that cannot keep up gets a short cut now, and after two such visits in a row the lighter opening for good.
+    else if (phone) { let n = 0, t0 = 0; const watch = (t: number) => { if (!n++) t0 = t; if (n < 9) return void requestAnimationFrame(watch); const slow = (t - t0) / 8 > 42; if (slow) d.classList.add("tired"); try { const was = localStorage.getItem("kt-slow"); if (slow && was) localStorage.setItem("kt-lite", "1"); else if (slow) localStorage.setItem("kt-slow", "1"); else localStorage.removeItem("kt-slow"); } catch { /* private mode */ } }; requestAnimationFrame(watch); }
+    let done: Promise<void> = Promise.resolve();
+    const m = (phone && scrollY < 2 && document.querySelector<HTMLElement>("[data-home] .aurora")) || document.querySelector<HTMLElement>("#main > *"); if (m) { m.style.transformOrigin = m.classList.contains("aurora") ? "50% 50%" : `50% calc(50svh + ${Math.round(scrollY)}px)`; const z = m.animate(zoom, how); done = z.finished.then(() => { z.cancel(); m.style.transformOrigin = ""; }, () => {}); } setTimeout(() => c.remove(), lite ? 1150 : 420);
     // Everything that measures the page does so again once it stands still.
-    setTimeout(() => { d.remove(); stand(); root.classList.remove("arrive"); window.dispatchEvent(new Event("kt:arrived")); }, 1400);
+    const later = new Promise((r) => setTimeout(r, 1400)); void Promise.all([later, Promise.race([done, new Promise((r) => setTimeout(r, 4000))])]).then(() => { d.remove(); stand(); root.classList.remove("arrive"); window.dispatchEvent(new Event("kt:arrived")); });
   });
 }
 export const Trouble = ({ title, text }: { title: string; text: string }) => <main className="grid min-h-svh place-items-center px-6 text-center"><div className="max-w-xl"><h1 className="font-serif text-4xl font-light">{title}</h1><p className="mt-5 text-lg text-smoke">{text}</p><button className="btn btn-ink mt-8" onClick={() => location.reload()}>Try again</button></div></main>;

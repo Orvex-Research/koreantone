@@ -39,10 +39,11 @@ class Boundary extends Component<{ fallback: ReactNode; children: ReactNode }, {
   render() { return this.state.bad ? this.props.fallback : this.props.children; }
 }
 /** Mounts 3D only near the viewport and only where it can run. Everyone else keeps the photograph. */
-export function Safe3D({ fallback, pending, children, className, eager, asked }: { fallback: ReactNode; /** Shown while the scene is on its way, instead of the fallback. */ pending?: ReactNode; children: ReactNode; className?: string; eager?: boolean; asked?: boolean }) {
+export function Safe3D({ fallback, pending, children, className, eager, asked, light }: { /** On phones with little power the photograph stays. */ light?: boolean; fallback: ReactNode; /** Shown while the scene is on its way, instead of the fallback. */ pending?: ReactNode; children: ReactNode; className?: string; eager?: boolean; asked?: boolean }) {
   const ref = useRef<HTMLDivElement>(null), [go, setGo] = useState(false), again = useState(0), [no, setNo] = useState(false);
   useEffect(() => {
     let k: ReturnType<typeof setTimeout> | undefined; const [tries, setTries] = again;
+    if (light && document.documentElement.classList.contains("lite") && localStorage.getItem("kt-3d") !== "on") return setNo(true);
     if (!canRender3D(asked)) { setNo(true); if (tries < 3) k = setTimeout(() => setTries(tries + 1), 700 * (tries + 1)); return () => clearTimeout(k); }
     if (eager) {
       // The opening effect comes first. Starting underneath it would make both stutter, and the scene would measure a page that is still zooming.

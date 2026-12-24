@@ -26,6 +26,8 @@ export function Hero({ c, model, pick }: { c: HeroContent; model: ModelConfig; p
     tl.to(q("[data-l]"), { xPercent: wide ? -42 : 0, yPercent: wide ? 0 : -60, opacity: 0, duration: 0.3 }, 0.02)
       .to(q("[data-r]"), { xPercent: wide ? 42 : 0, yPercent: wide ? 0 : -60, opacity: 0, duration: 0.3 }, 0.02)
       .to(q("[data-foot]"), { opacity: 0, y: -40, duration: 0.14 }, 0.02);
+    // Without 3D the photograph itself leans and comes closer.
+    if (document.documentElement.classList.contains("lite")) tl.to(q("[data-still]"), { rotate: -7, scale: 1.1, yPercent: -5, duration: 0.42 }, 0.02).to(q("[data-still]"), { rotate: 5, scale: 1.16, duration: 0.5 }, 0.46);
     const span = 0.62 / Math.max(1, n);
     q("[data-ch]").forEach((ch, i) => {
       const at = 0.34 + i * span;
@@ -50,7 +52,7 @@ export function Hero({ c, model, pick }: { c: HeroContent; model: ModelConfig; p
               </span>); })}
           </span>
         </h1>
-        <Safe3D eager className="pointer-events-none absolute inset-0 z-10" fallback={<Poster src={c.image} own={model.poster} />}>
+        <Safe3D eager light className="pointer-events-none absolute inset-0 z-10" fallback={<div data-still className="absolute inset-0"><Poster src={c.image} own={model.poster} /></div>}>
           <div className={cx("absolute inset-0", !late && "transition-opacity delay-200 duration-300", ready && "opacity-0")}><Poster src={c.image} own={model.poster} /></div>
           <div className={cx("absolute inset-0 transition-opacity duration-200", ready ? "opacity-100" : "opacity-0")}><HeroScene petals={c.petals !== false} petalColor={c.petalColor || undefined} model={model} progress={progress} still={still} onReady={() => { setLate(progress.current > 0.03); setReady(true); }} /></div>
         </Safe3D>
