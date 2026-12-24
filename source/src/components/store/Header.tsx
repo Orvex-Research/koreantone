@@ -20,8 +20,9 @@ export function Header({ announcement, menu: nav, langs, themes }: { langs: Lang
   const [solid, setSolid] = useState(false), [away, setAway] = useState(false);
   const count = useShop((s) => s.lines.reduce((n, l) => n + l.quantity, 0)), wish = useShop((s) => s.wish.length);
   useEffect(() => {
-    let last = scrollY;
-    const f = () => { setSolid(scrollY > 40); if (Math.abs(scrollY - last) > 6) { setAway(scrollY > last && scrollY > 500); last = scrollY; } };
+    let last = scrollY, edge = 40, at = 0;
+    // Over the opening scene the bar stays clear, a white band would cut the picture.
+    const f = () => { const t = performance.now(); if (t - at > 700) { at = t; edge = Math.max(40, (document.querySelector<HTMLElement>("[data-home] section")?.offsetHeight ?? 0) - 90); } setSolid(scrollY > edge); if (Math.abs(scrollY - last) > 6) { setAway(scrollY > last && scrollY > 500); last = scrollY; } };
     f(); addEventListener("scroll", f, { passive: true });
     return () => removeEventListener("scroll", f);
   }, []);

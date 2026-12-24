@@ -11,10 +11,10 @@ const ease = (t: number) => t * t * (3 - 2 * t);
 const seg = (p: number, a: number, b: number) => ease(THREE.MathUtils.clamp((p - a) / (b - a), 0, 1));
 
 function Bottle({ model, progress }: { model: ModelConfig; progress: RefObject<number> }) {
-  const g = useRef<THREE.Group>(null), size = useThree((s) => s.size), tall = useMemo(() => !matchMedia("(min-width: 768px) and (orientation: landscape)").matches, [size]); // the same question the stylesheet asks for the photograph
+  const g = useRef<THREE.Group>(null), touch = useMemo(() => matchMedia("(pointer: coarse)").matches, []), size = useThree((s) => s.size), tall = useMemo(() => !matchMedia("(min-width: 768px) and (orientation: landscape)").matches, [size]); // the same question the stylesheet asks for the photograph
   // It stands perfectly still until someone scrolls. From then on the scroll position alone moves it.
   useFrame((_, dt) => {
-    const o = g.current!, p = progress.current ?? 0, k = 1 - Math.exp(-dt * 7);
+    const o = g.current!, p = progress.current ?? 0, k = 1 - Math.exp(-dt * (touch ? 16 : 7)); // a finger expects the bottle to follow at once
     const a = seg(p, 0.02, 0.42), z = seg(p, 0.72, 1);
     const base = tall ? 0.775 : 1.275, zoom = tall ? 0.86 : 1.7;
     const s = (base + (zoom - base) * a + z * (tall ? 0.06 : 0.42));
@@ -68,10 +68,16 @@ function Pace({ progress }: { progress: RefObject<number> }) {
   useEffect(() => { let id = 0, p = -1, live = 0; const f = () => { id = requestAnimationFrame(f); const q = progress.current ?? 0; if (q !== p) { p = q; live = 45; } if (live-- > 0) go(); }; f(); return () => cancelAnimationFrame(id); }, [go, progress]);
   return null;
 }
+/** Lets the graphics driver prepare the materials on the side before the first picture is drawn. */
+function Warm({ done }: { done: () => void }) {
+  const { gl, scene, camera } = useThree();
+  useEffect(() => { let here = true; const ok = () => { if (here) done(); }; gl.compileAsync(scene, camera).then(ok, ok); return () => { here = false; }; }, [gl, scene, camera]); // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
+}
 const Ready = ({ done }: { done: () => void }) => { const n = useRef(0); useFrame(() => { if (++n.current === 2) done(); }); return null; };
 
 export default function HeroScene({ model, progress, still, petals = true, petalColor = "#f0bdb3", onReady }: { petals?: boolean; petalColor?: string; model: ModelConfig; progress: RefObject<number>; still: boolean; onReady: () => void }) {
-  const box = useRef<HTMLDivElement>(null), rest = useResting(), [on, setOn] = useState(true), [dpr, setDpr] = useState(1.25), [life, setLife] = useState(0), [weak, setWeak] = useState(0), [touch] = useState(() => matchMedia("(pointer: coarse)").matches);
+  const box = useRef<HTMLDivElement>(null), rest = useResting(), [on, setOn] = useState(true), [dpr, setDpr] = useState(1.25), [life, setLife] = useState(0), [weak, setWeak] = useState(0), [warm, setWarm] = useState(false), [touch] = useState(() => matchMedia("(pointer: coarse)").matches);
   useEffect(() => {
     const io = new IntersectionObserver(([e]) => setOn(e!.isIntersecting), { rootMargin: "80px" });
     io.observe(box.current!);
@@ -79,15 +85,15 @@ export default function HeroScene({ model, progress, still, petals = true, petal
   }, []);
   return (
     <div ref={box} className="absolute inset-0">
-      <Canvas key={life} resize={NOW} onCreated={({ gl }) => revive(gl.domElement, () => setLife((n) => n + 1))} dpr={dpr} frameloop={!on || rest ? "never" : still || touch ? "demand" : "always"} camera={{ position: [0, 0, 9], fov: 30 }} gl={{ antialias: true, alpha: true, powerPreference: "high-performance", toneMapping: THREE.NeutralToneMapping, toneMappingExposure: 0.98 }} style={{ pointerEvents: "none" }} eventSource={typeof document === "undefined" ? undefined : document.documentElement} eventPrefix="client">
-        {touch && on && !rest && !still && <Pace progress={progress} />}
+      <Canvas key={life} resize={NOW} onCreated={({ gl }) => revive(gl.domElement, () => setLife((n) => n + 1))} dpr={dpr} frameloop={!on || rest || !warm ? "never" : still || touch ? "demand" : "always"} camera={{ position: [0, 0, 9], fov: 30 }} gl={{ antialias: true, alpha: true, powerPreference: "high-performance", toneMapping: THREE.NeutralToneMapping, toneMappingExposure: 0.98 }} style={{ pointerEvents: "none" }} eventSource={typeof document === "undefined" ? undefined : document.documentElement} eventPrefix="client">
+        {touch && on && warm && !rest && !still && <Pace progress={progress} />}
         {!touch && <PerformanceMonitor onDecline={() => { setDpr(1); setWeak((n) => n + 1); }} />}
         <Suspense fallback={null}>
           <StudioLight intensity={model.light ?? 1} resolution={128} />
           <directionalLight position={[-4, 5, 5]} intensity={1.1} color="#fff1e6" />
           <Bottle model={model} progress={progress} />
           {!still && !touch && petals && weak < 3 && <><Petals progress={progress} color={petalColor} /><Sparkles count={28} position={[0, 0, -2.4]} scale={[11, 6, 2]} size={2.6} speed={0.25} opacity={0.55} color="#fff7f0" /></>}
-          <Ready done={onReady} />
+          <Warm done={() => setWarm(true)} />{warm && <Ready done={onReady} />}
         </Suspense>
       </Canvas>
     </div>

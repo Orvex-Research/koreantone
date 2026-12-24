@@ -22,7 +22,7 @@ export function Hero({ c, model, pick }: { c: HeroContent; model: ModelConfig; p
   const tr = useT(), lines = tr(c.title).split("\n").filter(Boolean), n = c.chapters.length;
   useScene(ref, (el) => {
     const q = gsap.utils.selector(el), foot = el.querySelector<HTMLElement>("[data-foot]"), wide = matchMedia("(min-width: 768px) and (orientation: landscape)").matches;
-    const tl = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: el, start: "clamp(top top)" /* never above the page: measured during the opening zoom it would count as already scrolled */, end: "bottom bottom", scrub: 0.6, onUpdate: (s) => { progress.current = s.progress; if (foot) foot.style.pointerEvents = s.progress > 0.1 ? "none" : ""; } } });
+    const tl = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: el, start: "clamp(top top)" /* never above the page: measured during the opening zoom it would count as already scrolled */, end: "bottom bottom", scrub: matchMedia("(pointer: coarse)").matches ? true : 0.6, onUpdate: (s) => { progress.current = s.progress; if (foot) foot.style.pointerEvents = s.progress > 0.1 ? "none" : ""; } } });
     tl.to(q("[data-l]"), { xPercent: wide ? -42 : 0, yPercent: wide ? 0 : -60, opacity: 0, duration: 0.3 }, 0.02)
       .to(q("[data-r]"), { xPercent: wide ? 42 : 0, yPercent: wide ? 0 : -60, opacity: 0, duration: 0.3 }, 0.02)
       .to(q("[data-foot]"), { opacity: 0, y: -40, duration: 0.14 }, 0.02);
@@ -36,7 +36,7 @@ export function Hero({ c, model, pick }: { c: HeroContent; model: ModelConfig; p
   }, [n]);
   const split = (l: string) => { const w = l.split(" "), k = Math.max(1, w.length - Math.floor(w.length / 2)); return [w.slice(0, k).join(" "), w.slice(k).join(" ")]; };
   return (
-    <section ref={ref} aria-label={t("Introduction")} className={cx("relative", n > 0 && "motion-safe:h-[230svh]")}>
+    <section ref={ref} aria-label={t("Introduction")} className={cx("relative", n > 0 && "motion-safe:h-[185svh] md:motion-safe:h-[230svh]")}>
       <div className="aurora sticky top-0 isolate h-svh min-h-[36rem] overflow-hidden">
         {c.video && <video src={c.video} muted autoPlay loop playsInline className="absolute inset-0 -z-10 size-full object-cover opacity-60" />}
         <span aria-hidden className="hero-ring pointer-events-none absolute left-1/2 top-[57%] -z-10 aspect-square w-[78vw] max-w-[60svh] -translate-x-1/2 -translate-y-1/2 rounded-full md:landscape:top-1/2 md:landscape:w-[72svh] md:landscape:max-w-none" />

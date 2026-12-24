@@ -1,6 +1,6 @@
 import { cloneElement, isValidElement, startTransition, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { flushSync } from "react-dom";
-import { fromUrl, here, IS_ADMIN, toHref, type Spot, hush } from "./url";
+import { asset, fromUrl, here, IS_ADMIN, toHref, type Spot, hush } from "./url";
 export class Go extends Error { constructor(public to: string) { super("redirect"); } }
 export class Missing extends Error {}
 export const caches = new Map<string, { at: number; v: Promise<unknown> }>();
@@ -31,6 +31,8 @@ export let lazy = true;
 /** Heavy work such as 3D waits here until a page change has played. Started in between, it makes the picture stop halfway and jump. */
 let moving: Promise<void> | null = null;
 export const settled = async () => { while (moving) await moving; };
+/** Where someone was on this page before they reloaded it, or left it and came back. The browser keeps the number with the page. */
+export const resume = () => { const n = (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)?.type; return n === "reload" || n === "back_forward" ? Number(history.state?.y) || 0 : 0; };
 let turn: { skipTransition(): void } | null = null, ended = -1e4;
 /** While pages fade, the browser gives every press to the page as a whole. The change is then cut short and the press handed on to what stands there. */
 const press = (e: MouseEvent) => { if (e.target !== document.documentElement || (!turn && performance.now() - ended > 400)) return; /* pressed during the change, let go just after it */ const { clientX: x, clientY: y } = e; turn?.skipTransition(); void settled().then(() => requestAnimationFrame(() => { const t = document.elementFromPoint(x, y)?.closest<HTMLElement>("a, button, input, textarea, select, label, summary"); if (t?.matches("input, textarea, select")) t.focus(); t?.click(); })); };
@@ -49,10 +51,13 @@ function swap(draw: () => void, y: number, hash: string, from: HTMLElement | nul
   let to: HTMLElement | null = null;
   const v = document.startViewTransition(async () => {
     if (from) from.style.viewTransitionName = "";
+    const small = from instanceof HTMLImageElement ? from.currentSrc : "";
     flushSync(draw); place(); if (!from) return;
     to = document.querySelector<HTMLElement>("[data-zoom-to]") ?? [...document.querySelectorAll<HTMLAnchorElement>("#main a[href]")].filter((a) => slug && fromUrl(a.href)?.pathname === slug).map((a) => (a.closest("article, [data-card]") ?? a).querySelector<HTMLElement>("img")).find(inView) ?? null;
     if (!to) return; to.style.viewTransitionName = "product"; bare(to);
-    const pic = to instanceof HTMLImageElement ? to : to.querySelector("img"); if (pic) await Promise.race([pic.decode().catch(() => {}), new Promise((r) => setTimeout(r, 300))]);
+    // Until the large picture has arrived, the small one that was tapped stands in its place. An empty box would make the picture vanish on the way.
+    const big = to.querySelector("img"); if (small && big && !(big.complete && big.naturalWidth)) { const box = big.parentElement!; box.style.background = `center / cover no-repeat url("${small}")`; big.style.opacity = "0"; const done = () => { big.style.opacity = ""; setTimeout(() => { box.style.background = ""; }, 60); }; void big.decode().then(done, done); }
+    const pic = to instanceof HTMLImageElement ? to : to.querySelector("img"); if (pic) await Promise.race([pic.decode().catch(() => {}), new Promise((r) => setTimeout(r, small ? 60 : 200))]);
   });
   turn = v;
   const mine = (moving = v.finished.catch(() => {}).then(() => { if (moving === mine) { moving = null; turn = null; ended = performance.now(); delete root.dataset.zoom; } if (to) to.style.viewTransitionName = ""; boxes.forEach((b) => { b.style.backgroundColor = ""; }); }));
@@ -88,7 +93,8 @@ export function Router({ build, fail, first, wait }: { wait?: (s: Spot) => React
       if (turned) {
         const big = before.startsWith("/product/") ? document.querySelector<HTMLElement>("[data-zoom-to]") : null, from = at.pathname.startsWith("/product/") ? (pic?.isConnected ? pic : null) : inView(big) ? big : null;
         swap(() => { tell(); set(next); }, y, hash, from, before);
-      } else { if (seen !== at) tell(); startTransition(() => set(next)); }
+      } else if (!begun && y) { flushSync(() => set(next)); scrollTo({ top: y, behavior: "instant" }); }
+      else { if (seen !== at) tell(); startTransition(() => set(next)); }
       if (!begun) { begun = true; first?.(); }
       if (!again) requestAnimationFrame(() => setTimeout(() => { const el = hash.length > 1 && document.getElementById(decodeURIComponent(hash.slice(1))); const l = (window as { __lenis?: { scrollTo(y: number, o: object): void } }).__lenis; if (el) el.scrollIntoView(); else if (l) l.scrollTo(y, { immediate: true, force: true }); else scrollTo({ top: y, behavior: "instant" }); }));
     };
@@ -107,14 +113,18 @@ export function Router({ build, fail, first, wait }: { wait?: (s: Spot) => React
       e.preventDefault(); navigate(`${s.pathname}${s.search.size ? `?${s.search}` : ""}${s.hash}`);
     };
     const submit = (e: SubmitEvent) => { const f = e.target as HTMLFormElement; if (e.defaultPrevented || f.method !== "get") return; e.preventDefault(); const q = new URLSearchParams([...new FormData(f)].filter((x): x is [string, string] => typeof x[1] === "string" && x[1] !== "")); navigate(`${spot.pathname}${q.size ? `?${q}` : ""}`); };
-    const near = (e: Event) => { const a = (e.target as Element).closest?.("a"), s = a && fromUrl(a.href); if (s?.pathname.startsWith("/product/")) void import("../lib/catalog").then((m) => m.getProduct(decodeURIComponent(s.pathname.slice(9)))).catch(() => {}); };
+    const near = (e: Event) => { const a = (e.target as Element).closest?.("a"), s = a && fromUrl(a.href); if (s?.pathname.startsWith("/product/")) void import("../lib/catalog").then((m) => m.getProduct(decodeURIComponent(s.pathname.slice(9)))).then((p) => { const u = p?.images[0]?.url; if (u) new Image().src = asset(u); }).catch(() => {}); };
     // In the admin every link is asked for a moment before the click, which hides most of the way to the database and back.
     const load = (e: Event) => { clearTimeout(hover); const a = (e.target as Element).closest?.("a"), s = a && !a.target && a.getAttribute("href") && fromUrl(a.href); if (!s || file(s) !== "admin" || location.protocol === "file:") return; const k = keyOf(s); if (k === keyOf(spot) || (early?.key === k && Date.now() - early.at < 6000)) return; hover = setTimeout(() => { const x = { key: k, at: Date.now(), v: build(s, false), ready: false }; x.v.then(() => { x.ready = true; }, () => { if (early === x) early = null; }); early = x; }, e.type === "pointerover" ? 60 : 0); };
     if (IS_ADMIN) { document.addEventListener("pointerover", load, { passive: true }); document.addEventListener("pointerdown", load, { passive: true }); }
     else { document.addEventListener("pointerover", near, { passive: true }); document.addEventListener("touchstart", near, { passive: true }); }
     addEventListener("popstate", pop); document.addEventListener("click", press); document.addEventListener("click", click); document.addEventListener("submit", submit);
-    void run(false, spot.hash);
-    return () => { removeEventListener("popstate", pop); document.removeEventListener("click", press); document.removeEventListener("click", click); document.removeEventListener("submit", submit); };
+    // Reloading keeps the place: it is noted when the page is left, and taken up again here.
+    const note = () => { if (document.visibilityState === "hidden") history.replaceState({ ...history.state, y: Math.round(scrollY) }, ""); }, leave = () => history.replaceState({ ...history.state, y: Math.round(scrollY) }, "");
+    addEventListener("pagehide", leave); document.addEventListener("visibilitychange", note);
+    const from = spot.hash.length > 1 ? 0 : resume(); lazy = !from;
+    void run(false, spot.hash, from);
+    return () => { removeEventListener("pagehide", leave); document.removeEventListener("visibilitychange", note); removeEventListener("popstate", pop); document.removeEventListener("click", press); document.removeEventListener("click", click); document.removeEventListener("submit", submit); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return view;
 }

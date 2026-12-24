@@ -17,11 +17,13 @@ function start() {
 const tall = new Map<string, number>();
 /** Sections below the screen are built one after the other in quiet moments. All at once they would freeze a phone for half a second. */
 export function Later({ id, awake, children }: { id: string; /** For the opening scene, wherever the owner puts it: its 3D and its sticky stage need a page that is always laid out. */ awake?: boolean; children: ReactNode }) {
-  const [on, set] = useState(() => !lazy), box = useRef<HTMLDivElement>(null);
+  const [on, set] = useState(() => !lazy), [rest, setRest] = useState(false), box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (on) return; const f = () => startTransition(() => set(true)); line.push(f); start();
     return () => { const i = line.indexOf(f); if (i >= 0) line.splice(i, 1); };
   }, [on]);
+  // A picture inside a sleeping part cannot take part in the change of pages. So parts fall asleep only when it is over.
+  useEffect(() => { let here = true; const sleep = () => void settled().then(() => { if (here) setRest(true); }); if (opening()) addEventListener("kt:arrived", sleep, { once: true }); else sleep(); return () => { here = false; removeEventListener("kt:arrived", sleep); }; }, []);
   useEffect(() => { if (!on) return; const w = new ResizeObserver(([e]) => { const h = e!.contentRect.height; if (h > 40) tall.set(id, h); }); w.observe(box.current!); return () => w.disconnect(); }, [on, id]);
-  return on ? <div ref={box} className={awake ? undefined : "part"} style={awake ? undefined : { containIntrinsicSize: `auto ${Math.round(tall.get(id) ?? 700)}px` }}>{children}</div> : <div data-later className="min-h-[70svh]" />;
+  return on ? <div ref={box} className={awake || !rest ? undefined : "part"} style={awake || !rest ? undefined : { containIntrinsicSize: `auto ${Math.round(tall.get(id) ?? 700)}px` }}>{children}</div> : <div data-later className="min-h-[70svh]" />;
 }

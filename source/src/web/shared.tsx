@@ -20,6 +20,8 @@ export function uncover() {
   // The page is still being drawn at this moment. Starting now would skip half of the effect, so it waits for a quiet moment and the first picture.
   const w = window as unknown as { requestIdleCallback?: (f: () => void, o: object) => number }, quiet = new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => (w.requestIdleCallback ? w.requestIdleCallback(() => r(), { timeout: 900 }) : setTimeout(r, 150)))));
   const pic = document.querySelector<HTMLImageElement>("#main img"), seen = pic ? pic.decode().catch(() => {}) : null;
+  const phone = matchMedia("(pointer: coarse)").matches, fog = c.querySelector<HTMLElement>(".fog"), mid = phone && fog ? (fog.cloneNode(true) as HTMLElement) : null;
+  if (mid) { mid.style.filter = "blur(13px) saturate(1.15)"; c.prepend(mid); }
   // On the homepage the blurred picture stands for a moment first, so the eye has time to see it turn clear.
   const hold = c.querySelector(".aurora") ? new Promise((r) => setTimeout(r, Math.max(0, 650 - performance.now()))) : null;
   void Promise.all([hold, Promise.race([Promise.all([quiet, seen]), new Promise((r) => setTimeout(r, 1300))])]).then(() => {
@@ -29,7 +31,9 @@ export function uncover() {
     const stand = () => document.querySelectorAll<HTMLElement>("#main > *, .rise").forEach((e) => { e.style.animation = "none"; });
     stand(); root.classList.add("arrive"); c.classList.add("gone");
     // Its own animation, next to the ones the page already has, so none of those starts over.
-    const m = document.querySelector<HTMLElement>("#main > *"); if (m) { m.style.transformOrigin = "50% 50svh"; m.animate([{ scale: "1.2" }, { scale: "1" }], { duration: 1200, delay: 40, fill: "backwards", easing: "cubic-bezier(0.3, 0.3, 0.2, 1)" }).finished.then(() => { m.style.transformOrigin = ""; }, () => {}); } setTimeout(() => c.remove(), matchMedia("(pointer: coarse)").matches ? 1150 : 420);
+    const zoom = [{ scale: "1.2" }, { scale: "1" }], how: KeyframeAnimationOptions = { duration: 1200, delay: 40, fill: "both", easing: "cubic-bezier(0.3, 0.3, 0.2, 1)" };
+    if (mid && fog) { for (const f of [fog, mid]) f.animate(zoom, how); fog.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 480, delay: 90, fill: "both", easing: "ease-in-out" }); c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 560, delay: 480, fill: "both", easing: "ease-in-out" }); }
+    const m = (phone && scrollY < 2 && document.querySelector<HTMLElement>("[data-home] .aurora")) || document.querySelector<HTMLElement>("#main > *"); if (m) { m.style.transformOrigin = m.classList.contains("aurora") ? "50% 50%" : `50% calc(50svh + ${Math.round(scrollY)}px)`; m.animate([{ scale: "1.2" }, { scale: "1" }], { duration: 1200, delay: 40, fill: "backwards", easing: "cubic-bezier(0.3, 0.3, 0.2, 1)" }).finished.then(() => { m.style.transformOrigin = ""; }, () => {}); } setTimeout(() => c.remove(), matchMedia("(pointer: coarse)").matches ? 1150 : 420);
     // Everything that measures the page does so again once it stands still.
     setTimeout(() => { d.remove(); stand(); root.classList.remove("arrive"); window.dispatchEvent(new Event("kt:arrived")); }, 1400);
   });
