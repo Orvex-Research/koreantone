@@ -42,6 +42,7 @@ export function ProductMedia({ images, model, video, spots }: { images: { url: s
 export function Showcase({ name, tagline, benefits, images }: { name: string; tagline: string; benefits: string[]; images: { url: string; alt: string }[] }) {
   const ref = useRef<HTMLElement>(null), img = images[2] ?? images[0];
   useScene(ref, (el) => {
+    if (matchMedia("(pointer: coarse)").matches) return;
     gsap.fromTo(el.querySelector("[data-pic]"), { clipPath: "inset(16% 22% 16% 22% round 28px)" }, { clipPath: "inset(0% 0% 0% 0% round 28px)", ease: "none", scrollTrigger: { trigger: el, start: "top 80%", end: "top 10%", scrub: true } });
     gsap.fromTo(el.querySelector("[data-pic] img"), { scale: 1.35, yPercent: -5 }, { scale: 1.08, yPercent: 5, ease: "none", scrollTrigger: { trigger: el, start: "top bottom", end: "bottom top", scrub: true } });
     el.querySelectorAll("[data-b]").forEach((b) => gsap.from(b, { opacity: 0, x: 60, scrollTrigger: { trigger: b, start: "top 88%", end: "top 62%", scrub: true } }));

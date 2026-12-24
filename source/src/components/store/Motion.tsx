@@ -11,7 +11,8 @@ export function SmoothScroll() {
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
     ScrollTrigger.config({ ignoreMobileResize: true });
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // A finger scrolls the page itself, smoother than any script could.
+    if (matchMedia("(prefers-reduced-motion: reduce), (pointer: coarse)").matches) return;
     const l = new Lenis({ lerp: 0.11, anchors: true }); (window as { __lenis?: unknown }).__lenis = l;
     ref.current = l;
     l.on("scroll", ScrollTrigger.update);

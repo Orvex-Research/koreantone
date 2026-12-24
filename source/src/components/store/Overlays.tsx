@@ -78,7 +78,7 @@ function FreeShipping({ q }: { q: Quote }) {
 
 function Bag() {
   const labels = useLabels();
-  const { bag, set } = useUi(), close = () => set({ bag: false }), router = useRouter();
+  const bag = useUi((s) => s.bag), set = useUi((s) => s.set), close = () => set({ bag: false }), router = useRouter();
   const n = useShop((s) => s.lines.length), { quote, error, loading, retry } = useQuote(undefined, bag);
   return (
     <Dialog open={bag} onClose={close} title="Shopping bag" side="right">
@@ -101,7 +101,7 @@ function Bag() {
 }
 function SearchPanel() {
   const t = useT();
-  const { search, set } = useUi(), router = useRouter(), close = () => set({ search: false });
+  const search = useUi((s) => s.search), set = useUi((s) => s.set), router = useRouter(), close = () => set({ search: false });
   const [q, setQ] = useState(""), [res, setRes] = useState<{ total: number; items: ProductCard[] } | null>(null), [err, setErr] = useState("");
   useEffect(() => {
     if (!search) return;
@@ -128,7 +128,7 @@ function SearchPanel() {
   );
 }
 function QuickView() {
-  const { quick, set } = useUi(), close = () => set({ quick: null });
+  const quick = useUi((s) => s.quick), set = useUi((s) => s.set), close = () => set({ quick: null });
   const [p, setP] = useState<ProductDetail | null>(null), [err, setErr] = useState(""), [img, setImg] = useState(0);
   useEffect(() => {
     if (!quick) return;

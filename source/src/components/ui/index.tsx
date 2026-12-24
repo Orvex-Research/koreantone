@@ -84,7 +84,9 @@ export function Dialog({ open, onClose, title, side = "center", children, classN
   const ref = useRef<HTMLDialogElement>(null), t = useT();
   useEffect(() => {
     const d = ref.current!;
-    if (open && !d.open) { d.showModal(); document.documentElement.style.overflow = "hidden"; window.dispatchEvent(new Event("lenis:stop")); }
+    if (open && !d.open) { d.showModal(); window.dispatchEvent(new Event("lenis:stop"));
+      // Holding the page still makes the browser lay out all of it again. On phones that waits until the window has slid in.
+      const hold = () => { if (d.open) document.documentElement.style.overflow = "hidden"; }; if (matchMedia("(pointer: coarse)").matches) setTimeout(hold, 480); else hold(); }
     if (!open && d.open) d.close();
     return () => { if (open) { document.documentElement.style.overflow = ""; window.dispatchEvent(new Event("lenis:start")); } };
   }, [open]);
@@ -96,7 +98,7 @@ export function Dialog({ open, onClose, title, side = "center", children, classN
   const start = { center: "starting:open:translate-y-6", right: "starting:open:translate-x-full", left: "starting:open:-translate-x-full", top: "starting:open:-translate-y-full", full: "" }[side];
   return (
     <dialog ref={ref} aria-label={t(title)} data-lenis-prevent onClose={(e) => { /* A window opened from inside this one, or a file chooser, reports its own closing here too. */ if (e.target === e.currentTarget) onClose(); }} onCancel={(e) => { if (e.target !== e.currentTarget) return; e.preventDefault(); onClose(); }} onClick={(e) => e.target === ref.current && onClose()}
-      className={cx("max-w-none overflow-y-auto overscroll-contain bg-white text-ink opacity-0 shadow-soft transition-all transition-discrete duration-500 ease-silk open:translate-x-0 open:translate-y-0 open:opacity-100 starting:open:opacity-0 backdrop:bg-black/0 backdrop:transition-all backdrop:transition-discrete backdrop:duration-500 open:backdrop:bg-black/45 open:backdrop:backdrop-blur-[3px] starting:open:backdrop:bg-black/0", pos, from, start, className)}>
+      className={cx("max-w-none overflow-y-auto overscroll-contain bg-white text-ink opacity-0 shadow-soft sheet transition-discrete duration-500 ease-silk open:translate-x-0 open:translate-y-0 open:opacity-100 starting:open:opacity-0 backdrop:bg-black/45 backdrop:opacity-0 backdrop:transition-discrete backdrop:duration-500 open:backdrop:opacity-100 open:backdrop:backdrop-blur-[3px] starting:open:backdrop:opacity-0", pos, from, start, className)}>
       {open && children}
     </dialog>
   );

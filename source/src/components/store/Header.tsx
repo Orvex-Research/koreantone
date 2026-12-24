@@ -16,7 +16,7 @@ import { CloseButton, Dialog } from "../ui";
 
 export function Header({ announcement, menu: nav, langs, themes }: { langs: Lang[]; themes: boolean; announcement: string; menu: L[] }) {
   const t = useT();
-  const path = usePathname(), brand = useBrand(), { menu, set, user } = useUi();
+  const path = usePathname(), brand = useBrand(), menu = useUi((s) => s.menu), set = useUi((s) => s.set), user = useUi((s) => s.user);
   const [solid, setSolid] = useState(false), [away, setAway] = useState(false);
   const count = useShop((s) => s.lines.reduce((n, l) => n + l.quantity, 0)), wish = useShop((s) => s.wish.length);
   useEffect(() => {

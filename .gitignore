@@ -6,3 +6,4 @@ tests/.*
 .env.*
 .DS_Store
 Thumbs.db
+deploy/changed.json

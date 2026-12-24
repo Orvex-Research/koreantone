@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { Minus, Plus, RotateCw } from "lucide-react";
 import { ProductModel, type ModelConfig, type Spot } from "./ProductModel";
 import { NOW, revive } from "./HeroScene";
+import { useResting } from "./rest";
 import { StudioLight } from "./Lights";
 import { cx } from "@/lib/format";
 
@@ -44,7 +45,7 @@ function Stage({ model, spots, turn, pins, paused, still, rich, onPlace }: { mod
 /** Drag to spin in 360°, buttons to zoom. Vertical swipes still scroll the page. */
 export default function Viewer3D({ model, spots: given = [], bg: back, scroll, className, onPlace }: { model: ModelConfig; spots?: Hotspot[]; bg?: string; scroll?: RefObject<number>; className?: string; onPlace?: (at: [number, number, number]) => void }) {
   const own = model.spots?.length ? model.spots : given, spots = own.slice(0, 8), bg = back ?? model.bg ?? "#f6e2dc";
-  const turn = useRef<Turn>({ drag: 0, tilt: 0.05, zoom: 1, scroll: 0 }), box = useRef<HTMLDivElement>(null);
+  const turn = useRef<Turn>({ drag: 0, tilt: 0.05, zoom: 1, scroll: 0 }), box = useRef<HTMLDivElement>(null), rest = useResting();
   const [active, setActive] = useState<number | null>(null), [on, setOn] = useState(false), [zoom, setZoom] = useState(1), [touched, setTouched] = useState(false), [dpr, setDpr] = useState(1.25), [rich, setRich] = useState(true), [life, setLife] = useState(0);
   const still = typeof window !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
   useEffect(() => {
@@ -68,7 +69,7 @@ export default function Viewer3D({ model, spots: given = [], bg: back, scroll, c
         onPointerDown={(e) => { if ((e.target as HTMLElement).closest("button")) return; last.current = [e.clientX, e.clientY]; if (!onPlace) e.currentTarget.setPointerCapture(e.pointerId); /* capturing would keep the click from the model */ }}
         onPointerMove={(e) => { if (!last.current) return; spin((e.clientX - last.current[0]) * 0.011, e.pointerType === "mouse" ? (e.clientY - last.current[1]) * 0.005 : 0); last.current = [e.clientX, e.clientY]; }}
         onPointerUp={() => { last.current = null; }} onPointerCancel={() => { last.current = null; }}>
-        <Canvas key={life} resize={NOW} onCreated={({ gl }) => revive(gl.domElement, () => setLife((n) => n + 1))} dpr={dpr} frameloop={on ? "always" : "never"} camera={{ position: [0, 0.15, 8.2], fov: 30 }} gl={{ antialias: true, toneMapping: THREE.NeutralToneMapping, toneMappingExposure: 0.98 }}>
+        <Canvas key={life} resize={NOW} onCreated={({ gl }) => revive(gl.domElement, () => setLife((n) => n + 1))} dpr={dpr} frameloop={on && !rest ? "always" : "never"} camera={{ position: [0, 0.15, 8.2], fov: 30 }} gl={{ antialias: true, toneMapping: THREE.NeutralToneMapping, toneMappingExposure: 0.98 }}>
           <color attach="background" args={[bg]} />
           <PerformanceMonitor onDecline={() => { setDpr(1); setRich(false); }} />
           <Suspense fallback={null}>

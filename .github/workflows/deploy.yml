@@ -40,3 +40,7 @@ jobs:
           path: site
       - id: done
         uses: actions/deploy-pages@v5
+      - name: Tell search engines what changed
+        if: github.event_name == 'push'
+        continue-on-error: true
+        run: node deploy/indexnow.mjs

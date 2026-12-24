@@ -1,0 +1,22 @@
+[
+ {
+  "q": "Do you deliver outside Dhaka?",
+  "a": "Yes. We deliver to every district in Bangladesh by courier. The charge and delivery time for your district are shown at checkout before you order."
+ },
+ {
+  "q": "How can I pay?",
+  "a": "The payment methods available for your order are shown at checkout. Online payments are confirmed with the provider before we mark an order as paid."
+ },
+ {
+  "q": "Can I return a product?",
+  "a": "If something arrives damaged, incorrect or faulty, contact us with your order number and a photo. The full rules are on our returns page."
+ },
+ {
+  "q": "How do I follow my order?",
+  "a": "Open Track an order and enter your order number and phone number. Customers with an account can also see every order there."
+ },
+ {
+  "q": "Which product suits my skin?",
+  "a": "Each product page lists the skin types it was made for, and you can filter the shop by skin type. If you're unsure, write to us before ordering."
+ }
+]

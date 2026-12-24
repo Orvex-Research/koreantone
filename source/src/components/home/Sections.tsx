@@ -11,7 +11,7 @@ import type { ProductCard as P } from "@/lib/catalog";
 import { cx, taka } from "@/lib/format";
 import { Safe3D } from "../three/Safe3D";
 import { Magnetic } from "../ui";
-import { Fade, Reveal, useScene } from "./anim";
+import { drifts, Fade, Reveal, useScene } from "./anim";
 
 const Viewer3D = dynamic(() => import("../three/Viewer3D"), { ssr: false });
 type Copy = { title: string; body?: string; ctaLabel?: string; ctaHref?: string | null };
@@ -22,7 +22,7 @@ export function Story({ c }: { c: Copy & { image?: string | null } }) {
   const ref = useRef<HTMLElement>(null);
   useScene(ref, (el, wide) => {
     const img = el.querySelector("[data-img]"); if (!img) return; void wide;
-    gsap.fromTo(img, { scale: 1.18, yPercent: -5 }, { scale: 1.03, yPercent: 3, ease: "none", scrollTrigger: { trigger: el, start: "top bottom", end: "bottom top", scrub: 0.4 } });
+    if (drifts()) gsap.fromTo(img, { scale: 1.18, yPercent: -5 }, { scale: 1.03, yPercent: 3, ease: "none", scrollTrigger: { trigger: el, start: "top bottom", end: "bottom top", scrub: 0.4 } });
   });
   return (
     <section ref={ref} className="shell py-5 md:py-8">
@@ -127,7 +127,7 @@ export function Gallery({ c, items }: { c: Copy; items: P[] }) {
 
 export function Detail({ c }: { c: Copy & { image?: string | null; image2?: string | null; image3?: string | null } }) {
   const ref = useRef<HTMLElement>(null);
-  useScene(ref, (el) => { el.querySelectorAll("img").forEach((img) => gsap.fromTo(img, { yPercent: -5, scale: 1.16 }, { yPercent: 5, scale: 1.16, ease: "none", scrollTrigger: { trigger: img.parentElement, start: "top bottom", end: "bottom top", scrub: true } })); });
+  useScene(ref, (el) => { if (drifts()) el.querySelectorAll("img").forEach((img) => gsap.fromTo(img, { yPercent: -5, scale: 1.16 }, { yPercent: 5, scale: 1.16, ease: "none", scrollTrigger: { trigger: img.parentElement, start: "top bottom", end: "bottom top", scrub: true } })); });
   const pic = (src: string | null | undefined, cls: string, sizes: string) => src && <div className={cx("relative overflow-hidden rounded-[24px] md:rounded-[32px]", cls)}><Image src={src} alt="" fill sizes={sizes} className="object-cover" /></div>;
   return (
     <section ref={ref} className="shell py-5 md:py-8">

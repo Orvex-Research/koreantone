@@ -13,12 +13,15 @@ function start() {
   const on = ["kt:arrived", "wheel", "touchmove", "keydown", "scroll"], go = () => { on.forEach((e) => removeEventListener(e, go)); idle(next); };
   on.forEach((e) => addEventListener(e, go, { passive: true }));
 }
+/** How tall each part really was, so a part that still sleeps takes up the right room and going back lands where it should. */
+const tall = new Map<string, number>();
 /** Sections below the screen are built one after the other in quiet moments. All at once they would freeze a phone for half a second. */
-export function Later({ children }: { children: ReactNode }) {
-  const [on, set] = useState(() => !lazy), mine = useRef<(() => void) | null>(null);
+export function Later({ id, awake, children }: { id: string; /** For the opening scene, wherever the owner puts it: its 3D and its sticky stage need a page that is always laid out. */ awake?: boolean; children: ReactNode }) {
+  const [on, set] = useState(() => !lazy), box = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (on) return; const f = (mine.current = () => startTransition(() => set(true))); line.push(f); start();
+    if (on) return; const f = () => startTransition(() => set(true)); line.push(f); start();
     return () => { const i = line.indexOf(f); if (i >= 0) line.splice(i, 1); };
   }, [on]);
-  return on ? <>{children}</> : <div data-later className="min-h-[70svh]" />;
+  useEffect(() => { if (!on) return; const w = new ResizeObserver(([e]) => { const h = e!.contentRect.height; if (h > 40) tall.set(id, h); }); w.observe(box.current!); return () => w.disconnect(); }, [on, id]);
+  return on ? <div ref={box} className={awake ? undefined : "part"} style={awake ? undefined : { containIntrinsicSize: `auto ${Math.round(tall.get(id) ?? 700)}px` }}>{children}</div> : <div data-later className="min-h-[70svh]" />;
 }
