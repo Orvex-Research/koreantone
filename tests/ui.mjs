@@ -158,6 +158,8 @@ async function crawl(name) {
   await t(`${name}: no console errors`, async () => assert.deepEqual(v.errors, []));
   await c.close();
 }
+/** The shopping journeys open on the 3D bottle, the page checks on the flower film. */
+sql(`update "HomepageSections" set content = content || '{"film": ${only === "pages"}}' where type='HERO'`);
 if (only !== "pages") { await Promise.all([journey("desktop").then(() => staff("desktop")), journey("mobile", phone)]); await staff("mobile", phone); await extras(); }
 else if (!(await db.order.count())) { const v = await db.productVariant.findFirst({ where: { inventory: { quantity: { gt: 5 } } } }), lines = [{ variantId: v.id, quantity: 1 }], q = ok(await boss.rpc("kt_quote", { lines, district: "Dhaka" })); ok(await boss.rpc("kt_order", { d: { name: "Rafi Karim", phone: "01912345678", email: "pages@example.com", address: "Road 3", city: "Uttara", district: "Dhaka", notes: "", method: "COD", lines, expectedTotal: q.total } })); }
 if (only !== "flows") await Promise.all([["phone", "small"], ["tablet"], ["laptop"], ["desktop"]].map(async (g) => { for (const n of g) await crawl(n); }));

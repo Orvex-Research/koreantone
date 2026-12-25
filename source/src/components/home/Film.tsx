@@ -1,0 +1,71 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { asset } from "@/web/url";
+import { settled } from "@/web/router";
+import { cx } from "@/lib/format";
+import { T, useT } from "../I18n";
+import { Reel } from "./reel";
+
+export type Step = { title: string; text: string };
+export type FilmContent = { title: string; body: string; ctaLabel?: string; ctaHref?: string | null; cta2Label?: string; cta2Href?: string | null; steps?: Step[] };
+/** Which texts stand where: a step is fully there between the inner two numbers of how far one has scrolled. */
+const WHEN = [[-1, -1, 0.08, 0.17], [0.23, 0.3, 0.42, 0.49], [0.52, 0.59, 0.68, 0.74], [0.78, 0.86, 2, 2]] as const;
+/** Scroll to picture. The film rests a little while a text is read. */
+const PATH = [[0, 0], [0.05, 0], [0.32, 0.36], [0.42, 0.44], [0.64, 0.68], [0.7, 0.72], [0.9, 1], [1, 1]] as const;
+const film = (p: number) => { for (let i = 1; i < PATH.length; i++) { const [b, y] = PATH[i]!, [a, x] = PATH[i - 1]!; if (p <= b) return x + ((y - x) * (p - a)) / (b - a); } return 1; };
+const fade = (p: number, w: readonly [number, number, number, number]) => Math.min(1, Math.max(0, p < w[1] ? (p - w[0]) / (w[1] - w[0]) : (w[3] - p) / (w[3] - w[2])));
+
+/** The opening of the homepage: a flower opens while one scrolls, a jar rises from it and shows what is inside. */
+export function Film({ c, shop }: { c: FilmContent; shop?: { slug: string; name: string } | null }) {
+  const t = useT(), box = useRef<HTMLElement>(null), view = useRef<HTMLCanvasElement>(null), words = useRef<(HTMLDivElement | null)[]>([]), [live, setLive] = useState(false), [still] = useState(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const lines = t(c.title).split("\n").filter(Boolean), steps = (c.steps ?? []).slice(0, 3);
+  useEffect(() => { document.documentElement.dataset.film = ""; return () => { delete document.documentElement.dataset.film; }; }, []);
+  useEffect(() => {
+    if (still) return;
+    const el = box.current!, cv = view.current!, ctx = cv.getContext("2d", { alpha: false })!, phone = matchMedia("(pointer: coarse)").matches, tall = matchMedia("(max-width: 767px), (orientation: portrait)").matches, weak = document.documentElement.classList.contains("lite");
+    let top = 0, len = 1, now = -1, id = 0, gone = false, shown: ImageBitmap | null = null, seen = true;
+    const place = () => (scrollY - top) / len, wake = () => { if (!id && !gone && seen) id = requestAnimationFrame(draw); };
+    const reel = new Reel(asset(`/scenes/bloom/${tall ? "tall" : "wide"}.bin?v=2`), tall ? (weak ? 9 : 16) : 12, wake);
+    const size = () => { top = el.getBoundingClientRect().top + scrollY; len = Math.max(1, el.offsetHeight - innerHeight); const r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, tall ? (weak ? 1.3 : 2) : 1.5), w = Math.round(cv.clientWidth * d), h = Math.round(cv.clientHeight * d); void r; if (w && (cv.width !== w || cv.height !== h)) { cv.width = w; cv.height = h; shown = null; } wake(); };
+    function draw() {
+      id = 0; const goal = Math.min(1, Math.max(0, place())), before = now;
+      // The wheel of a mouse jumps, so the film glides after it. A finger is followed directly.
+      now = now < 0 ? goal : now + (goal - now) * (phone ? 0.42 : 0.16); if (Math.abs(goal - now) < 0.0004) now = goal;
+      words.current.forEach((e, i) => { if (!e) return; const o = fade(now, WHEN[i]!); e.style.opacity = o.toFixed(3); e.style.transform = `translate3d(0,${((1 - o) * (now < WHEN[i]![1] ? 26 : -26)).toFixed(1)}px,0)`; e.style.visibility = o < 0.02 ? "hidden" : ""; e.style.pointerEvents = o > 0.6 ? "" : "none"; });
+      if (reel.count) {
+        const i = Math.round(film(now) * (reel.count - 1)), pic = reel.at(i, now >= before ? 1 : -1);
+        if (pic && pic !== shown) { shown = pic; const s = Math.max(cv.width / pic.width, cv.height / pic.height), w = pic.width * s, h = pic.height * s; ctx.imageSmoothingQuality = "high"; ctx.drawImage(pic, (cv.width - w) * (tall ? 0.5 : 0.78), (cv.height - h) * (tall ? 0.62 : 0.5), w, h); setLive(true); }
+        if (now !== goal || !reel.done(i)) wake();
+      } else if (now !== goal) wake();
+    }
+    const io = new IntersectionObserver(([e]) => { seen = e!.isIntersecting; wake(); }, { rootMargin: "20%" }), ro = new ResizeObserver(size); io.observe(el); ro.observe(el); size();
+    addEventListener("scroll", wake, { passive: true }); addEventListener("resize", size); addEventListener("kt:arrived", size);
+    // The film comes after the opening effect, and not at all for people who save data.
+    const start = () => void settled().then(() => { if (!gone && !(navigator as { connection?: { saveData?: boolean } }).connection?.saveData) reel.load().catch(() => {}); });
+    if (document.getElementById("wait") || document.getElementById("drop")) addEventListener("kt:arrived", start, { once: true }); else start();
+    return () => { gone = true; cancelAnimationFrame(id); reel.close(); io.disconnect(); ro.disconnect(); removeEventListener("scroll", wake); removeEventListener("resize", size); removeEventListener("kt:arrived", size); removeEventListener("kt:arrived", start); };
+  }, [still]);
+  const text = "absolute inset-x-0 top-0";
+  return (
+    <section ref={box} data-film-box aria-label={t("Introduction")} className={cx("film relative", !still && "h-[430lvh] md:h-[480lvh]")}>
+      <div data-stage className="film-stage sticky top-0 h-lvh min-h-[34rem] overflow-hidden">
+        <div className="film-pic"><picture><source media="(max-width: 767px), (orientation: portrait)" srcSet={asset("/scenes/bloom/tall.webp")} /><img src={asset("/scenes/bloom/wide.webp")} alt="" width={1920} height={1080} fetchPriority="high" className={cx("film-first", live && "opacity-0")} /></picture>
+          {!still && <canvas ref={view} aria-hidden className={cx("absolute inset-0 size-full", !live && "opacity-0")} />}</div>
+        <div className="film-text shell">
+          <div className="relative">
+            <div ref={(e) => { words.current[0] = e; }}>
+              <h1 className="film-title">{lines.map((l, i) => <span key={i} className={cx("block", i > 0 && "italic")}>{l}</span>)}</h1>
+              <p className="film-body"><T>{c.body}</T></p>
+              <div className="mt-5 flex flex-wrap gap-2.5 md:mt-8 md:gap-3">{c.ctaLabel && c.ctaHref && <Link href={c.ctaHref} className="btn btn-ink"><T>{c.ctaLabel}</T></Link>}{c.cta2Label && c.cta2Href && <Link href={c.cta2Href} className="btn btn-line"><T>{c.cta2Label}</T></Link>}</div>
+            </div>
+            {!still && steps.map((s, i) => <div key={i} ref={(e) => { words.current[i + 1] = e; }} className={text} style={{ opacity: 0, visibility: "hidden" }}>
+              <h2 className="film-step"><T>{s.title}</T></h2><p className="film-body"><T>{s.text}</T></p>
+              {i === steps.length - 1 && (shop || (c.ctaLabel && c.ctaHref)) && <div className="mt-5 md:mt-8"><Link href={shop ? `/product/${shop.slug}` : c.ctaHref!} className="btn btn-ink">{shop ? <T v={{ name: shop.name }}>{"See {name}"}</T> : <T>{c.ctaLabel!}</T>}</Link></div>}
+            </div>)}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

@@ -24,7 +24,7 @@ export function uncover() {
   // Weak phones: the same picture in three strengths, blurred once and then only faded.
   const veils = lite && fog ? [7, 19].map((n) => { const v = fog.cloneNode(true) as HTMLElement; v.style.filter = `blur(${n}px) saturate(1.2)`; fog.before(v); return v; }) : []; if (veils.length) veils.push(fog!);
   // On the homepage the blurred picture stands for a moment first, so the eye has time to see it turn clear.
-  const hold = c.querySelector(".aurora") ? new Promise((r) => setTimeout(r, Math.max(0, 650 - performance.now()))) : null;
+  const hold = c.querySelector(".aurora, .film") ? new Promise((r) => setTimeout(r, Math.max(0, 650 - performance.now()))) : null;
   void Promise.all([hold, Promise.race([Promise.all([quiet, seen]), new Promise((r) => setTimeout(r, 1300))])]).then(() => {
     // The drop lands: rings run outwards like a lens, the page behind them turns sharp and settles back into place.
     const d = document.createElement("div"); d.id = "drop"; d.setAttribute("aria-hidden", "true"); d.innerHTML = '<s></s><b class="drop-ring"></b><b class="drop-ring"></b><b class="drop-ring"></b>'; document.body.append(d);
@@ -37,7 +37,7 @@ export function uncover() {
     // A phone that cannot keep up gets a short cut now, and after two such visits in a row the lighter opening for good.
     else if (phone) { let n = 0, t0 = 0; const watch = (t: number) => { if (!n++) t0 = t; if (n < 9) return void requestAnimationFrame(watch); const slow = (t - t0) / 8 > 42; if (slow) d.classList.add("tired"); try { const was = localStorage.getItem("kt-slow"); if (slow && was) localStorage.setItem("kt-lite", "1"); else if (slow) localStorage.setItem("kt-slow", "1"); else localStorage.removeItem("kt-slow"); } catch { /* private mode */ } }; requestAnimationFrame(watch); }
     let done: Promise<void> = Promise.resolve();
-    const m = (phone && scrollY < 2 && document.querySelector<HTMLElement>("[data-home] .aurora")) || document.querySelector<HTMLElement>("#main > *"); if (m) { m.style.transformOrigin = m.classList.contains("aurora") ? "50% 50%" : `50% calc(50svh + ${Math.round(scrollY)}px)`; const z = m.animate(zoom, how); done = z.finished.then(() => { z.cancel(); m.style.transformOrigin = ""; }, () => {}); } setTimeout(() => c.remove(), lite ? 1150 : 420);
+    const m = (phone && scrollY < 2 && document.querySelector<HTMLElement>("[data-home] .film-stage, [data-home] .aurora")) || document.querySelector<HTMLElement>("#main > *"); if (m) { m.style.transformOrigin = m.matches(".aurora, .film-stage") ? "50% 50%" : `50% calc(50svh + ${Math.round(scrollY)}px)`; const z = m.animate(zoom, how); done = z.finished.then(() => { z.cancel(); m.style.transformOrigin = ""; }, () => {}); } setTimeout(() => c.remove(), lite ? 1150 : 420);
     // Everything that measures the page does so again once it stands still.
     const later = new Promise((r) => setTimeout(r, 1400)); void Promise.all([later, Promise.race([done, new Promise((r) => setTimeout(r, 4000))])]).then(() => { d.remove(); stand(); root.classList.remove("arrive"); window.dispatchEvent(new Event("kt:arrived")); });
   });

@@ -9,6 +9,9 @@ import { db } from "@/lib/db";
 import { getBanners, getFeatured, getHome, getModel, getNav, getPosts, getProductsByIds, type ProductCard } from "@/lib/catalog";
 import { getSetting } from "@/lib/settings";
 import { Hero } from "@/components/home/Hero";
+import { Film } from "@/components/home/Film";
+import { Pieces } from "@/components/home/Pieces";
+import { FILM_STEPS } from "@/lib/sections";
 import { Banners, Collections, Detail, Editorial, Gallery, Glow, Ingredients, Story, VideoBlock, Viewer } from "@/components/home/Sections";
 import { Slides } from "@/components/home/Slides";
 import { Carousel } from "@/components/home/Carousel";
@@ -48,7 +51,7 @@ export default async function Home() {
   const render = async (s: { id: string; type: string; label: string; content: unknown }) => {
     const c = s.content as any;
     switch (s.type) {
-      case "HERO": { const own = c.model && (await getModel(c.model)), lead = (await pick(c.products, 1))[0], model = own ? own.model : solid(lead?.model), chip = own ? own.product : lead?.model.shape !== "none" ? lead : null; return model ? <Hero c={{ ...c, chapters: c.chapters ?? [] }} model={model} pick={chip ? { slug: chip.slug, name: chip.name, brand: chip.brand, now: chip.now, image: chip.images[0]?.url ?? null } : null} /> : null; }
+      case "HERO": if (c.film !== false) { const lead = c.filmProduct?.length ? (await getProductsByIds(c.filmProduct))[0] : null; return <Film c={{ ...c, steps: c.steps?.length ? c.steps : FILM_STEPS }} shop={lead ? { slug: lead.slug, name: lead.name } : null} />; } else { const own = c.model && (await getModel(c.model)), lead = (await pick(c.products, 1))[0], model = own ? own.model : solid(lead?.model), chip = own ? own.product : lead?.model.shape !== "none" ? lead : null; return model ? <Hero c={{ ...c, chapters: c.chapters ?? [] }} model={model} pick={chip ? { slug: chip.slug, name: chip.name, brand: chip.brand, now: chip.now, image: chip.images[0]?.url ?? null } : null} /> : null; }
       case "STORY": return <Story c={c} />;
       case "VIDEO": return <VideoBlock c={c} />;
       case "SLIDES": { const items = await getBanners("SLIDER"); return items.length ? <Slides items={items} effect={c.effect || "coverflow"} seconds={Math.max(3, Number(c.seconds) || 6)} label={s.label} /> : null; }
@@ -82,7 +85,8 @@ export default async function Home() {
 }
 async function below(sections: Awaited<ReturnType<typeof getHome>>, render: (s: any) => Promise<ReactNode>) {
   const [text, zones, pay, seo, nav] = await Promise.all([getSetting("content"), getZones(), getSetting("payments"), getSetting("seo"), getNav()]), shelf = text.shelf ? await getFeatured(9) : [];
-  const top = <div key="top"><Later id="top">{text.trust && <Trust zones={zones} cod={pay.COD !== false} days={seo.returnDays} />}{shelf.length > 0 && <Shelf title={text.shelfTitle} items={shelf} />}</Later></div>;
+  const film = sections[0]?.type === "HERO" && (sections[0].content as { film?: boolean }).film !== false;
+  const top = <div key="top"><Later id="top">{text.trust && <Trust zones={zones} cod={pay.COD !== false} days={seo.returnDays} />}{shelf.length > 0 && (film ? <Pieces title={text.shelfTitle} items={shelf.slice(0, 8)} /> : <Shelf title={text.shelfTitle} items={shelf} />)}</Later></div>;
   const guide = text.guide && <Later key="guide" id="guide"><Guide title={text.guideTitle} text={text.guideText} cats={nav.categories.filter((c) => c.kind === "CATEGORY" && c.description.length > 3)} faq={text.faq.slice(0, 5)} /></Later>;
   const nodes = await Promise.all(sections.map(async (s) => ({ id: s.id, el: await render(s) })));
   return nodes.length ? [...nodes.flatMap((n, i) => [<div key={n.id}>{i === 0 ? n.el : n.el && <Later id={n.id} awake={sections[i]?.type === "HERO"}>{n.el}</Later>}</div>, ...(i === 0 ? [top] : [])]), guide] : <div className="shell pt-40"><Empty title="The homepage has no visible sections" body="Turn sections on in Admin, Homepage builder."><Link href="/shop" className="btn btn-ink"><T>Visit the shop</T></Link></Empty></div>;

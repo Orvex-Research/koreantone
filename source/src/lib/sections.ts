@@ -10,20 +10,25 @@ const cta: Field[] = [
 ];
 
 /** Every homepage section type. The builder's forms, its validation and the storefront all read from here. */
+/** Says only what the film shows and what is printed on the jar. */
+export const FILM_STEPS = [{ title: "It opens like a peony.", text: "A flower lets go of its petals, and a jar rises out of the middle." }, { title: "Lift the lid.", text: "TXA and niacinamide, five percent together, in a cream full of small pink capsules." }, { title: "Small capsules, soft cream.", text: "Take one scoop, press it between your fingers and smooth it in." }];
 export const SECTION_TYPES: Record<string, { label: string; about: string; fields: Field[] }> = {
   HERO: {
-    label: "Hero", about: "Full-screen opening with the scroll-driven 3D bottle",
+    label: "Hero", about: "Full-screen opening: a flower film that plays while one scrolls, or the 3D bottle",
     fields: [
+      { key: "film", label: "Flower film", help: "On: the film with the opening flower. Off: the 3D bottle with the settings marked 3D below", kind: "bool", default: true },
       { key: "title", label: "Headline", help: "Put each line on its own row", kind: "textarea", required: true, max: 120 },
       { key: "body", label: "Subheadline", kind: "textarea", max: 300 },
       { key: "ctaLabel", label: "Main button text", kind: "text", max: 40 }, { key: "ctaHref", label: "Main button link", kind: "text" },
       { key: "cta2Label", label: "Second button text", kind: "text", max: 40 }, { key: "cta2Href", label: "Second button link", kind: "text" },
-      { key: "products", label: "3D product", help: "The first product chosen is shown in 3D", kind: "products" },
-      { key: "model", label: "3D Studio model", help: "Overrides the product above. Build models under 3D studio", kind: "relation", relation: "models" },
-      { key: "petals", label: "Falling petals and sparkles", kind: "bool", default: true }, { key: "petalColor", label: "Petal colour", kind: "color", default: "#f0bdb3" },
-      { key: "image", label: "Hero image", help: "Shown instead of 3D on devices that can't run it. Studio models bring their own", kind: "image" },
-      { key: "video", label: "Background video", help: "Optional. Plays muted behind the headline", kind: "video" },
-      { key: "chapters", label: "Lines revealed while scrolling", kind: "tags" },
+      { key: "steps", label: "Texts during the film", help: "Up to three, in the order of the film: the jar rises, it opens, the view from above", kind: "pairs", max: 3, pair: { a: "title", b: "text", aLabel: "Title", bLabel: "Text", long: true, one: "text" }, default: FILM_STEPS },
+      { key: "filmProduct", label: "Product of the film", help: "The film ends with a button to it. Without one the main button is shown again", kind: "products" },
+      { key: "products", label: "3D: product", help: "The first product chosen is shown in 3D", kind: "products" },
+      { key: "model", label: "3D: Studio model", help: "Overrides the product above. Build models under 3D studio", kind: "relation", relation: "models" },
+      { key: "petals", label: "3D: falling petals and sparkles", kind: "bool", default: true }, { key: "petalColor", label: "3D: petal colour", kind: "color", default: "#f0bdb3" },
+      { key: "image", label: "3D: hero image", help: "Shown instead of 3D on devices that can't run it. Studio models bring their own", kind: "image" },
+      { key: "video", label: "3D: background video", help: "Optional. Plays muted behind the headline", kind: "video" },
+      { key: "chapters", label: "3D: lines revealed while scrolling", kind: "tags" },
     ],
   },
   STORY: { label: "Product story", about: "Large words beside one beautiful photograph", fields: [...eyebrowless("SKINCARE,\nREIMAGINED"), { key: "image", label: "Image", kind: "image" }, ...cta] },

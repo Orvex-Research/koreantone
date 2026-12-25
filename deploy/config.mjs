@@ -87,7 +87,9 @@ try {
   if (boot.settings?.site?.announcement === "") edit("index.html", (h) => h.replace('<u class="lacquer"></u>', ""));
   // The blurred first picture shows the shop's own headline and photograph.
   const hero = (boot.home ?? []).find((x) => x.type === "HERO")?.content;
-  if (hero?.title) edit("index.html", (h) => { const lines = hero.title.split("\n"); let k = 0; return h.replace(/(<span data-t [^>]*>)[^<]*/g, (_, a) => { const w = (lines[k >> 1] ?? "").split(" "), n = Math.max(1, w.length - Math.floor(w.length / 2)), v = (k % 2 ? w.slice(n) : w.slice(0, n)).join(" "); k++; return a + esc(v); }).replace(/(<div class="fog aurora">[^]*?<img src=")[^"]*/, (m, a) => (hero.image ? a + esc(/^https?:/.test(hero.image) ? hero.image : hero.image.replace(/^\//, "")) : m)); });
+  if (hero?.film === false) edit("index.html", (h) => { const b = /<template id="bottle">([^]*?)<\/template>/.exec(h)?.[1]; return b ? h.replace(/(<div id="wait" aria-hidden="true">)[^]*?(<\/div>\n<script>)/, (_, x, y) => x + b + y) : h; });
+  else if (hero?.title) edit("index.html", (h) => { const lines = hero.title.split("\n"); let k = 0; return h.replace(/(<span data-tl [^>]*>)[^<]*/g, (_, a) => a + esc(lines[k++] ?? "")); });
+  if (hero?.title) edit("index.html", (h) => { const lines = hero.title.split("\n"); let k = 0; return h.replace(/(<span data-t [^>]*>)[^<]*/g, (_, a) => { k %= 4; const w = (lines[k >> 1] ?? "").split(" "), n = Math.max(1, w.length - Math.floor(w.length / 2)), v = (k % 2 ? w.slice(n) : w.slice(0, n)).join(" "); k++; return a + esc(v); }).replace(/(<div class="fog aurora">[^]*?<img src=")[^"]*/, (m, a) => (hero.image ? a + esc(/^https?:/.test(hero.image) ? hero.image : hero.image.replace(/^\//, "")) : m)); });
   // The homepage and the shop link straight to the goods.
   const front = `<h2>Products</h2>${list(products.slice(0, 60))}<h2>Categories</h2><ul>${(boot.categories ?? []).filter((c) => pages.category?.includes(c.slug)).map((c) => `<li>${link("category", c.slug, fill(seo.categoryTitle, { name: c.name }))}</li>`).join("")}</ul>`;
   // Who the shop is, and the questions people ask before they order.
