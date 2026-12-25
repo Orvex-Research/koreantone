@@ -42,6 +42,7 @@ export function Film({ c, shop, strip }: { /** There is a line of news above the
       // The wheel of a mouse jumps, so the film glides after it. A finger is followed directly.
       now = now < 0 ? goal : now + (goal - now) * (1 - Math.exp(-Math.min(64, Math.max(4, t - then)) / (phone ? 95 : 110))); then = t; if (Math.abs(goal - now) < 0.0003) now = goal;
       words.current.forEach((e, i) => { if (!e) return; const o = fade(now, WHEN[i]!), was = said[i]; said[i] = o; if (o === was && (o === 0 || o === 1)) return; e.style.opacity = o.toFixed(3); e.style.transform = `translate3d(0,${((1 - o) * (now < WHEN[i]![1] ? 26 : -26)).toFixed(1)}px,0)`; e.style.visibility = o < 0.02 ? "hidden" : ""; e.style.pointerEvents = o > 0.6 ? "" : "none"; });
+      if (tall) { const k = Math.min(1, now / 0.28); cv.parentElement!.style.transform = `translate3d(0,calc(var(--lift) * ${(k * k * (3 - 2 * k) - 1).toFixed(4)}),0)`; }
       if (reel.count) {
         // Even pictures exist in full quality too, so the film comes to rest on one of those.
         const spot = film(now) * (reel.count - 1), rest = now === goal, i = Math.min(reel.count - 1, rest ? Math.round(spot / 2) * 2 : Math.round(spot)), pic = reel.at(i, now >= before ? 1 : -1, Math.abs(film(now) - film(Math.max(0, before))) * (reel.count - 1));
@@ -55,9 +56,9 @@ export function Film({ c, shop, strip }: { /** There is a line of news above the
     addEventListener("scroll", wake, { passive: true }); addEventListener("resize", size); addEventListener("kt:arrived", size);
     // It is fetched right away, while the opening effect plays, so it is there for the first scroll. People who save data keep the photograph.
     if (!(navigator as { connection?: { saveData?: boolean } }).connection?.saveData) reel.load().catch(() => {});
-    return () => { gone = true; cancelAnimationFrame(id); clearTimeout(calm); reel.close(); io.disconnect(); ro.disconnect(); removeEventListener("scroll", wake); removeEventListener("resize", size); removeEventListener("kt:arrived", size); };
+    return () => { gone = true; cv.parentElement?.style.removeProperty("transform"); cancelAnimationFrame(id); clearTimeout(calm); reel.close(); io.disconnect(); ro.disconnect(); removeEventListener("scroll", wake); removeEventListener("resize", size); removeEventListener("kt:arrived", size); };
   }, [still, tall]);
-  const text = "absolute inset-x-0 top-0";
+  const text = "film-say absolute inset-x-0 top-0";
   return (
     <section ref={box} data-film-box aria-label={t("Introduction")} className={cx("film relative", strip && "strip", !still && "h-[250lvh] md:h-[340lvh]")}>
       <div data-stage className="film-stage sticky top-0 h-lvh min-h-[34rem] overflow-hidden">
@@ -65,14 +66,14 @@ export function Film({ c, shop, strip }: { /** There is a line of news above the
           {!still && <canvas ref={view} aria-hidden className={cx("absolute inset-0 size-full", !live && "opacity-0")} />}{!still && <img ref={sharp} alt="" aria-hidden className="film-first" style={{ opacity: 0 }} />}</div>
         <div className="film-text shell">
           <div className="relative">
-            <div ref={(e) => { words.current[0] = e; }}>
+            <div ref={(e) => { words.current[0] = e; }} className="film-say">
               <h1 className="film-title">{lines.map((l, i) => <span key={i} className={cx("block", i > 0 && "italic")}>{l}</span>)}</h1>
               <p className="film-body"><T>{c.body}</T></p>
-              <div className="mt-5 flex flex-wrap gap-2.5 md:mt-8 md:gap-3">{c.ctaLabel && c.ctaHref && <Link href={c.ctaHref} className="btn btn-ink"><T>{c.ctaLabel}</T></Link>}{c.cta2Label && c.cta2Href && <Link href={c.cta2Href} className="btn btn-line"><T>{c.cta2Label}</T></Link>}</div>
+              <div className="film-go mt-5 flex flex-wrap gap-2.5 md:mt-8 md:gap-3">{c.ctaLabel && c.ctaHref && <Link href={c.ctaHref} className="btn btn-ink"><T>{c.ctaLabel}</T></Link>}{c.cta2Label && c.cta2Href && <Link href={c.cta2Href} className="btn btn-line"><T>{c.cta2Label}</T></Link>}</div>
             </div>
             {!still && steps.map((s, i) => <div key={i} ref={(e) => { words.current[i + 1] = e; }} className={text} style={{ opacity: 0, visibility: "hidden" }}>
               <h2 className="film-step">{ends(t(s.title))}</h2><p className="film-body"><T>{s.text}</T></p>
-              {i === steps.length - 1 && (shop || (c.ctaLabel && c.ctaHref)) && <div className="mt-5 md:mt-8"><Link href={shop ? `/product/${shop.slug}` : c.ctaHref!} className="btn btn-ink">{shop ? <T v={{ name: shop.name }}>{"See {name}"}</T> : <T>{c.ctaLabel!}</T>}</Link></div>}
+              {i === steps.length - 1 && (shop || (c.ctaLabel && c.ctaHref)) && <div className="film-go mt-5 flex md:mt-8"><Link href={shop ? `/product/${shop.slug}` : c.ctaHref!} className="btn btn-ink">{shop ? <T v={{ name: shop.name }}>{"See {name}"}</T> : <T>{c.ctaLabel!}</T>}</Link></div>}
             </div>)}
           </div>
         </div>
