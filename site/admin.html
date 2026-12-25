@@ -13,8 +13,8 @@
 <link rel="icon" href="icons/icon-48.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="manifest" href="manifest.json">
-<link rel="preload" as="script" href="js/admin.js?v=my2txa0z">
-<link rel="stylesheet" href="css/style.css?v=my2txa0z">
+<link rel="preload" as="script" href="js/admin.js?v=my2whgkq">
+<link rel="stylesheet" href="css/style.css?v=my2whgkq">
 <script>
 /* Runs before the first paint: the saved colours and dark mode, so the page never flashes. */
 (function () {
@@ -22,6 +22,8 @@
     /* Phones with little power, or one that was seen struggling before, get the lighter opening and photographs instead of 3D. */
     var n = navigator, m = n.deviceMemory, k = n.hardwareConcurrency || 8;
     if (matchMedia("(pointer: coarse)").matches && (localStorage.getItem("kt-lite") === "1" || (m ? m < 6 || k < 6 : k < 3))) document.documentElement.classList.add("lite");
+    // The water of the opening is the same on phones and computers. Only a phone that was too slow for it twice, or has next to no memory, gets drawn rings.
+    if (matchMedia("(pointer: coarse)").matches && (localStorage.getItem("kt-calm") === "1" || (m ? m < 3 : k < 3))) document.documentElement.classList.add("calm");
     var css = localStorage.getItem("kt-theme-css") || window.KT_CSS, saved = JSON.parse(localStorage.getItem("kt-boot") || "{}"), d = (saved.settings || {}).display || window.KT_DISPLAY || {};
     if (d.loader === "off") window.KT_WAIT = 1;
     if (css) { var s = document.createElement("style"); s.id = "theme"; s.textContent = css; document.head.appendChild(s); }
@@ -36,7 +38,7 @@
 <div id="root"></div>
 <div id="wait" aria-hidden="true"></div>
 <noscript>Please turn on JavaScript to use this shop.</noscript>
-<script src="config.js?v=my2txa0z"></script>
-<script src="js/admin.js?v=my2txa0z"></script>
+<script src="config.js?v=my2whgkq"></script>
+<script src="js/admin.js?v=my2whgkq"></script>
 </body>
 </html>

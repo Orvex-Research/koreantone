@@ -8,6 +8,9 @@ import { Reel } from "./reel";
 
 export type Step = { title: string; text: string };
 export type FilmContent = { title: string; body: string; ctaLabel?: string; ctaHref?: string | null; cta2Label?: string; cta2Href?: string | null; steps?: Step[] };
+const TALL = "(max-width: 767px), (orientation: portrait)";
+/** The end of a sentence is set in italics: the last two words, or the last of two. */
+const ends = (s: string) => { const w = s.trim().split(/\s+/), k = w.length > 2 ? 2 : 1; return w.length < 2 ? s : <>{w.slice(0, -k).join(" ")} <i>{w.slice(-k).join(" ")}</i></>; };
 /** Which texts stand where: a step is fully there between the inner two numbers of how far one has scrolled. */
 const WHEN = [[-1, -1, 0.08, 0.17], [0.23, 0.3, 0.42, 0.49], [0.52, 0.59, 0.68, 0.74], [0.78, 0.86, 2, 2]] as const;
 /** Scroll to picture. The film rests a little while a text is read. */
@@ -17,12 +20,14 @@ const fade = (p: number, w: readonly [number, number, number, number]) => Math.m
 
 /** The opening of the homepage: a flower opens while one scrolls, a jar rises from it and shows what is inside. */
 export function Film({ c, shop }: { c: FilmContent; shop?: { slug: string; name: string } | null }) {
-  const t = useT(), box = useRef<HTMLElement>(null), view = useRef<HTMLCanvasElement>(null), words = useRef<(HTMLDivElement | null)[]>([]), [live, setLive] = useState(false), [still] = useState(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const t = useT(), box = useRef<HTMLElement>(null), view = useRef<HTMLCanvasElement>(null), words = useRef<(HTMLDivElement | null)[]>([]), [live, setLive] = useState(false), [tall, setTall] = useState(() => matchMedia(TALL).matches), [still] = useState(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
   const lines = t(c.title).split("\n").filter(Boolean), steps = (c.steps ?? []).slice(0, 3);
   useEffect(() => { document.documentElement.dataset.film = ""; return () => { delete document.documentElement.dataset.film; }; }, []);
+  // A turned phone or a window made narrow gets the other film.
+  useEffect(() => { const m = matchMedia(TALL), f = () => { setLive(false); setTall(m.matches); }; m.addEventListener("change", f); return () => m.removeEventListener("change", f); }, []);
   useEffect(() => {
     if (still) return;
-    const el = box.current!, cv = view.current!, ctx = cv.getContext("2d", { alpha: false })!, phone = matchMedia("(pointer: coarse)").matches, tall = matchMedia("(max-width: 767px), (orientation: portrait)").matches, weak = document.documentElement.classList.contains("lite");
+    const el = box.current!, cv = view.current!, ctx = cv.getContext("2d", { alpha: false })!, phone = matchMedia("(pointer: coarse)").matches, weak = document.documentElement.classList.contains("lite");
     const said: number[] = []; let calm: ReturnType<typeof setTimeout> | undefined, /** The picture that stands there in full quality. */ fine = -1, then = 0, top = 0, len = 1, now = -1, id = 0, gone = false, shown: ImageBitmap | null = null, seen = true;
     const place = () => (scrollY - top) / len, wake = () => { if (!id && !gone && seen) id = requestAnimationFrame(draw); };
     const line = (navigator as { connection?: { type?: string; effectiveType?: string } }).connection, dear = weak || line?.type === "cellular" || /2g|3g/.test(line?.effectiveType ?? "");
@@ -50,12 +55,12 @@ export function Film({ c, shop }: { c: FilmContent; shop?: { slug: string; name:
     // It is fetched right away, while the opening effect plays, so it is there for the first scroll. People who save data keep the photograph.
     if (!(navigator as { connection?: { saveData?: boolean } }).connection?.saveData) reel.load().catch(() => {});
     return () => { gone = true; cancelAnimationFrame(id); clearTimeout(calm); reel.close(); io.disconnect(); ro.disconnect(); removeEventListener("scroll", wake); removeEventListener("resize", size); removeEventListener("kt:arrived", size); };
-  }, [still]);
+  }, [still, tall]);
   const text = "absolute inset-x-0 top-0";
   return (
     <section ref={box} data-film-box aria-label={t("Introduction")} className={cx("film relative", !still && "h-[430lvh] md:h-[480lvh]")}>
       <div data-stage className="film-stage sticky top-0 h-lvh min-h-[34rem] overflow-hidden">
-        <div className="film-pic"><picture><source media="(max-width: 767px), (orientation: portrait)" srcSet={asset("/scenes/bloom/tall.webp")} /><img src={asset("/scenes/bloom/wide.webp")} alt="" width={1920} height={1080} fetchPriority="high" className={cx("film-first", live && "opacity-0")} /></picture>
+        <div className="film-pic"><picture><source media={TALL} srcSet={asset("/scenes/bloom/tall.webp")} /><img src={asset("/scenes/bloom/wide.webp")} alt="" width={1920} height={1080} fetchPriority="high" className={cx("film-first", live && "opacity-0")} /></picture>
           {!still && <canvas ref={view} aria-hidden className={cx("absolute inset-0 size-full", !live && "opacity-0")} />}</div>
         <div className="film-text shell">
           <div className="relative">
@@ -65,7 +70,7 @@ export function Film({ c, shop }: { c: FilmContent; shop?: { slug: string; name:
               <div className="mt-5 flex flex-wrap gap-2.5 md:mt-8 md:gap-3">{c.ctaLabel && c.ctaHref && <Link href={c.ctaHref} className="btn btn-ink"><T>{c.ctaLabel}</T></Link>}{c.cta2Label && c.cta2Href && <Link href={c.cta2Href} className="btn btn-line"><T>{c.cta2Label}</T></Link>}</div>
             </div>
             {!still && steps.map((s, i) => <div key={i} ref={(e) => { words.current[i + 1] = e; }} className={text} style={{ opacity: 0, visibility: "hidden" }}>
-              <h2 className="film-step"><T>{s.title}</T></h2><p className="film-body"><T>{s.text}</T></p>
+              <h2 className="film-step">{ends(t(s.title))}</h2><p className="film-body"><T>{s.text}</T></p>
               {i === steps.length - 1 && (shop || (c.ctaLabel && c.ctaHref)) && <div className="mt-5 md:mt-8"><Link href={shop ? `/product/${shop.slug}` : c.ctaHref!} className="btn btn-ink">{shop ? <T v={{ name: shop.name }}>{"See {name}"}</T> : <T>{c.ctaLabel!}</T>}</Link></div>}
             </div>)}
           </div>
