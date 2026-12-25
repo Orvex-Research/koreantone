@@ -14,7 +14,7 @@ const file = (s: Spot) => (s.pathname.startsWith("/admin") ? "admin" : "store");
 let sliding: Promise<void> | null = null;
 function leaving() {
   const open = matchMedia("(pointer: coarse)").matches && !!document.querySelector("dialog.sheet[open]"); dispatchEvent(new Event("kt:leave"));
-  if (open) { const mine = (sliding = new Promise<void>((r) => setTimeout(r, 370)).then(() => { if (sliding === mine) sliding = null; })); }
+  if (open) { const mine = (sliding = new Promise<void>((r) => setTimeout(r, 430)).then(() => { if (sliding === mine) sliding = null; })); }
 }
 export function navigate(to: string, o: { replace?: boolean; scroll?: boolean } = {}) {
   const href = toHref(to), s = fromUrl(href), shown = hush(href);

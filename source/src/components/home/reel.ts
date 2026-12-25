@@ -1,9 +1,12 @@
 /** Plays a packed film (see film.mjs) by hand: any picture, forwards or back, as fast as a finger moves. */
-type Head = { n: number; w: number; h: number; order: number[]; size: number[]; /** How many full-quality pictures there are, one for every second picture. */ full: number };
+type Head = { n: number; w: number; h: number; order: number[]; size: number[]; /** How many full-quality pictures there are, one for every second picture. */ full: number; /** The wall along the upper edge of each picture: nine colours, six digits each. */ sky: string[]; /** The lid by itself, in the 2560 px wide film: as it leaves and as it comes back. `left` is where the tall picture begins. */ lids: Lid[] };
+export type Lid = { i: number; x: number; y: number; w: number; h: number; left: number };
 export class Reel {
   private head: Head | null = null; private raw: (Blob | null)[] = []; private ready = new Map<number, ImageBitmap>(); private busy = new Set<number>(); private off = new AbortController();
   /** `keep` is how many opened pictures stay in memory. They are large. */
   constructor(private url: string, private keep: number, private news: () => void, /** Stops after this many pictures, for expensive connections. */ private most = Infinity) {}
+  get lids() { return this.head?.lids; }
+  sky(i: number) { return this.head?.sky[i]?.match(/.{6}/g)?.map((c) => `#${c}`); }
   get count() { return this.head?.n ?? 0; }
   async load() {
     const r = await fetch(this.url, { signal: this.off.signal, priority: "low" } as RequestInit); if (!r.ok || !r.body) throw new Error(`film ${r.status}`);
