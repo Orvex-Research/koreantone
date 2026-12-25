@@ -2,7 +2,6 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { asset } from "@/web/url";
-import { settled } from "@/web/router";
 import { cx } from "@/lib/format";
 import { T, useT } from "../I18n";
 import { Reel } from "./reel";
@@ -41,10 +40,9 @@ export function Film({ c, shop }: { c: FilmContent; shop?: { slug: string; name:
     }
     const io = new IntersectionObserver(([e]) => { seen = e!.isIntersecting; wake(); }, { rootMargin: "20%" }), ro = new ResizeObserver(size); io.observe(el); ro.observe(el); size();
     addEventListener("scroll", wake, { passive: true }); addEventListener("resize", size); addEventListener("kt:arrived", size);
-    // The film comes after the opening effect, and not at all for people who save data.
-    const start = () => void settled().then(() => { if (!gone && !(navigator as { connection?: { saveData?: boolean } }).connection?.saveData) reel.load().catch(() => {}); });
-    if (document.getElementById("wait") || document.getElementById("drop")) addEventListener("kt:arrived", start, { once: true }); else start();
-    return () => { gone = true; cancelAnimationFrame(id); reel.close(); io.disconnect(); ro.disconnect(); removeEventListener("scroll", wake); removeEventListener("resize", size); removeEventListener("kt:arrived", size); removeEventListener("kt:arrived", start); };
+    // It is fetched right away, while the opening effect plays, so it is there for the first scroll. People who save data keep the photograph.
+    if (!(navigator as { connection?: { saveData?: boolean } }).connection?.saveData) reel.load().catch(() => {});
+    return () => { gone = true; cancelAnimationFrame(id); reel.close(); io.disconnect(); ro.disconnect(); removeEventListener("scroll", wake); removeEventListener("resize", size); removeEventListener("kt:arrived", size); };
   }, [still]);
   const text = "absolute inset-x-0 top-0";
   return (

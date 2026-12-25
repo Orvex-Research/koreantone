@@ -6,7 +6,7 @@ export class Reel {
   constructor(private url: string, private keep: number, private news: () => void) {}
   get count() { return this.head?.n ?? 0; }
   async load() {
-    const r = await fetch(this.url, { signal: this.off.signal }); if (!r.ok || !r.body) throw new Error(`film ${r.status}`);
+    const r = await fetch(this.url, { signal: this.off.signal, priority: "low" } as RequestInit); if (!r.ok || !r.body) throw new Error(`film ${r.status}`);
     const read = r.body.getReader(); let store = new Uint8Array(Number(r.headers.get("content-length")) || 1 << 22), have = 0, at = 0, k = 0;
     for (;;) {
       const { done, value } = await read.read(); if (done) break;
