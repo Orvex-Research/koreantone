@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { BadgePercent, Bell, BookOpen, Box, Boxes, ChartNoAxesColumn, ChartSpline, CreditCard, FileClock, FlaskConical, Globe, Image as Img, Languages, Megaphone, Radio, ShieldAlert, ClipboardCheck, LayoutDashboard, LayoutTemplate, LogOut, Menu, Package, Palette, PanelsTopLeft, ScrollText, Settings, ShieldCheck, ShoppingCart, Star, Tags, TextCursorInput, Truck, UserCog, Users, X } from "lucide-react";
 import type { Permission } from "@/lib/permissions";
 import { api } from "@/lib/client";
+import { toHref } from "@/web/url";
 import { cx } from "@/lib/format";
 import { ThemeToggle } from "../store/Prefs";
 import { OrderBell } from "./Control";
@@ -32,7 +33,7 @@ export function Shell({ admin, unread: un, pending: pe, alerts, children }: { al
     </nav>
   );
   const me = (
-    <div className="flex items-center gap-2 border-t border-white/15 pt-4 text-white"><Link href="/admin/profile" className="min-w-0 flex-1 rounded-xl px-3 py-1.5 hover:bg-white/10"><span className="block truncate text-sm font-semibold">{admin.name}</span><span className="block text-xs text-white/65">{admin.role}</span></Link><ThemeToggle cookie="kt_admin_theme" className="grid size-11 place-items-center rounded-full hover:bg-white/10" /><button aria-label="Sign out" title="Sign out" className="grid size-11 place-items-center rounded-full hover:bg-white/10" onClick={async () => { await api("/api/admin/auth", "DELETE").catch(() => {}); location.assign("admin.html?p=/login"); }}><LogOut size={18} /></button></div>
+    <div className="flex items-center gap-2 border-t border-white/15 pt-4 text-white"><Link href="/admin/profile" className="min-w-0 flex-1 rounded-xl px-3 py-1.5 hover:bg-white/10"><span className="block truncate text-sm font-semibold">{admin.name}</span><span className="block text-xs text-white/65">{admin.role}</span></Link><ThemeToggle cookie="kt_admin_theme" className="grid size-11 place-items-center rounded-full hover:bg-white/10" /><button aria-label="Sign out" title="Sign out" className="grid size-11 place-items-center rounded-full hover:bg-white/10" onClick={async () => { await api("/api/admin/auth", "DELETE").catch(() => {}); location.assign(toHref("/admin/login")); }}><LogOut size={18} /></button></div>
   );
   return (
     <div className="min-h-svh bg-mist bg-[radial-gradient(50rem_26rem_at_100%_0,var(--color-blush),transparent_70%)] bg-no-repeat lg:grid lg:grid-cols-[16.5rem_minmax(0,1fr)]">

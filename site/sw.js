@@ -1,5 +1,6 @@
 /* Shows notifications. It caches nothing, so the shop is always fresh. */
 /* "/product/rose-serum" is written as product.html?p=rose-serum in this folder of plain files. */
+const bare = (u) => u.replace(/(index)?\.html(?=[?#]|$)/, "");
 const file = (h) => { if (!h.startsWith("/")) return h; const u = new URL(h, "http://x"), [a, ...r] = u.pathname.split("/").filter(Boolean); if (!a) return "index.html"; const p = r.join("/"); if (p) u.searchParams.set("p", (a === "admin" ? "/" : "") + decodeURIComponent(p)); return `${a}.html${u.search}${u.hash}`; };
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
@@ -11,5 +12,5 @@ self.addEventListener("push", (e) => {
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
   const url = new URL(file(e.notification.data.href), self.registration.scope).href;
-  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((all) => { const open = all.find((c) => c.url === url); return open ? open.focus() : self.clients.openWindow(url); }));
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((all) => { const open = all.find((c) => bare(c.url) === bare(url)); return open ? open.focus() : self.clients.openWindow(url); }));
 });

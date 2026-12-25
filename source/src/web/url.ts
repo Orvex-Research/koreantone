@@ -1,7 +1,7 @@
 /** The site is a folder of plain files. Inside the code pages keep short names such as /product/rose-serum, and this file turns them into product.html?p=rose-serum and back. */
 export const PAGES = ["index", "shop", "product", "category", "collections", "brand", "ingredient", "cart", "checkout", "order", "login", "register", "forgot", "reset", "account", "track", "about", "contact", "journal", "policies", "faq", "wishlist", "compare", "admin", "404"];
 /** Pages that exist as their own file online, written at deploy time. They get a short address: product/rose-serum. */
-const OWN: Record<string, string[]> = (window as unknown as { KT_CONFIG?: { pages?: Record<string, string[]> } }).KT_CONFIG?.pages ?? {}, NESTED = ["product", "category", "brand", "ingredient", "journal", "policies"];
+const SET = (window as unknown as { KT_CONFIG?: { pages?: Record<string, string[]>; /** The host finds shop.html under /shop, so addresses go without .html. */ short?: boolean } }).KT_CONFIG, OWN: Record<string, string[]> = SET?.pages ?? {}, NESTED = ["product", "category", "brand", "ingredient", "journal", "policies"];
 const ASSET = /^\/(scenes|products|draco|icons)\//;
 const tidy = (q: URLSearchParams) => { const s = q.toString().replace(/%2F/g, "/").replace(/%3A/g, ":"); return s ? `?${s}` : ""; };
 export function toHref(l: string): string {
@@ -14,7 +14,7 @@ export function toHref(l: string): string {
   const own = !!p && !!a && !!OWN[a]?.includes(p);
   if (p && !own) out.set(a === "order" ? "number" : "p", a === "admin" ? `/${p}` : p);
   u.searchParams.forEach((v, k) => out.append(k, v));
-  return `${own ? `${a}/${encodeURIComponent(p)}` : `${file}.html`}${tidy(out)}${u.hash}`;
+  return `${own ? `${a}/${encodeURIComponent(p)}` : !SET?.short ? `${file}.html` : file === "index" ? "./" : file}${tidy(out)}${u.hash}`;
 }
 /** The key of an order opens it for anyone, and Google and Facebook read the address of each page. So the key is kept in this browser and taken out of the address. */
 export const hush = (href: string) => (window as unknown as { KT_HUSH?: (h: string) => string }).KT_HUSH?.(href) ?? href;

@@ -5,4 +5,4 @@ const bare = (h: string) => h.replace(/^www\./, ""), here = new URL(".", documen
 export const ONLINE = /^https?:$/.test(location.protocol);
 /** The address the shop runs on. On any other domain than the one in config.js, that domain counts, so links always point to where the shop really is. */
 export const BASE = own && (!ONLINE || bare(new URL(own).hostname) === bare(location.hostname)) ? own : here;
-export const appUrl = (path = "") => (path ? new URL(toHref(path).replace(/^index\.html/, ""), BASE).href : BASE.replace(/\/$/, ""));
+export const appUrl = (path = "") => (path ? new URL(toHref(path).replace(/^(index\.html|\.\/)/, ""), BASE).href : BASE.replace(/\/$/, ""));

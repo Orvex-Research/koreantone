@@ -1,9 +1,9 @@
 User-agent: *
-Disallow: /admin.html
-Disallow: /account.html
-Disallow: /checkout.html
-Disallow: /cart.html
-Disallow: /order.html
+Disallow: /admin
+Disallow: /account
+Disallow: /checkout
+Disallow: /cart
+Disallow: /order
 
 # AI assistants and their search engines are welcome. What they need to know stands in /llms.txt
 User-agent: GPTBot
@@ -23,10 +23,10 @@ User-agent: MistralAI-User
 User-agent: Meta-ExternalAgent
 User-agent: CCBot
 Allow: /
-Disallow: /admin.html
-Disallow: /account.html
-Disallow: /checkout.html
-Disallow: /cart.html
-Disallow: /order.html
+Disallow: /admin
+Disallow: /account
+Disallow: /checkout
+Disallow: /cart
+Disallow: /order
 
 Sitemap: https://koreantone.com/sitemap.xml

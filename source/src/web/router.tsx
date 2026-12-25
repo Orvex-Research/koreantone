@@ -147,5 +147,5 @@ export function head(m: Meta, base: { title: string; template: string; descripti
   set("name", "robots", base.index && m.robots?.index !== false ? "index, follow, max-image-preview:large" : m.robots?.follow && base.index ? "noindex, follow" : "noindex");
   for (const [k, v] of Object.entries(base.verify)) set("name", k, v);
   let l = document.head.querySelector<HTMLLinkElement>("link[rel=canonical]"); const c = m.alternates?.canonical;
-  if (!c || !base.canonical) return l?.remove(); if (!l) { l = document.createElement("link"); l.rel = "canonical"; document.head.append(l); } l.href = new URL(toHref(c).replace(/^index\.html/, ""), base.canonical).href;
+  if (!c || !base.canonical) return l?.remove(); if (!l) { l = document.createElement("link"); l.rel = "canonical"; document.head.append(l); } l.href = new URL(toHref(c).replace(/^(index\.html|\.\/)/, ""), base.canonical).href;
 }
