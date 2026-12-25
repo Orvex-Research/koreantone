@@ -192,6 +192,8 @@
   /* Menus stay laid out just off the screen, so a press only has to move them. */
   .sheet[data-keep]:not([open]) { display: block; position: fixed; inset-block: 0; visibility: hidden; pointer-events: none; transition-property: translate, opacity, visibility, overlay; } .sheet[data-keep] { contain: layout paint style; opacity: 1; } }
 /* Phones: blurring what lies behind a moving layer is the most expensive thing a page can ask of them. */
+/* Without the blur a see-through bar would show the words that pass under it. */
+@media (pointer: coarse) { header.bar-solid { background: var(--color-white); } }
 @media (pointer: coarse) { [class*="backdrop-blur"], .sheet::backdrop { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
   /* Parts far from the screen sleep: they cost nothing while a menu opens or the page scrolls. */
   .part { content-visibility: auto; }
