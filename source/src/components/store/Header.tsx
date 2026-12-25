@@ -22,9 +22,7 @@ export function Header({ announcement, menu: nav, langs, themes }: { langs: Lang
   useEffect(() => {
     let last = scrollY, edge = 40, at = 0;
     // Over the opening scene the bar stays clear, a white band would cut the picture.
-    const f = () => { const t = performance.now(); if (t - at > 700) { at = t; edge = Math.max(40, (() => { const e = document.querySelector<HTMLElement>("[data-home] section"); /* The film stands still until its end. From there its words move up, and must not run through a clear bar. */ return (e?.offsetHeight ?? 0) - (e?.matches("[data-film-box]") ? (e.firstElementChild as HTMLElement).offsetHeight - 8 : 90); })()); } setSolid(scrollY > edge); if (Math.abs(scrollY - last) > 6) { const off = scrollY > last && scrollY > 500; setAway(off); last = scrollY;
-      // A closed search or bag gives the focus back to its button up here. That alone must not hold the bar on the screen.
-      const on = document.activeElement; if (off && on instanceof HTMLElement && on.closest("header.no-print")) on.blur(); } };
+    const f = () => { const t = performance.now(); if (t - at > 700) { at = t; edge = Math.max(40, (document.querySelector<HTMLElement>("[data-home] section")?.offsetHeight ?? 0) - 90); } setSolid(scrollY > edge); if (Math.abs(scrollY - last) > 6) { setAway(scrollY > last && scrollY > 500); last = scrollY; } };
     f(); addEventListener("scroll", f, { passive: true });
     return () => removeEventListener("scroll", f);
   }, []);
@@ -38,7 +36,7 @@ export function Header({ announcement, menu: nav, langs, themes }: { langs: Lang
         {announcement && <p className={cx("lacquer overflow-hidden px-4 text-center text-[0.8rem] text-white transition-all duration-500", solid ? "max-h-0 py-0" : "max-h-16 py-2")}><T>{announcement}</T></p>}
         <div className={cx("shell flex items-center justify-between transition-all duration-500", solid ? "h-15" : "h-18")}>
           <button className={cx(icon, "-ml-2.5 lg:hidden")} aria-label={t("Open menu")} aria-expanded={menu} onClick={() => set({ menu: true })}><Menu size={21} /></button>
-          <Link href="/" aria-label={`${brand.name}, home`} className="min-h-6 lg:flex-1">{brand.headerOn !== false && <Logo max={200} scale={langs.length > 1 ? 1.08 : 1.2} />}</Link>
+          <Link href="/" aria-label={`${brand.name}, home`} className="min-h-6 lg:flex-1">{brand.headerOn !== false && <Logo max={170} />}</Link>
           <nav aria-label={t("Main")} className="hidden gap-5 lg:flex 2xl:gap-7">
             {nav.map(({ label: t, href: h }, i) => { const on = h === "/" ? path === "/" : path.startsWith(h); return <Link key={i} href={h} aria-current={on ? "page" : undefined} className={cx("relative py-2 text-[0.92rem] after:absolute after:inset-x-0 after:bottom-1 after:h-0.5 after:origin-left after:scale-x-0 after:bg-gold after:transition-transform after:duration-500 after:ease-silk hover:after:scale-x-100", on && "after:scale-x-100")}><T>{t}</T></Link>; })}
           </nav>
