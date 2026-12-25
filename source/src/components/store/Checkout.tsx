@@ -28,7 +28,7 @@ export function Checkout({ user, addresses, rules }: { rules: CheckoutRules; use
   // A returning guest finds the form filled in. It stays in this browser and is never sent anywhere by itself.
   useEffect(() => { if (first || user) return; try { const m = JSON.parse(localStorage.getItem("kt-me") ?? "null"); if (m) setA((o) => ({ ...o, ...m, notes: "" })); } catch { /* private mode */ } }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [picked, setPicked] = useState(first?.id ?? ""), [method, setMethod] = useState(""), [leaving, setLeaving] = useState(false), [spot, setSpot] = useState<Spot | null>(null), began = useRef(false);
-  const { quote, loading, error, retry } = useQuote(a.district, ready && lines.length > 0 && !leaving);
+  const { quote, loading, error, retry } = useQuote(a.district, ready && lines.length > 0 && !leaving), newest = useRef({ quote, loading }); newest.current = { quote, loading };
   useEffect(() => { const u = useShop.persist.onFinishHydration(() => setReady(true)); if (useShop.persist.hasHydrated()) setReady(true); return u; }, []);
   useEffect(() => {
     if (!quote) return;
@@ -36,9 +36,11 @@ export function Checkout({ user, addresses, rules }: { rules: CheckoutRules; use
     if (!began.current) { began.current = true; track("InitiateCheckout", { content_ids: quote.lines.map((l) => l.sku), contents: quote.lines.map((l) => ({ id: l.sku, quantity: l.quantity })), content_type: "product", num_items: quote.lines.reduce((s, l) => s + l.quantity, 0), currency: "BDT", value: quote.total }); }
   }, [quote, method]);
   const f = useForm(async () => {
-    if (!quote || loading) throw new ApiError("Your total is still updating. Try again in a moment.", 409);
+    // Pressed while the total is being worked out: wait for it. The order goes through only at the amount that stood on the screen when it was pressed.
+    let sum = quote; if (!quote || loading) { for (let i = 0; i < 80 && (newest.current.loading || !newest.current.quote); i++) await new Promise((r) => setTimeout(r, 100)); sum = newest.current.quote; if (!quote || !sum || newest.current.loading || sum.total !== quote.total) throw new ApiError("Your total is still updating. Try again in a moment.", 409); }
+    if (!sum) return;
     try {
-      const r = await api<{ redirect: string; placed: boolean }>("/api/checkout", "POST", { ...a, place: spot, device: rules.device ? await deviceInfo() : undefined, lines, coupon: quote.coupon?.code, method, expectedTotal: quote.total });
+      const r = await api<{ redirect: string; placed: boolean }>("/api/checkout", "POST", { ...a, place: spot, device: rules.device ? await deviceInfo() : undefined, lines, coupon: sum.coupon?.code, method, expectedTotal: sum.total });
       try { if (keep && !user) { const { notes: _, ...me } = a; localStorage.setItem("kt-me", JSON.stringify(me)); } else localStorage.removeItem("kt-me"); } catch { /* private mode */ }
       setLeaving(true); clear();
       if (r.redirect.startsWith("/")) router.push(r.redirect); else location.assign(r.redirect);
@@ -47,7 +49,7 @@ export function Checkout({ user, addresses, rules }: { rules: CheckoutRules; use
       throw e;
     }
   });
-  const bind = (k: keyof typeof a) => ({ name: k, value: a[k], error: f.fields[k], onChange: (e: React.ChangeEvent<HTMLInputElement>) => { setA({ ...a, [k]: e.target.value }); } });
+  const bind = (k: keyof typeof a) => ({ name: k, value: a[k], error: f.fields[k], onChange: (e: React.ChangeEvent<HTMLInputElement>) => { const v = e.target.value; setA((o) => ({ ...o, [k]: v })); } });
   if (leaving) return <div className="shell grid min-h-[60svh] place-items-center text-center"><p role="status" className="display-md"><T>Taking you to your order</T></p></div>;
   if (ready && !lines.length) return <div className="shell pt-14"><Empty title="There’s nothing to check out" body="Add something to your bag first."><Link href="/shop" className="btn btn-ink"><T>Browse the shop</T></Link></Empty></div>;
   if (error && !quote) return <div className="shell pt-14"><Empty title="We couldn’t load checkout" body={error}><button className="btn btn-ink" onClick={retry}><T>Try again</T></button></Empty></div>;
