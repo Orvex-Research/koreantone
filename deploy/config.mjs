@@ -84,7 +84,7 @@ try {
   // The shop's own colours and dark mode stand in the page itself, so not even a first visitor sees the standard ones flash by.
   const { themeCss, DEFAULT_THEME } = await import("./theme.mjs"), safe = (x) => JSON.stringify(x).replace(/</g, "\\u003c"), colours = `<script>window.KT_CSS = ${safe(themeCss({ ...DEFAULT_THEME, ...boot.settings?.brand }))}; window.KT_DISPLAY = ${safe(boot.settings?.display ?? {})};</script>`;
   for (const f of [...names.map((n) => `${n}.html`), ...Object.entries(pages).flatMap(([k, v]) => v.map((x) => `${k}/${x}.html`))]) edit(f, (h) => h.replace("<!--colours-->", () => colours));
-  if (!boot.settings?.site?.announcement) edit("index.html", (h) => h.replace('<u class="lacquer"></u>', ""));
+  if (!boot.settings?.site?.announcement) edit("index.html", (h) => h.replaceAll('<u class="lacquer"></u>', ""));
   // The blurred first picture shows the shop's own headline and photograph.
   const hero = (boot.home ?? []).find((x) => x.type === "HERO")?.content;
   if (hero?.film === false) edit("index.html", (h) => { const b = /<template id="bottle">([^]*?)<\/template>/.exec(h)?.[1]; return b ? h.replace(/(<div id="wait" aria-hidden="true">)[^]*?(<\/div>\n<script>)/, (_, x, y) => x + b + y) : h; });

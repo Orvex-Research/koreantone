@@ -13,6 +13,14 @@ export async function paint() {
   const icon = document.querySelector<HTMLLinkElement>("link[rel=icon]"); if (icon && b.icon && icon.dataset.of !== b.icon) icon.href = asset(b.icon);
 }
 /** The first visit has no saved colours, so the plain cover stays until everything is known. */
+/** Tries the water out, unseen on top of the blurred picture, before it starts. Changing over halfway would tear the effect apart. */
+async function pace(c: HTMLElement) {
+  const e = document.createElement("i"); e.style.cssText = "position:absolute;inset:0;z-index:9;opacity:.01"; c.append(e); e.animate([{ backdropFilter: "blur(44px) saturate(1.35)" }, { backdropFilter: "blur(20px) saturate(1.2)" }], { duration: 400, fill: "both" });
+  const t: number[] = []; await new Promise<void>((r) => { const f = (x: number) => { t.push(x); if (t.length < 9 && x - t[0]! < 450) requestAnimationFrame(f); else r(); }; requestAnimationFrame(f); }); e.remove();
+  const slow = t.length < 4 || (t.at(-1)! - t[2]!) / (t.length - 3) > 40; if (slow) document.documentElement.classList.add("calm");
+  // Slow twice in a row: this phone gets the lighter pages from now on, without being tried again.
+  try { const was = localStorage.getItem("kt-slow"); if (slow && was) { localStorage.setItem("kt-calm", "1"); localStorage.setItem("kt-lite", "1"); } else if (slow) localStorage.setItem("kt-slow", "1"); else localStorage.removeItem("kt-slow"); } catch { /* private mode */ }
+}
 export function uncover() {
   const c = document.getElementById("wait"); if (!c) return;
   const root = document.documentElement, calm = matchMedia("(prefers-reduced-motion: reduce)").matches || IS_ADMIN || "plain" in c.dataset;
@@ -20,12 +28,13 @@ export function uncover() {
   // The page is still being drawn at this moment. Starting now would skip half of the effect, so it waits for a quiet moment and the first picture.
   const w = window as unknown as { requestIdleCallback?: (f: () => void, o: object) => number }, quiet = new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => (w.requestIdleCallback ? w.requestIdleCallback(() => r(), { timeout: 900 }) : setTimeout(r, 150)))));
   const pic = document.querySelector<HTMLImageElement>("#main img"), seen = pic ? pic.decode().catch(() => {}) : null;
-  const phone = matchMedia("(pointer: coarse)").matches, lite = root.classList.contains("calm"), fog = c.querySelector<HTMLElement>(".fog");
-  // Weak phones: the same picture in three strengths, blurred once and then only faded.
-  const veils = lite && fog ? [7, 19].map((n) => { const v = fog.cloneNode(true) as HTMLElement; v.style.filter = `blur(${n}px) saturate(1.2)`; fog.before(v); return v; }) : []; if (veils.length) veils.push(fog!);
+  const phone = matchMedia("(pointer: coarse)").matches, fog = c.querySelector<HTMLElement>(".fog");
   // On the homepage the blurred picture stands for a moment first, so the eye has time to see it turn clear.
   const hold = c.querySelector(".aurora, .film") ? new Promise((r) => setTimeout(r, Math.max(0, 650 - performance.now()))) : null;
-  void Promise.all([hold, Promise.race([Promise.all([quiet, seen]), new Promise((r) => setTimeout(r, 1300))])]).then(() => {
+  void Promise.all([hold, Promise.race([Promise.all([quiet, seen]), new Promise((r) => setTimeout(r, 1300))]).then(() => (phone && !root.classList.contains("calm") ? pace(c) : undefined))]).then(async () => {
+    // Phones that cannot keep up: the same picture in three strengths, blurred once and then only faded.
+    const lite = root.classList.contains("calm"), veils = lite && fog ? [7, 19].map((n) => { const v = fog.cloneNode(true) as HTMLElement; v.style.filter = `blur(${n}px) saturate(1.2)`; fog.before(v); return v; }) : [];
+    if (veils.length) { veils.push(fog!); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); }
     // The drop lands: rings run outwards like a lens, the page behind them turns sharp and settles back into place.
     const d = document.createElement("div"); d.id = "drop"; d.setAttribute("aria-hidden", "true"); d.innerHTML = '<s></s><b class="drop-ring"></b><b class="drop-ring"></b><b class="drop-ring"></b>'; document.body.append(d);
     // What is on the page is already in its place: entrance effects of its own would make it vanish and come back.
@@ -34,8 +43,6 @@ export function uncover() {
     // Its own animation, next to the ones the page already has, so none of those starts over.
     const zoom = [{ scale: "1.2" }, { scale: "1" }], how: KeyframeAnimationOptions = { duration: 1200, delay: 40, fill: "both", easing: "cubic-bezier(0.3, 0.3, 0.2, 1)" };
     if (veils.length) { for (const f of veils) f.animate(zoom, how); const out = (e: HTMLElement, delay: number, duration: number) => e.animate([{ opacity: 1 }, { opacity: 0 }], { duration, delay, fill: "both", easing: "ease-in-out" }); out(veils[2]!, 60, 380); out(veils[1]!, 330, 340); out(c, 590, 440); }
-    // A phone that cannot keep up gets a short cut now, and after two such visits in a row the lighter opening for good.
-    else if (phone) { let n = 0, t0 = 0; const watch = (t: number) => { if (!n++) t0 = t; if (n < 9) return void requestAnimationFrame(watch); const slow = (t - t0) / 8 > 42; if (slow) d.classList.add("tired"); try { const was = localStorage.getItem("kt-slow"); if (slow && was) { localStorage.setItem("kt-calm", "1"); localStorage.setItem("kt-lite", "1"); } else if (slow) localStorage.setItem("kt-slow", "1"); else localStorage.removeItem("kt-slow"); } catch { /* private mode */ } }; requestAnimationFrame(watch); }
     let done: Promise<void> = Promise.resolve();
     const m = (phone && scrollY < 2 && document.querySelector<HTMLElement>("[data-home] .film-stage, [data-home] .aurora")) || document.querySelector<HTMLElement>("#main > *"); if (m) { m.style.transformOrigin = m.matches(".film-stage") ? "50% 50svh" : m.matches(".aurora") ? "50% 50%" : `50% calc(50svh + ${Math.round(scrollY)}px)`; const z = m.animate(zoom, how); done = z.finished.then(() => { z.cancel(); m.style.transformOrigin = ""; }, () => {}); } setTimeout(() => c.remove(), lite ? 1150 : 420);
     // Everything that measures the page does so again once it stands still.
