@@ -80,7 +80,7 @@ export function Qty({ value, onChange, max = 20, small, label = "Quantity" }: { 
 }
 
 /** Native dialog: focus trap, Escape and inert background come from the browser. */
-export function Dialog({ open, onClose, title, side = "center", children, className }: { open: boolean; onClose: () => void; title: string; side?: "center" | "right" | "left" | "top" | "full"; children: ReactNode; className?: string }) {
+export function Dialog({ open, onClose, title, side = "center", children, className, keep }: { /** Keeps its content ready while closed, so that opening only has to move it. */ keep?: boolean; open: boolean; onClose: () => void; title: string; side?: "center" | "right" | "left" | "top" | "full"; children: ReactNode; className?: string }) {
   const ref = useRef<HTMLDialogElement>(null), t = useT();
   useEffect(() => {
     const d = ref.current!;
@@ -88,7 +88,9 @@ export function Dialog({ open, onClose, title, side = "center", children, classN
       // Holding the page still makes the browser lay out all of it again. On phones that waits until the window has slid in.
       const hold = () => { if (d.open) document.documentElement.style.overflow = "hidden"; }; if (matchMedia("(pointer: coarse)").matches) setTimeout(hold, 480); else hold(); }
     if (!open && d.open) d.close();
-    return () => { if (open) { document.documentElement.style.overflow = ""; window.dispatchEvent(new Event("lenis:start")); } };
+    // Letting the page go lays it out again too, so that waits until the window has slid away.
+    const free = () => { if (!document.querySelector("dialog.sheet[open]")) document.documentElement.style.overflow = ""; };
+    return () => { if (open) { if (matchMedia("(pointer: coarse)").matches) setTimeout(free, 380); else document.documentElement.style.overflow = ""; window.dispatchEvent(new Event("lenis:start")); } };
   }, [open]);
   const pos = {
     center: "m-auto max-h-[92dvh] w-[min(64rem,94vw)] rounded-[28px]", right: "ml-auto mr-0 h-dvh max-h-none w-[min(29rem,100vw)] rounded-l-[28px]",
@@ -97,9 +99,9 @@ export function Dialog({ open, onClose, title, side = "center", children, classN
   const from = { center: "translate-y-6", right: "translate-x-full", left: "-translate-x-full", top: "-translate-y-full", full: "" }[side];
   const start = { center: "starting:open:translate-y-6", right: "starting:open:translate-x-full", left: "starting:open:-translate-x-full", top: "starting:open:-translate-y-full", full: "" }[side];
   return (
-    <dialog ref={ref} aria-label={t(title)} data-lenis-prevent onClose={(e) => { /* A window opened from inside this one, or a file chooser, reports its own closing here too. */ if (e.target === e.currentTarget) onClose(); }} onCancel={(e) => { if (e.target !== e.currentTarget) return; e.preventDefault(); onClose(); }} onClick={(e) => e.target === ref.current && onClose()}
+    <dialog ref={ref} aria-label={t(title)} data-lenis-prevent data-keep={keep || undefined} onClose={(e) => { /* A window opened from inside this one, or a file chooser, reports its own closing here too. */ if (e.target === e.currentTarget) onClose(); }} onCancel={(e) => { if (e.target !== e.currentTarget) return; e.preventDefault(); onClose(); }} onClick={(e) => e.target === ref.current && onClose()}
       className={cx("max-w-none overflow-y-auto overscroll-contain bg-white text-ink opacity-0 shadow-soft sheet transition-discrete duration-500 ease-silk open:translate-x-0 open:translate-y-0 open:opacity-100 starting:open:opacity-0 backdrop:bg-black/45 backdrop:opacity-0 backdrop:transition-discrete backdrop:duration-500 open:backdrop:opacity-100 open:backdrop:backdrop-blur-[3px] starting:open:backdrop:opacity-0", pos, from, start, className)}>
-      {open && children}
+      {(open || keep) && children}
     </dialog>
   );
 }

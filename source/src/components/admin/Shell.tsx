@@ -23,7 +23,8 @@ export const NAV: [string, Item[]][] = [
 export function Shell({ admin, unread: un, pending: pe, alerts, children }: { alerts: { ring: boolean; ringSeconds: number }; admin: { name: string; role: string; permissions: Permission[] }; unread: number; pending: number; children: React.ReactNode }) {
   const path = usePathname(), [open, setOpen] = useState(false), [[unread, pending], setCounts] = useState([un, pe]);
   useEffect(() => setCounts([un, pe]), [un, pe]);
-  useEffect(() => setOpen(false), [path]);
+  // The menu goes at the very press, the next page is drawn when it is gone.
+  useEffect(() => { const f = () => setOpen(false); f(); addEventListener("kt:leave", f); return () => removeEventListener("kt:leave", f); }, [path]);
   const nav = (
     <nav aria-label="Admin" className="space-y-6 pb-6">
       {NAV.map(([g, items]) => { const mine = items.filter(([, , , p]) => !p || admin.permissions.includes(p)); return mine.length ? (
@@ -41,7 +42,7 @@ export function Shell({ admin, unread: un, pending: pe, alerts, children }: { al
         <main className="mx-auto max-w-[88rem] px-4 py-7 md:px-8 md:py-10">{children}</main>
       </div>
       <OrderBell ring={alerts.ring} seconds={alerts.ringSeconds} onCounts={(a, b) => setCounts([a, b])} />
-      <Dialog open={open} onClose={() => setOpen(false)} title="Admin menu" side="left" className="w-[min(25rem,94vw)]! rounded-r-[28px]"><div className="lacquer flex min-h-full flex-col text-white">
+      <Dialog keep open={open} onClose={() => setOpen(false)} title="Admin menu" side="left" className="w-[min(25rem,94vw)]! rounded-r-[28px]"><div className="lacquer flex min-h-full flex-col text-white">
         <div className="sticky top-0 z-10 flex items-center gap-3 bg-[#0d1417]/85 px-5 py-3.5 backdrop-blur-md"><span className="min-w-0 flex-1"><Logo light /></span><button type="button" aria-label="Close" className="grid size-11 place-items-center rounded-full bg-white/12 text-white transition-colors hover:bg-white/25" onClick={() => setOpen(false)}><X size={20} /></button></div>
         <nav aria-label="Admin" className="flex-1 space-y-6 px-4 pb-6 pt-3">{NAV.map(([g, items]) => { const mine = items.filter(([, , , p]) => !p || admin.permissions.includes(p)); return mine.length ? (
           <div key={g}>{g && <p className="mb-2 px-1 font-serif text-[0.95rem] text-gold-soft">{g}</p>}<ul className="grid grid-cols-2 gap-2">{mine.map(([t, h, I]) => { const url = `/admin${h}`, on = h ? path.startsWith(url) : path === "/admin", n = h === "/notifications" ? unread : h === "/orders" ? pending : 0; return (

@@ -188,7 +188,9 @@
 .moved #main > .page-in, .moved .rise { animation: none; }
 /* Only movement and transparency: the graphics chip does both alone. Colours and shadows would be painted again for every frame. */
 .sheet { transition-property: translate, transform, opacity, display, overlay; will-change: translate; } .sheet::backdrop { transition-property: opacity, display, overlay; }
-@media (pointer: coarse) { .sheet { transition-duration: 0.34s; } .sheet::backdrop { transition-duration: 0.34s; touch-action: none; } .sheet .rise { animation: none; } }
+@media (pointer: coarse) { .sheet { transition-duration: 0.44s; transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1) !important; } .sheet:not([open]) { transition-duration: 0.32s; transition-timing-function: cubic-bezier(0.4, 0, 0.3, 1) !important; } .sheet::backdrop { transition-duration: 0.34s; touch-action: none; } .sheet .rise { animation: none; }
+  /* Menus stay laid out just off the screen, so a press only has to move them. */
+  .sheet[data-keep]:not([open]) { display: block; position: fixed; inset-block: 0; visibility: hidden; pointer-events: none; transition-property: translate, opacity, visibility, overlay; } .sheet[data-keep] { contain: layout paint style; opacity: 1; } }
 /* Phones: blurring what lies behind a moving layer is the most expensive thing a page can ask of them. */
 @media (pointer: coarse) { [class*="backdrop-blur"], .sheet::backdrop { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
   /* Parts far from the screen sleep: they cost nothing while a menu opens or the page scrolls. */

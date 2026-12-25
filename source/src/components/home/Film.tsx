@@ -23,26 +23,33 @@ export function Film({ c, shop }: { c: FilmContent; shop?: { slug: string; name:
   useEffect(() => {
     if (still) return;
     const el = box.current!, cv = view.current!, ctx = cv.getContext("2d", { alpha: false })!, phone = matchMedia("(pointer: coarse)").matches, tall = matchMedia("(max-width: 767px), (orientation: portrait)").matches, weak = document.documentElement.classList.contains("lite");
-    let top = 0, len = 1, now = -1, id = 0, gone = false, shown: ImageBitmap | null = null, seen = true;
+    const said: number[] = []; let calm: ReturnType<typeof setTimeout> | undefined, /** The picture that stands there in full quality. */ fine = -1, then = 0, top = 0, len = 1, now = -1, id = 0, gone = false, shown: ImageBitmap | null = null, seen = true;
     const place = () => (scrollY - top) / len, wake = () => { if (!id && !gone && seen) id = requestAnimationFrame(draw); };
-    const reel = new Reel(asset(`/scenes/bloom/${tall ? "tall" : "wide"}.bin?v=2`), tall ? (weak ? 9 : 16) : 12, wake);
-    const size = () => { top = el.getBoundingClientRect().top + scrollY; len = Math.max(1, el.offsetHeight - innerHeight); const r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, tall ? (weak ? 1.3 : 2) : 1.5), w = Math.round(cv.clientWidth * d), h = Math.round(cv.clientHeight * d); void r; if (w && (cv.width !== w || cv.height !== h)) { cv.width = w; cv.height = h; shown = null; } wake(); };
-    function draw() {
+    const line = (navigator as { connection?: { type?: string; effectiveType?: string } }).connection, dear = weak || line?.type === "cellular" || /2g|3g/.test(line?.effectiveType ?? "");
+    const base = asset(`/scenes/bloom/${tall ? "tall" : "wide"}`), reel = new Reel(`${base}.bin?v=4`, tall ? (weak ? 9 : 18) : 14, wake, dear ? 98 : Infinity);
+    const paint = (pic: ImageBitmap, best = !phone) => { const s = Math.max(cv.width / pic.width, cv.height / pic.height), w = pic.width * s, h = pic.height * s; ctx.imageSmoothingQuality = best ? "high" : "low"; // while a finger moves it, speed counts
+      ctx.drawImage(pic, (cv.width - w) * (tall ? 0.5 : 0.78), (cv.height - h) * (tall ? 0.62 : 0.5), w, h); };
+    const scale = (most: number) => { const d = Math.min(devicePixelRatio || 1, most), w = Math.round(cv.clientWidth * d), h = Math.round(cv.clientHeight * d); if (w && (cv.width !== w || cv.height !== h)) { cv.width = w; cv.height = h; shown = null; } };
+    const size = () => { top = el.getBoundingClientRect().top + scrollY; len = Math.max(1, el.offsetHeight - innerHeight); scale(tall ? (weak ? 1.3 : 3) : 2); if (!shown) fine = -1; wake(); };
+    function draw(t = performance.now()) {
       id = 0; const goal = Math.min(1, Math.max(0, place())), before = now;
       // The wheel of a mouse jumps, so the film glides after it. A finger is followed directly.
-      now = now < 0 ? goal : now + (goal - now) * (phone ? 0.42 : 0.16); if (Math.abs(goal - now) < 0.0004) now = goal;
-      words.current.forEach((e, i) => { if (!e) return; const o = fade(now, WHEN[i]!); e.style.opacity = o.toFixed(3); e.style.transform = `translate3d(0,${((1 - o) * (now < WHEN[i]![1] ? 26 : -26)).toFixed(1)}px,0)`; e.style.visibility = o < 0.02 ? "hidden" : ""; e.style.pointerEvents = o > 0.6 ? "" : "none"; });
+      now = now < 0 ? goal : now + (goal - now) * (1 - Math.exp(-Math.min(64, Math.max(4, t - then)) / (phone ? 45 : 110))); then = t; if (Math.abs(goal - now) < 0.0003) now = goal;
+      words.current.forEach((e, i) => { if (!e) return; const o = fade(now, WHEN[i]!), was = said[i]; said[i] = o; if (o === was && (o === 0 || o === 1)) return; e.style.opacity = o.toFixed(3); e.style.transform = `translate3d(0,${((1 - o) * (now < WHEN[i]![1] ? 26 : -26)).toFixed(1)}px,0)`; e.style.visibility = o < 0.02 ? "hidden" : ""; e.style.pointerEvents = o > 0.6 ? "" : "none"; });
       if (reel.count) {
-        const i = Math.round(film(now) * (reel.count - 1)), pic = reel.at(i, now >= before ? 1 : -1);
-        if (pic && pic !== shown) { shown = pic; const s = Math.max(cv.width / pic.width, cv.height / pic.height), w = pic.width * s, h = pic.height * s; ctx.imageSmoothingQuality = "high"; ctx.drawImage(pic, (cv.width - w) * (tall ? 0.5 : 0.78), (cv.height - h) * (tall ? 0.62 : 0.5), w, h); setLive(true); }
-        if (now !== goal || !reel.done(i)) wake();
+        // Even pictures exist in full quality too, so the film comes to rest on one of those.
+        const spot = film(now) * (reel.count - 1), rest = now === goal, i = Math.min(reel.count - 1, rest ? Math.round(spot / 2) * 2 : Math.round(spot)), pic = reel.at(i, now >= before ? 1 : -1);
+        if (!rest || fine !== i) { if (weak && fine >= 0) scale(1.3); if (!rest) fine = -1; if (pic && pic !== shown) { shown = pic; paint(pic); setLive(true); } }
+        clearTimeout(calm);
+        if (rest && fine !== i) calm = setTimeout(() => void reel.full(i, (k) => asset(`/scenes/bloom/full/${tall ? "tall" : "wide"}${String(k).padStart(3, "0")}.webp?v=4`)).then((b) => { if (!b || gone || id || now !== Math.min(1, Math.max(0, place())) || Math.round((film(now) * (reel.count - 1)) / 2) * 2 !== i) return; if (weak) scale(2.6); fine = i; shown = null; paint(b, true); cv.dataset.full = String(i); }, () => {}), 140);
+        if (!rest || !reel.done(i)) wake();
       } else if (now !== goal) wake();
     }
     const io = new IntersectionObserver(([e]) => { seen = e!.isIntersecting; wake(); }, { rootMargin: "20%" }), ro = new ResizeObserver(size); io.observe(el); ro.observe(el); size();
     addEventListener("scroll", wake, { passive: true }); addEventListener("resize", size); addEventListener("kt:arrived", size);
     // It is fetched right away, while the opening effect plays, so it is there for the first scroll. People who save data keep the photograph.
     if (!(navigator as { connection?: { saveData?: boolean } }).connection?.saveData) reel.load().catch(() => {});
-    return () => { gone = true; cancelAnimationFrame(id); reel.close(); io.disconnect(); ro.disconnect(); removeEventListener("scroll", wake); removeEventListener("resize", size); removeEventListener("kt:arrived", size); };
+    return () => { gone = true; cancelAnimationFrame(id); clearTimeout(calm); reel.close(); io.disconnect(); ro.disconnect(); removeEventListener("scroll", wake); removeEventListener("resize", size); removeEventListener("kt:arrived", size); };
   }, [still]);
   const text = "absolute inset-x-0 top-0";
   return (

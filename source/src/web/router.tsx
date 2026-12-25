@@ -10,12 +10,18 @@ let seen = spot; const tell = () => { seen = spot; subs.forEach((f) => f()); };
 export const useSpot = () => useSyncExternalStore(sub, () => seen);
 let show: (again: boolean, hash?: string, y?: number) => void = () => {};
 const file = (s: Spot) => (s.pathname.startsWith("/admin") ? "admin" : "store");
+/** On phones a menu slides out before the next page is drawn. Both at once would make it stick halfway. The data is asked for meanwhile, so nothing is lost. */
+let sliding: Promise<void> | null = null;
+function leaving() {
+  const open = matchMedia("(pointer: coarse)").matches && !!document.querySelector("dialog.sheet[open]"); dispatchEvent(new Event("kt:leave"));
+  if (open) { const mine = (sliding = new Promise<void>((r) => setTimeout(r, 370)).then(() => { if (sliding === mine) sliding = null; })); }
+}
 export function navigate(to: string, o: { replace?: boolean; scroll?: boolean } = {}) {
   const href = toHref(to), s = fromUrl(href), shown = hush(href);
   // Another site, the other half of this one, or a page opened straight from disk: an ordinary page load.
   if (!s || (file(s) === "admin") !== IS_ADMIN || location.protocol === "file:") return o.replace ? location.replace(href) : location.assign(href);
   if (!o.replace) { history.replaceState({ y: scrollY }, ""); const x = window as unknown as { KT_SHY?: number; gtag?: (...a: unknown[]) => void }; if (x.KT_SHY) x.gtag?.("set", { page_location: new URL(shown, document.baseURI).href }); history.pushState({ y: 0 }, "", shown); } else history.replaceState({ y: 0 }, "", shown);
-  spot = s; dispatchEvent(new Event("kt:leave")); if (s.pathname === seen.pathname) tell(); show(false, s.hash, o.scroll === false ? scrollY : 0);
+  spot = s; leaving(); if (s.pathname === seen.pathname) tell(); show(false, s.hash, o.scroll === false ? scrollY : 0);
 }
 /** A page whose data was already asked for while the pointer was still on its link. */
 let early: { key: string; at: number; v: Promise<ReactNode>; ready: boolean } | null = null;
@@ -85,8 +91,10 @@ export function Router({ build, fail, first, wait }: { wait?: (s: Spot) => React
     const run = async (again: boolean, hash = "", y = 0) => {
       const id = ++turnNo;
       let next: ReactNode; const at = spot, k = keyOf(at), pre = !again && early?.key === k && Date.now() - early.at < 8000 ? early : null; early = null;
-      if (begun && !again) { busy(true); if (!pre?.ready && at.pathname !== shown) { const w = wait?.(at); if (w) { tell(); set(w); shown = at.pathname; scrollTo({ top: 0, behavior: "instant" }); } } }
-      try { next = await (pre?.v ?? build(at, again)); }
+      const data = begun && !again && sliding ? (pre?.v ?? build(at, again)) : null; let got = false; data?.then(() => { got = true; }, () => {}); // asked for before the menu is gone
+      if (data) { busy(true); await sliding; if (id !== turnNo) return; }
+      if (begun && !again) { busy(true); if (!pre?.ready && !got && at.pathname !== shown) { const w = wait?.(at); if (w) { tell(); set(w); shown = at.pathname; scrollTo({ top: 0, behavior: "instant" }); } } }
+      try { next = await (data ?? pre?.v ?? build(at, again)); }
       catch (e) { if (id !== turnNo) return; if (e instanceof Go) return void navigate(e.to, { replace: true }); next = fail(e, () => void run(true)); }
       if (id !== turnNo) return;
       if (!again) busy(false); shown = at.pathname;
@@ -100,7 +108,7 @@ export function Router({ build, fail, first, wait }: { wait?: (s: Spot) => React
       if (!again) requestAnimationFrame(() => setTimeout(() => { const el = hash.length > 1 && document.getElementById(decodeURIComponent(hash.slice(1))); const l = (window as { __lenis?: { scrollTo(y: number, o: object): void } }).__lenis; if (el) el.scrollIntoView(); else if (l) l.scrollTo(y, { immediate: true, force: true }); else scrollTo({ top: y, behavior: "instant" }); }));
     };
     show = run; history.scrollRestoration = "manual";
-    const pop = (e: PopStateEvent) => { const s = here(), same = s.pathname + s.search === spot.pathname + spot.search; spot = s; dispatchEvent(new Event("kt:leave")); if (s.pathname === seen.pathname) tell(); if (!same) void run(false, s.hash, e.state?.y ?? 0); };
+    const pop = (e: PopStateEvent) => { const s = here(), same = s.pathname + s.search === spot.pathname + spot.search; spot = s; leaving(); if (s.pathname === seen.pathname) tell(); if (!same) void run(false, s.hash, e.state?.y ?? 0); };
     const click = (e: MouseEvent) => {
       if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const a = (e.target as Element).closest?.("a"); if (!a) return;

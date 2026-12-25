@@ -50,7 +50,7 @@ export function Header({ announcement, menu: nav, langs, themes }: { langs: Lang
           </div>
         </div>
       </header>
-      <Dialog open={menu} onClose={() => set({ menu: false })} title="Menu" side="left">
+      <Dialog keep open={menu} onClose={() => set({ menu: false })} title="Menu" side="left">
         <div className="flex min-h-full flex-col bg-[linear-gradient(170deg,var(--color-white),var(--color-blush)_70%)] px-6 pb-[max(1.75rem,env(safe-area-inset-bottom))] pt-5">
           <div className="flex items-center justify-between"><Logo /><CloseButton onClick={() => set({ menu: false })} className="-mr-2 bg-white/70" /></div>
           <nav aria-label={t("Mobile")} className="mt-7 border-t border-ink/10">{nav.map(({ label: t, href: h }, i) => { const on = h === "/" ? path === "/" : path.startsWith(h); return (
