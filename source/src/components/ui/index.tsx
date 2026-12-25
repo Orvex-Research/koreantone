@@ -86,11 +86,11 @@ export function Dialog({ open, onClose, title, side = "center", children, classN
     const d = ref.current!;
     if (open && !d.open) { d.showModal(); window.dispatchEvent(new Event("lenis:stop"));
       // Holding the page still makes the browser lay out all of it again. On phones that waits until the window has slid in.
-      const hold = () => { if (d.open) document.documentElement.style.overflow = "hidden"; }; if (matchMedia("(pointer: coarse)").matches) setTimeout(hold, 480); else hold(); }
+      const hold = () => { if (d.open) document.documentElement.style.overflow = "hidden"; }; if (matchMedia("(pointer: coarse)").matches) setTimeout(hold, 560); else hold(); }
     if (!open && d.open) d.close();
     // Letting the page go lays it out again too, so that waits until the window has slid away.
     const free = () => { if (!document.querySelector("dialog.sheet[open]")) document.documentElement.style.overflow = ""; };
-    return () => { if (open) { if (matchMedia("(pointer: coarse)").matches) setTimeout(free, 380); else document.documentElement.style.overflow = ""; window.dispatchEvent(new Event("lenis:start")); } };
+    return () => { if (open) { if (matchMedia("(pointer: coarse)").matches) setTimeout(free, 460); else document.documentElement.style.overflow = ""; window.dispatchEvent(new Event("lenis:start")); } };
   }, [open]);
   const pos = {
     center: "m-auto max-h-[92dvh] w-[min(64rem,94vw)] rounded-[28px]", right: "ml-auto mr-0 h-dvh max-h-none w-[min(29rem,100vw)] rounded-l-[28px]",

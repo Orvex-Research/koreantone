@@ -14,7 +14,7 @@ const file = (s: Spot) => (s.pathname.startsWith("/admin") ? "admin" : "store");
 let sliding: Promise<void> | null = null;
 function leaving() {
   const open = matchMedia("(pointer: coarse)").matches && !!document.querySelector("dialog.sheet[open]"); dispatchEvent(new Event("kt:leave"));
-  if (open) { const mine = (sliding = new Promise<void>((r) => setTimeout(r, 370)).then(() => { if (sliding === mine) sliding = null; })); }
+  if (open) { const mine = (sliding = new Promise<void>((r) => setTimeout(r, 430)).then(() => { if (sliding === mine) sliding = null; })); }
 }
 export function navigate(to: string, o: { replace?: boolean; scroll?: boolean } = {}) {
   const href = toHref(to), s = fromUrl(href), shown = hush(href);
@@ -101,7 +101,8 @@ export function Router({ build, fail, first, wait }: { wait?: (s: Spot) => React
       const pic = tapped, before = seen.pathname, turned = begun && !again && !IS_ADMIN && at.pathname !== before; tapped = null;
       if (turned) {
         const big = before.startsWith("/product/") ? document.querySelector<HTMLElement>("[data-zoom-to]") : null, from = at.pathname.startsWith("/product/") ? (pic?.isConnected ? pic : null) : inView(big) ? big : null;
-        swap(() => { tell(); set(next); }, y, hash, from, before);
+        // The browser draws a moment later. Whoever has pressed Back by then must not get this page on top of the one they asked for.
+        swap(() => { if (id !== turnNo) return; tell(); set(next); }, y, hash, from, before);
       } else if (!begun && y) { flushSync(() => set(next)); scrollTo({ top: y, behavior: "instant" }); }
       else { if (seen !== at) tell(); startTransition(() => set(next)); }
       if (!begun) { begun = true; first?.(); }

@@ -1,9 +1,10 @@
 /** Plays a packed film (see film.mjs) by hand: any picture, forwards or back, as fast as a finger moves. */
-type Head = { n: number; w: number; h: number; order: number[]; size: number[]; /** How many full-quality pictures there are, one for every second picture. */ full: number };
+type Head = { n: number; w: number; h: number; order: number[]; size: number[]; /** How many full-quality pictures there are, one for every second picture. */ full: number; /** The colour of the wall behind each picture. */ sky: string[] };
 export class Reel {
   private head: Head | null = null; private raw: (Blob | null)[] = []; private ready = new Map<number, ImageBitmap>(); private busy = new Set<number>(); private off = new AbortController();
   /** `keep` is how many opened pictures stay in memory. They are large. */
   constructor(private url: string, private keep: number, private news: () => void, /** Stops after this many pictures, for expensive connections. */ private most = Infinity) {}
+  sky(i: number) { return this.head?.sky[i]; }
   get count() { return this.head?.n ?? 0; }
   async load() {
     const r = await fetch(this.url, { signal: this.off.signal, priority: "low" } as RequestInit); if (!r.ok || !r.body) throw new Error(`film ${r.status}`);
