@@ -17,24 +17,16 @@ export class Reel {
       if (more) this.news(); if (k >= this.most) { void read.cancel(); break; }
     }
   }
-  private sharp = new Map<number, ImageBitmap>(); private asked = new Set<number>();
-  /** The picture in full quality. Fetched only when asked for. */
-  async full(i: number, url: (k: number) => string): Promise<ImageBitmap | null> {
-    const k = Math.round(i / 2), n = this.head?.full ?? 0; if (k >= n || this.asked.has(k)) return this.sharp.get(k) ?? null; this.asked.add(k);
-    const r = await fetch(url(k), { signal: this.off.signal }).catch(() => null); if (!r?.ok) { this.asked.delete(k); return null; }
-    const b = await createImageBitmap(await r.blob()); if (this.off.signal.aborted) { b.close(); return null; }
-    this.sharp.set(k, b); for (const o of [...this.sharp.keys()].slice(0, -3)) { this.sharp.get(o)!.close(); this.sharp.delete(o); this.asked.delete(o); } return b;
-  }
   private nearest(i: number, has: (k: number) => boolean) { for (let d = 0; d < this.count; d++) { if (has(i - d)) return i - d; if (has(i + d)) return i + d; } return -1; }
   /** The best picture there is for place `i`, and a request for the ones that come next in this direction. */
-  at(i: number, way: number): ImageBitmap | null {
+  at(i: number, way: number, /** How many pictures it moves on each time. */ pace = 1): ImageBitmap | null {
     if (!this.head) return null; const want: number[] = [];
-    for (const d of [0, 1, 2, 3, 4, 6, 8, -1]) { const k = this.nearest(Math.min(this.count - 1, Math.max(0, i + d * way)), (x) => !!this.raw[x]); if (k >= 0 && !want.includes(k)) want.push(k); }
+    const s = Math.max(1, Math.round(pace)); for (const d of [0, s, 2 * s, 3 * s, 4 * s, 5 * s, 1, -1]) { const k = this.nearest(Math.min(this.count - 1, Math.max(0, i + d * way)), (x) => !!this.raw[x]); if (k >= 0 && !want.includes(k)) want.push(k); }
     for (const k of want) if (!this.ready.has(k) && !this.busy.has(k) && this.busy.size < 3) { this.busy.add(k); createImageBitmap(this.raw[k]!).then((b) => { this.busy.delete(k); if (this.off.signal.aborted) return b.close(); this.ready.set(k, b); this.news(); }, () => { this.busy.delete(k); }); }
     if (this.ready.size > this.keep) for (const k of [...this.ready.keys()].sort((a, b) => Math.abs(b - i) - Math.abs(a - i)).slice(0, this.ready.size - this.keep)) { this.ready.get(k)!.close(); this.ready.delete(k); }
     const best = this.nearest(i, (x) => this.ready.has(x)); return best < 0 ? null : this.ready.get(best)!;
   }
   /** True once the exact picture for `i` can be shown, or nothing better is on its way. */
   done(i: number) { return !this.busy.size && (this.ready.has(i) || (!!this.head && !this.raw[i])); }
-  close() { this.off.abort(); for (const b of [...this.ready.values(), ...this.sharp.values()]) b.close(); this.ready.clear(); this.sharp.clear(); }
+  close() { this.off.abort(); for (const b of this.ready.values()) b.close(); this.ready.clear(); }
 }

@@ -208,12 +208,13 @@
 .film .btn-line { border-color: color-mix(in srgb, var(--color-ink) 45%, transparent); }
 @media (max-width: 767px), (orientation: portrait) {
   /* Measured by the screen as it is while the address bar shows (svh), here and in the blurred first picture. So the flower stands in one place, whole, from the first moment. */
-  .film { --pic: min(120vw, 60svh); --up: 4svh; } .film-stage::after { inset: calc(100svh - var(--up) - 12svh) 0 0; height: auto; background: linear-gradient(rgb(226 204 216 / 0), #e2ccd8 12svh); }
-  .film-pic { inset: calc(100svh - var(--up) - var(--pic)) 0 auto; height: var(--pic); -webkit-mask: linear-gradient(#0000, #000 9%); mask: linear-gradient(#0000, #000 9%); } .film-first { object-position: 50% 62%; }
-  .film-text { align-items: flex-start; padding-top: clamp(8rem, 15svh, 10.5rem); } .film-text > div { width: 100%; }
+  .film { --pic: min(128vw, 63svh); --up: 9svh; --strip: 0rem; } .film.strip { --strip: 2.2rem; } .film-stage { background: #e0cbd7; } .film-stage::after { inset: calc(100svh - var(--up) - 12svh) 0 0; height: auto; background: linear-gradient(rgb(226 204 216 / 0), #e2ccd8 12svh); }
+  .film-pic { inset: calc(100svh - var(--up) - var(--pic)) 0 auto; height: var(--pic); } .film-pic::after { content: ""; position: absolute; inset: -1px 0 auto; height: 10%; background: linear-gradient(#e0cbd7, rgb(224 203 215 / 0)); } .film-first { object-position: 50% 62%; }
+  .film-text { align-items: flex-start; padding-top: calc(clamp(4.4rem, 8.6svh, 6.5rem) + var(--strip)); } .film-text > div { width: 100%; }
   .film-title { font-size: min(10.4vw, 6.4svh, 5rem); } .film .btn { padding-inline: 1.15rem; font-size: 0.82rem; white-space: nowrap; } .film-step { font-size: clamp(2rem, min(10vw, 5.8svh), 4.4rem); } .film-body { font-size: clamp(0.95rem, 1.9svh, 1.2rem); line-height: 1.5; max-width: 30rem; margin-top: 0.7rem; }
 }
-@media (max-width: 767px) and (max-height: 720px) { .film { --pic: min(118vw, 57svh); --up: 1.5svh; } .film-title { font-size: min(10vw, 6.2svh); } .film-step { font-size: min(9vw, 5.8svh); } .film-text { padding-top: 8rem; } }
+@media (max-width: 767px) and (max-height: 720px) { .film { --pic: min(122vw, 61svh); --up: 6svh; } .film.strip { --up: 2svh; } .film-title { font-size: min(10vw, 6.2svh); } .film-step { font-size: min(9vw, 5.8svh); } }
+@media (max-width: 389px) { .film.strip { --strip: 3.4rem; --pic: 56svh; --up: 0svh; } }
 .pieces { background: linear-gradient(#e2ccd8, color-mix(in srgb, #e2ccd8 45%, var(--color-white)) 45%, var(--color-white)); }
 html[data-theme=dark] .pieces { background: linear-gradient(#e2ccd8, var(--color-white) 14rem); }
 .hero-ring { border: 1px solid color-mix(in srgb, var(--color-gold) 60%, transparent); box-shadow: inset 0 0 90px color-mix(in srgb, var(--color-white) 65%, transparent), 0 0 0 26px color-mix(in srgb, var(--color-white) 16%, transparent); }

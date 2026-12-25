@@ -24,7 +24,8 @@ async function pace(c: HTMLElement) {
 export function uncover() {
   const c = document.getElementById("wait"); if (!c) return;
   const root = document.documentElement, calm = matchMedia("(prefers-reduced-motion: reduce)").matches || IS_ADMIN || "plain" in c.dataset;
-  if (calm) { c.style.transition = "opacity .4s"; c.style.opacity = "0"; c.style.pointerEvents = "none"; return void setTimeout(() => { c.remove(); window.dispatchEvent(new Event("kt:arrived")); }, 420); }
+  // What is on the page has come in under the veil. Without this its entrance would play once more when the veil is taken away.
+  if (calm) { c.style.transition = "opacity .4s"; c.style.opacity = "0"; c.style.pointerEvents = "none"; return void setTimeout(() => { document.querySelectorAll<HTMLElement>(".rise").forEach((e) => { e.style.animation = "none"; }); c.remove(); window.dispatchEvent(new Event("kt:arrived")); }, 420); }
   // The page is still being drawn at this moment. Starting now would skip half of the effect, so it waits for a quiet moment and the first picture.
   const w = window as unknown as { requestIdleCallback?: (f: () => void, o: object) => number }, quiet = new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => (w.requestIdleCallback ? w.requestIdleCallback(() => r(), { timeout: 900 }) : setTimeout(r, 150)))));
   const pic = document.querySelector<HTMLImageElement>("#main img"), seen = pic ? pic.decode().catch(() => {}) : null;

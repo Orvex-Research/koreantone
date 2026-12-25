@@ -19,8 +19,8 @@ const film = (p: number) => { for (let i = 1; i < PATH.length; i++) { const [b, 
 const fade = (p: number, w: readonly [number, number, number, number]) => Math.min(1, Math.max(0, p < w[1] ? (p - w[0]) / (w[1] - w[0]) : (w[3] - p) / (w[3] - w[2])));
 
 /** The opening of the homepage: a flower opens while one scrolls, a jar rises from it and shows what is inside. */
-export function Film({ c, shop }: { c: FilmContent; shop?: { slug: string; name: string } | null }) {
-  const t = useT(), box = useRef<HTMLElement>(null), view = useRef<HTMLCanvasElement>(null), words = useRef<(HTMLDivElement | null)[]>([]), [live, setLive] = useState(false), [tall, setTall] = useState(() => matchMedia(TALL).matches), [still] = useState(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
+export function Film({ c, shop, strip }: { /** There is a line of news above the menu. */ strip?: boolean; c: FilmContent; shop?: { slug: string; name: string } | null }) {
+  const t = useT(), box = useRef<HTMLElement>(null), view = useRef<HTMLCanvasElement>(null), sharp = useRef<HTMLImageElement>(null), words = useRef<(HTMLDivElement | null)[]>([]), [live, setLive] = useState(false), [tall, setTall] = useState(() => matchMedia(TALL).matches), [still] = useState(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
   const lines = t(c.title).split("\n").filter(Boolean), steps = (c.steps ?? []).slice(0, 3);
   useEffect(() => { document.documentElement.dataset.film = ""; return () => { delete document.documentElement.dataset.film; }; }, []);
   // A turned phone or a window made narrow gets the other film.
@@ -30,23 +30,24 @@ export function Film({ c, shop }: { c: FilmContent; shop?: { slug: string; name:
     const el = box.current!, cv = view.current!, ctx = cv.getContext("2d", { alpha: false })!, phone = matchMedia("(pointer: coarse)").matches, weak = document.documentElement.classList.contains("lite");
     const said: number[] = []; let calm: ReturnType<typeof setTimeout> | undefined, /** The picture that stands there in full quality. */ fine = -1, then = 0, top = 0, len = 1, now = -1, id = 0, gone = false, shown: ImageBitmap | null = null, seen = true;
     const place = () => (scrollY - top) / len, wake = () => { if (!id && !gone && seen) id = requestAnimationFrame(draw); };
-    const line = (navigator as { connection?: { type?: string; effectiveType?: string } }).connection, dear = weak || line?.type === "cellular" || /2g|3g/.test(line?.effectiveType ?? "");
-    const base = asset(`/scenes/bloom/${tall ? "tall" : "wide"}`), reel = new Reel(`${base}.bin?v=4`, tall ? (weak ? 9 : 18) : 14, wake, dear ? 98 : Infinity);
+    const line = (navigator as { connection?: { type?: string; effectiveType?: string } }).connection, light = weak || line?.type === "cellular" || line?.effectiveType !== undefined && line.effectiveType !== "4g";
+    // Weak phones and mobile data get smaller pictures, but all of them: with every second one left out the film moves in steps. Resting always shows full quality.
+    const reel = new Reel(asset(`/scenes/bloom/${tall ? (light ? "small" : "tall") : "wide"}.bin?v=5`), tall ? (weak ? 14 : 18) : 14, wake, /2g/.test(line?.effectiveType ?? "") ? 98 : Infinity);
     const paint = (pic: ImageBitmap, best = !phone) => { const s = Math.max(cv.width / pic.width, cv.height / pic.height), w = pic.width * s, h = pic.height * s; ctx.imageSmoothingQuality = best ? "high" : "low"; // while a finger moves it, speed counts
       ctx.drawImage(pic, (cv.width - w) * (tall ? 0.5 : 0.78), (cv.height - h) * (tall ? 0.62 : 0.5), w, h); };
     const scale = (most: number) => { const d = Math.min(devicePixelRatio || 1, most), w = Math.round(cv.clientWidth * d), h = Math.round(cv.clientHeight * d); if (w && (cv.width !== w || cv.height !== h)) { cv.width = w; cv.height = h; shown = null; } };
-    const size = () => { top = el.getBoundingClientRect().top + scrollY; len = Math.max(1, el.offsetHeight - innerHeight); scale(tall ? (weak ? 1.3 : 3) : 2); if (!shown) fine = -1; wake(); };
+    const size = () => { top = el.getBoundingClientRect().top + scrollY; len = Math.max(1, el.offsetHeight - innerHeight); scale(tall ? (weak ? 1.75 : 3) : 2); wake(); };
     function draw(t = performance.now()) {
       id = 0; const goal = Math.min(1, Math.max(0, place())), before = now;
       // The wheel of a mouse jumps, so the film glides after it. A finger is followed directly.
-      now = now < 0 ? goal : now + (goal - now) * (1 - Math.exp(-Math.min(64, Math.max(4, t - then)) / (phone ? 45 : 110))); then = t; if (Math.abs(goal - now) < 0.0003) now = goal;
+      now = now < 0 ? goal : now + (goal - now) * (1 - Math.exp(-Math.min(64, Math.max(4, t - then)) / (phone ? 95 : 110))); then = t; if (Math.abs(goal - now) < 0.0003) now = goal;
       words.current.forEach((e, i) => { if (!e) return; const o = fade(now, WHEN[i]!), was = said[i]; said[i] = o; if (o === was && (o === 0 || o === 1)) return; e.style.opacity = o.toFixed(3); e.style.transform = `translate3d(0,${((1 - o) * (now < WHEN[i]![1] ? 26 : -26)).toFixed(1)}px,0)`; e.style.visibility = o < 0.02 ? "hidden" : ""; e.style.pointerEvents = o > 0.6 ? "" : "none"; });
       if (reel.count) {
         // Even pictures exist in full quality too, so the film comes to rest on one of those.
-        const spot = film(now) * (reel.count - 1), rest = now === goal, i = Math.min(reel.count - 1, rest ? Math.round(spot / 2) * 2 : Math.round(spot)), pic = reel.at(i, now >= before ? 1 : -1);
-        if (!rest || fine !== i) { if (weak && fine >= 0) scale(1.3); if (!rest) fine = -1; if (pic && pic !== shown) { shown = pic; paint(pic); setLive(true); } }
-        clearTimeout(calm);
-        if (rest && fine !== i) calm = setTimeout(() => void reel.full(i, (k) => asset(`/scenes/bloom/full/${tall ? "tall" : "wide"}${String(k).padStart(3, "0")}.webp?v=4`)).then((b) => { if (!b || gone || id || now !== Math.min(1, Math.max(0, place())) || Math.round((film(now) * (reel.count - 1)) / 2) * 2 !== i) return; if (weak) scale(2.6); fine = i; shown = null; paint(b, true); cv.dataset.full = String(i); }, () => {}), 140);
+        const spot = film(now) * (reel.count - 1), rest = now === goal, i = Math.min(reel.count - 1, rest ? Math.round(spot / 2) * 2 : Math.round(spot)), pic = reel.at(i, now >= before ? 1 : -1, Math.abs(film(now) - film(Math.max(0, before))) * (reel.count - 1));
+        if (pic && pic !== shown) { shown = pic; paint(pic); setLive(true); }
+        const top = sharp.current; clearTimeout(calm); if (!rest && fine >= 0 && top) { fine = -1; top.style.transition = "none"; top.style.opacity = "0"; }
+        if (rest && fine !== i && top) calm = setTimeout(() => { const src = asset(`/scenes/bloom/full/${tall ? "tall" : "wide"}${String(i / 2).padStart(3, "0")}.webp?v=4`); if (top.getAttribute("src") !== src) top.src = src; top.decode().then(() => { if (gone || id || top.getAttribute("src") !== src || Math.abs(place() - now) > 0.002 && now > 0 && now < 1) return; fine = i; top.style.transition = "opacity .22s"; top.style.opacity = "1"; top.dataset.full = String(i); }, () => {}); }, 160);
         if (!rest || !reel.done(i)) wake();
       } else if (now !== goal) wake();
     }
@@ -58,10 +59,10 @@ export function Film({ c, shop }: { c: FilmContent; shop?: { slug: string; name:
   }, [still, tall]);
   const text = "absolute inset-x-0 top-0";
   return (
-    <section ref={box} data-film-box aria-label={t("Introduction")} className={cx("film relative", !still && "h-[430lvh] md:h-[480lvh]")}>
+    <section ref={box} data-film-box aria-label={t("Introduction")} className={cx("film relative", strip && "strip", !still && "h-[250lvh] md:h-[340lvh]")}>
       <div data-stage className="film-stage sticky top-0 h-lvh min-h-[34rem] overflow-hidden">
         <div className="film-pic"><picture><source media={TALL} srcSet={asset("/scenes/bloom/tall.webp")} /><img src={asset("/scenes/bloom/wide.webp")} alt="" width={1920} height={1080} fetchPriority="high" className={cx("film-first", live && "opacity-0")} /></picture>
-          {!still && <canvas ref={view} aria-hidden className={cx("absolute inset-0 size-full", !live && "opacity-0")} />}</div>
+          {!still && <canvas ref={view} aria-hidden className={cx("absolute inset-0 size-full", !live && "opacity-0")} />}{!still && <img ref={sharp} alt="" aria-hidden className="film-first" style={{ opacity: 0 }} />}</div>
         <div className="film-text shell">
           <div className="relative">
             <div ref={(e) => { words.current[0] = e; }}>
