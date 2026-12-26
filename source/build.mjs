@@ -103,8 +103,8 @@ ${PRIVATE.has(n) ? '<meta name="robots" content="noindex">\n' : ""}<meta propert
 <meta property="og:description" content="${(d ?? D).replace(/&/g, "&amp;")}">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://koreantone.com/scenes/hero.webp">
-<link rel="icon" href="icons/icon-48.png">
-<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="data:,">
+<script>/* The icon saved last in the admin wins over the one this page was made with, before the browser shows any. */(function (l) { try { var i = JSON.parse(localStorage.getItem("kt-boot")).settings.brand.icon; if (i && i !== l.dataset.of) { l.removeAttribute("type"); l.removeAttribute("sizes"); l.href = i.replace(/^\\/(?!\\/)/, ""); } } catch (e) {} })(document.querySelector("link[rel=icon]"));</script>
 <link rel="manifest" href="manifest.json">
 <link rel="preload" as="script" href="js/${admin ? "admin" : "store"}.js?v=${ver}">
 ${n === "index" ? `<link rel="preload" as="script" fetchpriority="low" href="js/3d.js?v=${ver}">\n` : ""}${admin ? "" : ["normal", "italic"].map((x) => `<link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/playfair-display-latin-wght-${x}.woff2">\n`).join("")}<link rel="stylesheet" href="css/style.css?v=${ver}">

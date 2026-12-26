@@ -11,13 +11,13 @@ export const useBrand = () => useContext(Ctx).brand;
 /** Button texts from the admin, in the reader's language. */
 export function useLabels() { const { labels } = useContext(Ctx), t = useT(); return useMemo(() => Object.fromEntries(Object.entries(labels).map(([k, v]) => [k, t(v)])) as Labels, [labels, t]); }
 
-/** The uploaded logo, or the store name in the headline typeface until there is one. `light` is for dark backgrounds. */
+/** The uploaded logo, or the store name in the headline typeface until there is one. `light` is for places that are always dark. Everywhere else dark mode takes the logo for dark backgrounds by itself. */
 export function Logo({ light, className, max = 200, scale = 1 }: { light?: boolean; className?: string; max?: number; scale?: number }) {
-  const b = useBrand(), src = light ? b.logoLight : b.logo, ratio = light ? b.ratioLight : b.ratio;
+  const b = useBrand(), src = light ? b.logoLight : b.logo;
   if (!src) return <span className={cx("whitespace-nowrap font-serif leading-none tracking-[-0.03em]", light && "text-white", className)} style={{ fontSize: `clamp(1rem, ${5.1 * scale}vw, ${1.35 * scale}rem)` }}>{b.name}</span>;
-  const h = Math.min(b.height * scale, max / ratio);
-  // eslint-disable-next-line @next/next/no-img-element -- already sized and compressed by /identity
-  return <img src={src} alt={b.name} width={Math.round(h * ratio)} height={Math.round(h)} style={{ height: h, width: h * ratio }} className={cx("block max-w-none", className)} />;
+  const one = (s: string, ratio: number, when: string) => { const h = Math.min(b.height * scale, max / ratio); return <img key={when} src={s} alt={b.name} width={Math.round(h * ratio)} height={Math.round(h)} style={{ height: h, width: h * ratio }} className={cx("max-w-none", when, className)} />; };
+  if (light || !b.logoLight || b.logoLight === src) return one(src, light ? b.ratioLight : b.ratio, "block");
+  return <>{one(src, b.ratio, "logo-day")}{one(b.logoLight, b.ratioLight, "logo-night")}</>;
 }
 /** The footer can carry its own logo, drawn as it was uploaded. */
 export function FooterLogo() { const { brand: b } = useContext(Ctx); if (b.footerOn === false) return null; if (!b.footer) return <Logo light scale={1.25} max={260} />; const h = Math.min(b.height * 1.5, 260 / b.footer.ratio); return <img src={b.footer.src} alt={b.name} style={{ height: h, width: h * b.footer.ratio }} className="block max-w-none" />; }

@@ -26,6 +26,7 @@ export function Shell({ admin, unread: un, pending: pe, alerts, children }: { al
   useEffect(() => setCounts([un, pe]), [un, pe]);
   // The menu goes at the very press, the next page is drawn when it is gone.
   useEffect(() => { const f = () => setOpen(false); f(); addEventListener("kt:leave", f); return () => removeEventListener("kt:leave", f); }, [path]);
+  useEffect(() => { const m = matchMedia("(min-width: 1024px)"), f = () => { if (m.matches) setOpen(false); }; m.addEventListener("change", f); return () => m.removeEventListener("change", f); }, []);
   const nav = (
     <nav aria-label="Admin" className="space-y-6 pb-6">
       {NAV.map(([g, items]) => { const mine = items.filter(([, , , p]) => !p || admin.permissions.includes(p)); return mine.length ? (

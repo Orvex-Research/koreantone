@@ -29,6 +29,8 @@ export function Header({ announcement, menu: nav, langs, themes }: { langs: Lang
     return () => removeEventListener("scroll", f);
   }, []);
   useEffect(() => { const f = () => set({ menu: false }); f(); addEventListener("kt:leave", f); return () => removeEventListener("kt:leave", f); }, [path, set]);
+  // The phone menu has no place on a wide screen: a turned tablet, or a window made larger, closes it.
+  useEffect(() => { const m = matchMedia("(min-width: 1024px)"), f = () => { if (m.matches) set({ menu: false }); }; m.addEventListener("change", f); return () => m.removeEventListener("change", f); }, [set]);
   const home = path === "/", icon = "relative grid size-11 place-items-center rounded-full transition-colors hover:bg-ink/6";
   const Badge = ({ n }: { n: number }) => (n ? <span className="absolute right-0.5 top-0.5 grid min-w-[1.1rem] place-items-center rounded-full bg-ink px-1 text-[0.66rem] font-bold leading-[1.1rem] text-white">{n}</span> : null);
   return (
@@ -38,7 +40,7 @@ export function Header({ announcement, menu: nav, langs, themes }: { langs: Lang
         {announcement && <p className={cx("lacquer overflow-hidden px-4 text-center text-[0.8rem] text-white transition-all duration-500", solid ? "max-h-0 py-0" : "max-h-16 py-2")}><T>{announcement}</T></p>}
         <div className={cx("shell flex items-center justify-between transition-all duration-500", solid ? "h-15" : "h-18")}>
           <button className={cx(icon, "-ml-2.5 lg:hidden")} aria-label={t("Open menu")} aria-expanded={menu} onClick={() => set({ menu: true })}><Menu size={21} /></button>
-          <Link href="/" aria-label={`${brand.name}, home`} className="min-h-6 lg:flex-1">{brand.headerOn !== false && <Logo max={200} scale={langs.length > 1 ? 1.08 : 1.2} />}</Link>
+          <Link href="/" aria-label={`${brand.name}, home`} className="mr-auto min-h-6 pl-1 lg:mr-0 lg:flex-1 lg:pl-0">{brand.headerOn !== false && <Logo max={200} scale={langs.length > 1 ? 1.08 : 1.2} />}</Link>
           <nav aria-label={t("Main")} className="hidden gap-5 lg:flex 2xl:gap-7">
             {nav.map(({ label: t, href: h }, i) => { const on = h === "/" ? path === "/" : path.startsWith(h); return <Link key={i} href={h} aria-current={on ? "page" : undefined} className={cx("relative py-2 text-[0.92rem] after:absolute after:inset-x-0 after:bottom-1 after:h-0.5 after:origin-left after:scale-x-0 after:bg-gold after:transition-transform after:duration-500 after:ease-silk hover:after:scale-x-100", on && "after:scale-x-100")}><T>{t}</T></Link>; })}
           </nav>

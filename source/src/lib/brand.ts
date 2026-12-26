@@ -27,6 +27,6 @@ const mark = cached("mark", async (u: string): Promise<Mark | null> => {
   } catch { return null; }
 });
 export const getBrand = async (): Promise<BrandView> => {
-  const [b, site] = await Promise.all([getSetting("brand"), getSetting("site")]), get = (u: string | null) => (u ? mark(u) : null), [a, l, f, w] = await Promise.all([get(b.logo), get(b.logoLight), get(b.footerLogo), get(b.bottomImage)]);
+  const [b, site] = await Promise.all([getSetting("brand"), getSetting("site")]), get = (u: string | null) => (u ? mark(u) : null), [a, l, f, w] = await Promise.all([get(b.logo), get(b.logoLight), /* The footer is always dark. The ordinary logo chosen for it again would vanish there, so the one for dark backgrounds stands in. */ get(b.footerLogo === b.logo ? null : b.footerLogo), get(b.bottomImage)]);
   return { name: site.name, logo: a?.src ?? null, logoLight: l?.src ?? a?.white ?? null, ratio: a?.ratio ?? 0, ratioLight: l?.ratio ?? a?.ratio ?? 0, height: b.logoHeight, line1: b.labelLine1, line2: b.labelLine2, v: "", headerOn: b.headerOn, footerOn: b.footerOn, footer: f && { src: f.src, ratio: f.ratio }, bottomOn: b.bottomOn, bottom: w && { src: w.src, ratio: w.ratio } };
 };
