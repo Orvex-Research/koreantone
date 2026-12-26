@@ -21,6 +21,12 @@ async function pace(c: HTMLElement) {
   // Slow twice in a row: this phone gets the lighter pages from now on, without being tried again.
   try { const was = localStorage.getItem("kt-slow"); if (slow && was) { localStorage.setItem("kt-calm", "1"); localStorage.setItem("kt-lite", "1"); } else if (slow) localStorage.setItem("kt-slow", "1"); else localStorage.removeItem("kt-slow"); } catch { /* private mode */ }
 }
+/** The page as it stands behind the veil, to be shown out of focus. The bar at the top keeps its room but is left out, it does not move with the page. */
+function likeness() {
+  const v = document.createElement("div"), body = document.createElement("div"), main = document.getElementById("main"); v.className = "fog veil"; v.inert = true; body.style.transform = `translateY(${-Math.round(scrollY)}px)`; v.append(body);
+  for (const e of [main?.parentElement?.querySelector("header"), main]) { if (!e) continue; const c = e.cloneNode(true) as HTMLElement; c.querySelectorAll("video, canvas, iframe, script, dialog").forEach((x) => x.remove()); for (const x of [c, ...c.querySelectorAll<HTMLElement>("[id]")]) x.removeAttribute("id"); if (e !== main) c.style.visibility = "hidden"; c.querySelectorAll<HTMLElement>(".rise").forEach((x) => { x.style.animation = "none"; }); if (e === main) for (const x of c.children) (x as HTMLElement).style.animation = "none"; body.append(c); }
+  return v;
+}
 export function uncover() {
   const c = document.getElementById("wait"); if (!c) return;
   const root = document.documentElement, calm = matchMedia("(prefers-reduced-motion: reduce)").matches || IS_ADMIN || "plain" in c.dataset;
@@ -34,7 +40,7 @@ export function uncover() {
   const hold = c.querySelector(".aurora, .film") ? new Promise((r) => setTimeout(r, Math.max(0, 650 - performance.now()))) : null;
   void Promise.all([hold, Promise.race([Promise.all([quiet, seen]), new Promise((r) => setTimeout(r, 1300))]).then(() => (phone && !root.classList.contains("calm") ? pace(c) : undefined))]).then(async () => {
     // Phones that cannot keep up: the same picture in three strengths, blurred once and then only faded.
-    const lite = root.classList.contains("calm"), veils = lite && fog ? [7, 19].map((n) => { const v = fog.cloneNode(true) as HTMLElement; v.style.filter = `blur(${n}px) saturate(1.2)`; fog.before(v); return v; }) : [];
+    const lite = root.classList.contains("calm"), veils = lite && fog ? [7, 19].map((n) => { const v = fog.matches(".plain") ? likeness() : (fog.cloneNode(true) as HTMLElement); v.style.filter = `blur(${n}px) saturate(1.2)`; fog.before(v); return v; }) : [];
     if (veils.length) { veils.push(fog!); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); }
     // The drop lands: rings run outwards like a lens, the page behind them turns sharp and settles back into place.
     const d = document.createElement("div"); d.id = "drop"; d.setAttribute("aria-hidden", "true"); d.innerHTML = '<s></s><b class="drop-ring"></b><b class="drop-ring"></b><b class="drop-ring"></b>'; document.body.append(d);
