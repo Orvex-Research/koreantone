@@ -1377,6 +1377,17 @@ begin
     'recent', (select coalesce(jsonb_agg(to_jsonb(z)), '[]') from (select v.id, v."seenAt", v."firstAt", v.views, v.agent, v.country, v.source, v."seenAt" > now() - interval '50 seconds' as online, u.name, u.id as customer, (select coalesce(jsonb_agg(to_jsonb(q)), '[]') from (select path, title, at from "PageViews" where visitor = v.id order by at desc limit 15) q) as trail from "Visitors" v left join "Users" u on u.id = v."userId" order by v."seenAt" desc limit 40) z));
 end $$;
 
+-- Visitors by country, and with a code the people from there. '' stands for visitors whose country is not known.
+create or replace function kt_countries(days int, cc text default null) returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare since timestamptz;
+begin
+  perform kt_need('dashboard.view'); days := greatest(1, least(365, days)); since := ((now() at time zone 'Asia/Dhaka')::date - (days - 1))::timestamp at time zone 'Asia/Dhaka';
+  return jsonb_build_object(
+    'rows', (with w as (select visitor, count(*) n, max(at) last from "PageViews" where at >= since and path <> '/qr' group by visitor)
+      select coalesce(jsonb_agg(to_jsonb(z)), '[]') from (select coalesce(v.country, '') as code, count(*)::int people, sum(w.n)::int views, (count(*) filter (where v.views <= 1))::int single, max(w.last) as last from w join "Visitors" v on v.id = w.visitor group by 1 order by 2 desc, 3 desc, 1) z),
+    'people', case when cc is null then null else (select coalesce(jsonb_agg(to_jsonb(z)), '[]') from (select v.id, v."seenAt", v."firstAt", v.views, v.agent, v.country, v.source, v."seenAt" > now() - interval '50 seconds' as online, u.name, u.id as customer, (select coalesce(jsonb_agg(to_jsonb(q)), '[]') from (select path, title, at from "PageViews" where visitor = v.id order by at desc limit 15) q) as trail from "Visitors" v left join "Users" u on u.id = v."userId" where coalesce(v.country, '') = upper(cc) and exists (select 1 from "PageViews" p where p.visitor = v.id and p.at >= since and p.path <> '/qr') order by v."seenAt" desc limit 100) z) end);
+end $$;
+
 -- ───────────── Reports ─────────────
 create or replace function kt_sales(days int) returns jsonb language plpgsql stable security definer set search_path = public as $$
 begin perform kt_need('dashboard.view'); return (with d as (select generate_series((now() at time zone 'Asia/Dhaka')::date - (days - 1), (now() at time zone 'Asia/Dhaka')::date, '1 day')::date as day),
@@ -1466,7 +1477,7 @@ revoke select on "Orders" from anon;
 grant insert, update, delete on "Categories", "Brands", "Ingredients", "Banners", "HomepageSections", "BlogPosts", "ShippingZone", "Coupons", "Campaign", "MediaAsset", "Addresses", "Wishlists" to authenticated;
 grant all on all tables in schema public to service_role;
 -- Functions: closed first, then only the ones a browser needs are opened.
-do $$ declare f record; open text[] := array['kt_boot', 'kt_search', 'kt_quote', 'kt_order', 'kt_view', 'kt_watch', 'kt_pulse', 'kt_visit', 'kt_track', 'kt_hello', 'kt_failed', 'kt_contact', 'kt_news', 'kt_push', 'kt_unpush', 'kt_pushkey', 'kt_uid', 'kt_staff', 'kt_can', 'kt_gate']; mine text[] := array['kt_profile', 'kt_review', 'kt_unreview', 'kt_admin', 'kt_live', 'kt_clear', 'kt_read', 'kt_act', 'kt_refund', 'kt_delete_orders', 'kt_customer', 'kt_devices', 'kt_seen', 'kt_active', 'kt_signout_staff', 'kt_block', 'kt_unblock', 'kt_save_staff', 'kt_drop_staff', 'kt_save_role', 'kt_drop_role', 'kt_save_product', 'kt_flag_product', 'kt_drop_product', 'kt_stock', 'kt_moderate', 'kt_save_setting', 'kt_order_sections', 'kt_save_model', 'kt_drop_model', 'kt_swap', 'kt_used', 'kt_clear_demo', 'kt_sales', 'kt_totals', 'kt_group', 'kt_low', 'kt_inventory', 'kt_online', 'kt_visitors'];
+do $$ declare f record; open text[] := array['kt_boot', 'kt_search', 'kt_quote', 'kt_order', 'kt_view', 'kt_watch', 'kt_pulse', 'kt_visit', 'kt_track', 'kt_hello', 'kt_failed', 'kt_contact', 'kt_news', 'kt_push', 'kt_unpush', 'kt_pushkey', 'kt_uid', 'kt_staff', 'kt_can', 'kt_gate']; mine text[] := array['kt_profile', 'kt_review', 'kt_unreview', 'kt_admin', 'kt_live', 'kt_clear', 'kt_read', 'kt_act', 'kt_refund', 'kt_delete_orders', 'kt_customer', 'kt_devices', 'kt_seen', 'kt_active', 'kt_signout_staff', 'kt_block', 'kt_unblock', 'kt_save_staff', 'kt_drop_staff', 'kt_save_role', 'kt_drop_role', 'kt_save_product', 'kt_flag_product', 'kt_drop_product', 'kt_stock', 'kt_moderate', 'kt_save_setting', 'kt_order_sections', 'kt_save_model', 'kt_drop_model', 'kt_swap', 'kt_used', 'kt_clear_demo', 'kt_sales', 'kt_totals', 'kt_group', 'kt_low', 'kt_inventory', 'kt_online', 'kt_visitors', 'kt_countries'];
 begin
   for f in select p.oid::regprocedure sig, p.proname from pg_proc p where p.pronamespace = 'public'::regnamespace and (p.proname like 'kt\_%' or p.proname = 'make_owner') loop
     execute format('revoke all on function %s from public, anon, authenticated', f.sig); execute format('grant execute on function %s to service_role', f.sig);

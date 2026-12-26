@@ -32,6 +32,13 @@ grant execute on function kt_clear(text, boolean) to authenticated, service_role
 notify pgrst, 'reload schema';
 select 'Ready: notifications can be cleared from the admin' as result;
 `);
+/** Visitors by country, for a shop that is already running. */
+w(new URL("../supabase/6-countries.sql", import.meta.url), `-- KOREAN TONE: visitors by country in the admin. Paste into Supabase > SQL Editor > New query and press Run. It only adds a way to read, nothing is changed or deleted.
+${fn("kt_countries")}revoke all on function kt_countries(int, text) from public, anon;
+grant execute on function kt_countries(int, text) to authenticated, service_role;
+notify pgrst, 'reload schema';
+select 'Ready: open Visitors in the admin' as result;
+`);
 /** The Google tag for this shop, and the sentence about it on the privacy page. */
 w(new URL("../supabase/5-google-facebook.sql", import.meta.url), `-- KOREAN TONE: Google tag and privacy text. Paste into Supabase > SQL Editor > New query and press Run. It can be run again without harm, and never changes an ID you saved in the admin page.
 insert into "Settings" (key, value) values ('tracking', '{"googleTag": "GTM-WTL8JMV8", "metaPixelId": "", "metaTestCode": ""}')
