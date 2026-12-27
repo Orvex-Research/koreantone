@@ -4,7 +4,6 @@ import { dateTime, METHOD_LABEL } from "../lib/format";
 import { invoicePdf } from "../lib/invoice";
 import { appUrl, BASE } from "../lib/mail";
 import { rpc } from "../lib/sb";
-import { plain } from "../lib/describe";
 import { abs } from "../lib/seo";
 import { getSetting, getShopName } from "../lib/settings";
 /** Everything a visitor or the owner can download is made here, in their own browser. */
@@ -30,7 +29,7 @@ async function sitemap() {
 }
 async function feed() {
   const [site, items] = await Promise.all([getSetting("site"), all("product", { where: { status: "PUBLISHED" }, orderBy: { id: "asc" }, include: { brand: true, images: { orderBy: { sort: "asc" } }, categories: true, variants: { where: { active: true }, orderBy: { sort: "asc" }, include: { inventory: true } } } })]);
-  const rows = items.flatMap((p) => (p.images.length ? p.variants.map((v: any) => `<item><g:id>${x(v.sku)}</g:id><g:item_group_id>${x(p.id)}</g:item_group_id><g:title>${x(p.variants.length > 1 ? `${p.name}, ${v.name}` : p.name)}</g:title><g:description>${x(plain(p.description, p.name) || p.tagline || p.name)}</g:description><g:link>${x(appUrl(`/product/${p.slug}`))}</g:link><g:image_link>${x(abs(p.images[0].url))}</g:image_link><g:availability>${(v.inventory?.quantity ?? 0) > 0 ? "in stock" : "out of stock"}</g:availability><g:price>${p.price + v.priceDelta} BDT</g:price>${p.salePrice ? `<g:sale_price>${p.salePrice + v.priceDelta} BDT</g:sale_price>` : ""}<g:brand>${x(p.brand.name)}</g:brand><g:condition>new</g:condition><g:identifier_exists>no</g:identifier_exists></item>`) : []));
+  const rows = items.flatMap((p) => (p.images.length ? p.variants.map((v: any) => `<item><g:id>${x(v.sku)}</g:id><g:item_group_id>${x(p.id)}</g:item_group_id><g:title>${x(p.variants.length > 1 ? `${p.name}, ${v.name}` : p.name)}</g:title><g:description>${x(p.description || p.tagline || p.name)}</g:description><g:link>${x(appUrl(`/product/${p.slug}`))}</g:link><g:image_link>${x(abs(p.images[0].url))}</g:image_link><g:availability>${(v.inventory?.quantity ?? 0) > 0 ? "in stock" : "out of stock"}</g:availability><g:price>${p.price + v.priceDelta} BDT</g:price>${p.salePrice ? `<g:sale_price>${p.salePrice + v.priceDelta} BDT</g:sale_price>` : ""}<g:brand>${x(p.brand.name)}</g:brand><g:condition>new</g:condition><g:identifier_exists>no</g:identifier_exists></item>`) : []));
   return `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:g="http://base.google.com/ns/1.0"><channel><title>${x(await getShopName())}</title><link>${x(appUrl())}</link><description>${x(site.tagline)}</description>${rows.join("")}</channel></rss>`;
 }
 export async function download(url: string) {
