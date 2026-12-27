@@ -225,6 +225,7 @@ No reviews yet. If you’ve tried it, yours could be the first.|এখনো র
 Verified purchase|যাচাইকৃত ক্রয়|구매 확인
 Sample|নমুনা|샘플
 Description|বিবরণ|설명
+Important note|জরুরি কথা|유의 사항
 Concerns|যে সমস্যার জন্য|피부 고민
 Full ingredients|সব উপাদান|전성분
 Write a review|রিভিউ লিখুন|리뷰 쓰기

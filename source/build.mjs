@@ -47,6 +47,8 @@ writeFileSync(path.join(here, ".files.js"), `import * as files from "./src/web/f
 writeFileSync(path.join(here, ".map.js"), `import * as MapPin from "./src/components/store/MapPin.tsx"; window.KT.map = { MapPin };`);
 // The colour rules on their own, for deploy/config.mjs: a first visitor then sees the shop's colours from the very first moment.
 await esbuild.build({ entryPoints: [path.join(src, "lib/theme.ts")], outfile: path.join(here, "../deploy/theme.mjs"), bundle: true, minify: true, format: "esm", platform: "neutral", tsconfigRaw: {} });
+// How a product description is read, so the pages for search engines carry the same tidy text.
+await esbuild.build({ entryPoints: [path.join(src, "lib/describe.ts")], outfile: path.join(here, "../deploy/describe.mjs"), bundle: true, minify: true, format: "esm", platform: "neutral", charset: "utf8", tsconfigRaw: {} });
 // The standard questions and answers, which the deploy step writes into the page as plain text.
 await esbuild.build({ entryPoints: [path.join(src, "lib/content.ts")], outfile: path.join(here, ".content.mjs"), bundle: true, format: "esm", platform: "node", tsconfigRaw: { compilerOptions: { paths: { "@/*": ["./src/*"] }, baseUrl: here } } });
 writeFileSync(path.join(here, "../deploy/faq.json"), JSON.stringify((await import(`./.content.mjs?${Date.now()}`)).CONTENT.parse({}).faq, null, 1)); rmSync(path.join(here, ".content.mjs"));

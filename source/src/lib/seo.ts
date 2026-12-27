@@ -2,6 +2,7 @@ import { cached } from "./cache";
 import type { ProductCard, ProductDetail } from "./catalog";
 import type { Qa } from "./content";
 import { db } from "./db";
+import { plain } from "./describe";
 import { taka } from "./format";
 import { boot } from "./boot";
 import { appUrl } from "./mail";
@@ -16,7 +17,7 @@ export const clip = (s: string, n = 158) => { const t = s.replace(/\s+/g, " ").t
 
 type Seo = SettingValue<"seo">;
 export const productMeta = (p: { name: string; brand: string; tagline: string; description: string; now: number; seoTitle: string | null; seoDescription: string | null }, s: Seo) => {
-  const v = { name: p.name, brand: p.brand, price: taka(p.now), text: p.description || p.tagline };
+  const v = { name: p.name, brand: p.brand, price: taka(p.now), text: plain(p.description, p.name) || p.tagline };
   return { title: p.seoTitle || fill(s.productTitle, v), description: p.seoDescription || clip(fill(s.productDescription, v)) };
 };
 type Cat = { name: string; slug: string; description: string; image: string | null; seoTitle: string | null; seoDescription: string | null };
@@ -37,7 +38,7 @@ export function productLd(p: ProductDetail, s: Seo, zones: any[]) {
   // The dearest zone is the honest one to quote when the shopper's district isn't known.
   const far = [...zones].sort((a, b) => b.charge - a.charge).slice(0, 1), url = appUrl(`/product/${p.slug}`);
   return {
-    "@context": "https://schema.org", "@type": "Product", "@id": `${url}#product`, name: p.name, description: p.description || p.tagline, sku: p.variants[0]?.sku, category: p.categories.find((c) => c.kind === "CATEGORY")?.name, brand: { "@type": "Brand", name: p.brand }, image: p.images.map((i) => abs(i.url)),
+    "@context": "https://schema.org", "@type": "Product", "@id": `${url}#product`, name: p.name, description: plain(p.description, p.name) || p.tagline, sku: p.variants[0]?.sku, category: p.categories.find((c) => c.kind === "CATEGORY")?.name, brand: { "@type": "Brand", name: p.brand }, image: p.images.map((i) => abs(i.url)),
     ...(p.skinTypes.length && { audience: { "@type": "PeopleAudience", audienceType: p.skinTypes.map((t) => `${t} skin`).join(", ") } }),
     offers: p.variants.map((v) => ({ "@type": "Offer", sku: v.sku, name: v.name, url, priceCurrency: "BDT", price: p.now + v.delta, availability: `https://schema.org/${v.stock > 0 ? "InStock" : "OutOfStock"}`, itemCondition: "https://schema.org/NewCondition", seller: { "@id": appUrl("/#store") }, ...(far.length && { shippingDetails: shipping(far, p.now + v.delta) }), hasMerchantReturnPolicy: returns(s) })),
     // Sample reviews never reach search engines.
