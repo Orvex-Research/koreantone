@@ -1,7 +1,7 @@
 import { cached } from "./cache";
-import { getSetting } from "./settings";
+import { getSetting, shopName } from "./settings";
 import { asset } from "../web/url";
-export type BrandView = { name: string; logo: string | null; /** the small square mark */ icon: string | null; logoLight: string | null; ratio: number; ratioLight: number; height: number; line1: string; line2: string; v: string; headerOn?: boolean; footerOn?: boolean; footer?: { src: string; ratio: number } | null; bottomOn?: boolean; bottom?: { src: string; ratio: number } | null };
+export type BrandView = { name: string; /** said for the logo, also when no name is written beside it */ alt: string; logo: string | null; /** the small square mark */ icon: string | null; logoLight: string | null; ratio: number; ratioLight: number; height: number; line1: string; line2: string; v: string; headerOn?: boolean; footerOn?: boolean; footer?: { src: string; ratio: number } | null; bottomOn?: boolean; bottom?: { src: string; ratio: number } | null };
 const open = (u: string) => new Promise<HTMLImageElement>((ok, no) => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => ok(i); i.onerror = no; i.src = u.startsWith("data:") ? u : asset(u); });
 const size = (i: HTMLImageElement) => (i.naturalWidth && i.naturalHeight ? i.naturalWidth / i.naturalHeight : 4);
 /** Paints a logo in one colour on a canvas. A photo without transparency would become a solid block, so it is left alone. */
@@ -27,6 +27,6 @@ const mark = cached("mark", async (u: string): Promise<Mark | null> => {
   } catch { return null; }
 });
 export const getBrand = async (): Promise<BrandView> => {
-  const [b, site] = await Promise.all([getSetting("brand"), getSetting("site")]), get = (u: string | null) => (u ? mark(u) : null), [a, l, f, w, i] = await Promise.all([get(b.logo), get(b.logoLight), /* The footer is always dark. The ordinary logo chosen for it again would vanish there, so the one for dark backgrounds stands in. */ get(b.footerLogo === b.logo ? null : b.footerLogo), get(b.bottomImage), get(b.icon)]);
-  return { name: site.name, logo: a?.src ?? null, icon: i?.src ?? a?.src ?? null, logoLight: l?.src ?? a?.white ?? null, ratio: a?.ratio ?? 0, ratioLight: l?.ratio ?? a?.ratio ?? 0, height: b.logoHeight, line1: b.labelLine1, line2: b.labelLine2, v: "", headerOn: b.headerOn, footerOn: b.footerOn, footer: f && { src: f.src, ratio: f.ratio }, bottomOn: b.bottomOn, bottom: w && { src: w.src, ratio: w.ratio } };
+  const [b, site, seo] = await Promise.all([getSetting("brand"), getSetting("site"), getSetting("seo")]), get = (u: string | null) => (u ? mark(u) : null), [a, l, f, w, i] = await Promise.all([get(b.logo), get(b.logoLight), /* The footer is always dark. The ordinary logo chosen for it again would vanish there, so the one for dark backgrounds stands in. */ get(b.footerLogo === b.logo ? null : b.footerLogo), get(b.bottomImage), get(b.icon)]);
+  return { name: site.name, alt: shopName(site, seo), logo: a?.src ?? null, icon: i?.src ?? a?.src ?? null, logoLight: l?.src ?? a?.white ?? null, ratio: a?.ratio ?? 0, ratioLight: l?.ratio ?? a?.ratio ?? 0, height: b.logoHeight, line1: b.labelLine1, line2: b.labelLine2, v: "", headerOn: b.headerOn, footerOn: b.footerOn, footer: f && { src: f.src, ratio: f.ratio }, bottomOn: b.bottomOn, bottom: w && { src: w.src, ratio: w.ratio } };
 };

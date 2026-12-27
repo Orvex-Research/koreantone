@@ -6,7 +6,7 @@ import { taka } from "./format";
 import { boot } from "./boot";
 import { appUrl } from "./mail";
 import { asset } from "../web/url";
-import type { SettingValue } from "./settings";
+import { shopName, type SettingValue } from "./settings";
 
 export const abs = (u: string) => new URL(asset(u), `${appUrl()}/`).href;
 /** Replaces {name}-style words in the patterns set under Admin, SEO. */
@@ -51,9 +51,9 @@ export const listLd = (name: string, description: string, path: string, items: P
 export const faqLd = (faq: Qa[]) => ({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) });
 export const storeLd = (site: SettingValue<"site">, s: Seo, _v: string) => ({
   "@context": "https://schema.org", "@graph": [
-    { "@type": "OnlineStore", "@id": appUrl("/#store"), name: site.name, url: appUrl("/"), description: site.tagline, logo: document.querySelector("link[rel=apple-touch-icon]") ? abs("/icons/icon-512.png") : undefined, image: s.ogImage ? abs(s.ogImage) : undefined, areaServed: { "@type": "Country", name: "Bangladesh" }, currenciesAccepted: "BDT",
+    { "@type": "OnlineStore", "@id": appUrl("/#store"), name: shopName(site, s), url: appUrl("/"), description: site.tagline, logo: document.querySelector("link[rel=apple-touch-icon]") ? abs("/icons/icon-512.png") : undefined, image: s.ogImage ? abs(s.ogImage) : undefined, areaServed: { "@type": "Country", name: "Bangladesh" }, currenciesAccepted: "BDT",
       sameAs: [site.instagram, site.facebook, site.youtube].filter((u) => /^https:\/\//.test(u)), ...(site.address && { address: { "@type": "PostalAddress", streetAddress: site.address, addressCountry: "BD" } }), ...((site.phone || site.email) && { contactPoint: { "@type": "ContactPoint", contactType: "customer service", telephone: site.phone || undefined, email: site.email || undefined, areaServed: "BD" } }), hasMerchantReturnPolicy: returns(s) },
-    { "@type": "WebSite", "@id": appUrl("/#website"), name: site.name, url: appUrl("/"), publisher: { "@id": appUrl("/#store") }, inLanguage: s.lang, potentialAction: { "@type": "SearchAction", target: { "@type": "EntryPoint", urlTemplate: `${appUrl("/shop")}?q={search_term_string}` }, "query-input": "required name=search_term_string" } },
+    { "@type": "WebSite", "@id": appUrl("/#website"), name: shopName(site, s), url: appUrl("/"), publisher: { "@id": appUrl("/#store") }, inLanguage: s.lang, potentialAction: { "@type": "SearchAction", target: { "@type": "EntryPoint", urlTemplate: `${appUrl("/shop")}?q={search_term_string}` }, "query-input": "required name=search_term_string" } },
   ],
 });
 

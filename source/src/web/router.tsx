@@ -13,7 +13,7 @@ const file = (s: Spot) => (s.pathname.startsWith("/admin") ? "admin" : "store");
 /** On phones a menu slides out before the next page is drawn. Both at once would make it stick halfway. The data is asked for meanwhile, so nothing is lost. */
 let sliding: Promise<void> | null = null;
 function leaving() {
-  const open = matchMedia("(pointer: coarse)").matches && !!document.querySelector("dialog.sheet[open]"); dispatchEvent(new Event("kt:leave"));
+  const open = matchMedia("(pointer: coarse)").matches && !!document.querySelector("dialog.sheet[open], dialog.drawer[open]"); dispatchEvent(new Event("kt:leave"));
   if (open) { const mine = (sliding = new Promise<void>((r) => setTimeout(r, 430)).then(() => { if (sliding === mine) sliding = null; })); }
 }
 export function navigate(to: string, o: { replace?: boolean; scroll?: boolean } = {}) {

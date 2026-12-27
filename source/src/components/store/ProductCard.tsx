@@ -35,8 +35,8 @@ export function ProductCard({ p, priority, sizes = "(min-width: 1280px) 22vw, (m
     <article className="group relative">
       <div className="relative aspect-4/5 overflow-hidden rounded-[22px] bg-ivory">
         <Link href={`/product/${p.slug}`} className="absolute inset-0" tabIndex={-1} aria-hidden>
-          {p.images[0] && <Image src={p.images[0].url} alt="" fill sizes={sizes} priority={priority} className="object-cover transition duration-[1200ms] ease-silk group-hover:scale-[1.06]" />}
-          {p.images[1] && <Image src={p.images[1].url} alt="" fill sizes={sizes} loading="lazy" className="hidden object-cover opacity-0 transition duration-700 group-hover:opacity-100 hover-none:hidden md:block" />}
+          {p.images[0] && <Image src={p.images[0].url} alt={p.name} fill sizes={sizes} priority={priority} className="object-cover transition duration-[1200ms] ease-silk group-hover:scale-[1.06]" />}
+          {p.images[1] && <Image src={p.images[1].url} alt={p.name} fill sizes={sizes} loading="lazy" className="hidden object-cover opacity-0 transition duration-700 group-hover:opacity-100 hover-none:hidden md:block" />}
         </Link>
         <div data-over className="pointer-events-none absolute left-3 top-3 flex flex-wrap gap-1.5 text-xs font-semibold">
           {off > 0 && <span className="rounded-full bg-ink px-2.5 py-1 text-white"><T v={{ n: off }}>{"{n}% off"}</T></span>}

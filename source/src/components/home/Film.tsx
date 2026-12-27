@@ -63,7 +63,7 @@ export function Film({ c, shop, strip }: { /** There is a line of news above the
     <section ref={box} data-film-box aria-label={t("Introduction")} className={cx("film relative", strip && "strip", !still && "h-[250lvh] md:h-[340lvh]")}>
       <div data-stage className="film-stage sticky top-0 h-lvh min-h-[34rem] overflow-hidden">
         <div className="film-pic"><picture><source media={TALL} srcSet={asset("/scenes/bloom/tall.webp")} /><img src={asset("/scenes/bloom/wide.webp")} alt="A pink peony opening petal by petal: Korean skincare and makeup" width={1920} height={1080} fetchPriority="high" className={cx("film-first", live && "opacity-0")} /></picture>
-          {!still && <canvas ref={view} aria-hidden className={cx("absolute inset-0 size-full", !live && "opacity-0")} />}{!still && <img ref={sharp} alt="" aria-hidden className="film-first" style={{ opacity: 0 }} />}</div>
+          {!still && <canvas ref={view} aria-hidden className={cx("absolute inset-0 size-full", !live && "opacity-0")} />}{!still && <img ref={sharp} alt="A pink peony opening petal by petal: Korean skincare and makeup" aria-hidden className="film-first" style={{ opacity: 0 }} />}</div>
         <div className="film-text shell">
           <div className="relative">
             <div ref={(e) => { words.current[0] = e; }} className="film-say">

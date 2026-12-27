@@ -45,7 +45,7 @@ export function OfferPoster({ p }: { p: Popup }) {
   return (
     <Dialog open={open} onClose={close} title="Special offer" className={cx("offer", two ? "max-w-3xl!" : "max-w-lg!")}>
       <div className={two ? "grid sm:grid-cols-2" : ""}>
-        {p.design ? <Scene title={p.title} /> : p.image && <div className="grid place-items-center bg-blush"><Image src={p.image} alt="" width={900} height={900} sizes="(min-width: 640px) 24rem, 94vw" className="block h-auto max-h-[52dvh] w-full object-contain sm:max-h-[84dvh]" /></div>}
+        {p.design ? <Scene title={p.title} /> : p.image && <div className="grid place-items-center bg-blush"><Image src={p.image} alt={p.title} width={900} height={900} sizes="(min-width: 640px) 24rem, 94vw" className="block h-auto max-h-[52dvh] w-full object-contain sm:max-h-[84dvh]" /></div>}
         <div className="offer-words flex flex-col items-center justify-center gap-3.5 px-6 pb-8 pt-6 text-center sm:gap-5 sm:p-10">
           {p.title && <h2 className="text-balance text-[clamp(1.9rem,4vw,2.7rem)] font-light leading-[1.06] tracking-[-0.03em]"><T>{p.title}</T></h2>}
           {p.text && <p className="whitespace-pre-line leading-relaxed text-smoke"><T>{p.text}</T></p>}

@@ -92,3 +92,6 @@ export const SETTING_PERMISSION: Partial<Record<SettingKey, Permission>> = { con
 
 /** The words sent for each step of an order, or nothing where the owner switched that step off. */
 export const stepWords = (a: SettingValue<"alerts">): Record<string, string | null> => ({ CONFIRMED: a.onConfirmed ? a.textConfirmed : null, PROCESSING: a.onProcessing ? a.textProcessing : null, SHIPPED: a.onShipped ? a.textShipped : null, DELIVERED: a.onDelivered ? a.textDelivered : null, CANCELLED: a.onCancelled ? a.textCancelled : null, REFUNDED: a.onRefunded ? a.textRefunded : null });
+
+/** The shop's name for search engines and screen readers. With the name field left empty it is the one in the page titles ("%s – Korean Tone"). */
+export const shopName = (site: { name: string }, seo: { titleTemplate: string }) => site.name.trim() || seo.titleTemplate.replace("%s", "").replace(/^[\s|–—:·-]+|[\s|–—:·-]+$/g, "");

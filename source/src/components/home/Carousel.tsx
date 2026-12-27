@@ -37,7 +37,7 @@ export function Carousel({ title, items }: { title?: string; items: P[] }) {
               <Price price={p.price} now={p.now} className="text-lg" />
               <div className="mt-1 flex flex-wrap items-center gap-3">
                 <button className="btn btn-ink" disabled={!p.variants.some((v) => v.stock > 0)} onClick={() => { const ui = useUi.getState(); if (p.variants.length > 1) return ui.set({ quick: p.slug }); addToBag(p, p.variants[0]!); ui.set({ bag: true }); }}><T>Add to bag</T></button>
-                <div className="flex gap-2">{p.images.map((m, k) => <button key={m.url} aria-label={`Image ${k + 1} of ${p.name}`} aria-pressed={k === img} onClick={() => setImg(k)} className={cx("relative size-12 overflow-hidden rounded-xl ring-offset-2 transition", k === img ? "ring-1 ring-ink" : "opacity-60 hover:opacity-100")}><Image src={m.url} alt="" fill sizes="48px" className="object-cover" /></button>)}</div>
+                <div className="flex gap-2">{p.images.map((m, k) => <button key={m.url} aria-label={`Image ${k + 1} of ${p.name}`} aria-pressed={k === img} onClick={() => setImg(k)} className={cx("relative size-12 overflow-hidden rounded-xl ring-offset-2 transition", k === img ? "ring-1 ring-ink" : "opacity-60 hover:opacity-100")}><Image src={m.url} alt={p.name} fill sizes="48px" className="object-cover" /></button>)}</div>
               </div>
             </div>
           </motion.div>
