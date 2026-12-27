@@ -224,6 +224,9 @@ No reviews yet|এখনো রিভিউ নেই|아직 리뷰가 없습니
 No reviews yet. If you’ve tried it, yours could be the first.|এখনো রিভিউ নেই। ব্যবহার করে থাকলে প্রথম রিভিউটি আপনিই দিন।|아직 리뷰가 없습니다. 써 보셨다면 첫 리뷰를 남겨 주세요.
 Verified purchase|যাচাইকৃত ক্রয়|구매 확인
 Sample|নমুনা|샘플
+Description|বিবরণ|설명
+Concerns|যে সমস্যার জন্য|피부 고민
+Full ingredients|সব উপাদান|전성분
 Write a review|রিভিউ লিখুন|리뷰 쓰기
 Sign in to write a review|রিভিউ লিখতে সাইন ইন করুন|로그인하고 리뷰 쓰기
 Send review|রিভিউ পাঠান|리뷰 보내기

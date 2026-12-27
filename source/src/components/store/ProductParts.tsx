@@ -4,7 +4,6 @@ import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState } from "react";
-import gsap from "gsap";
 import { Box, Play, Star } from "lucide-react";
 import type { ModelConfig } from "../three/ProductModel";
 import { Safe3D } from "../three/Safe3D";
@@ -12,7 +11,6 @@ import { api, ApiError, useUi } from "@/lib/client";
 import { cx } from "@/lib/format";
 import { FormError, Labelled, Submit, TextField, useForm } from "../ui";
 import { HoverZoom, Lightbox } from "./Gallery";
-import { Reveal, useScene } from "../home/anim";
 const Viewer3D = dynamic(() => import("../three/Viewer3D"), { ssr: false, loading: () => <div className="skeleton size-full" /> });
 
 export function ProductMedia({ images, model, video, spots }: { images: { url: string; alt: string }[]; model: ModelConfig | null; video: string | null; spots: { title: string; text: string }[] }) {
@@ -39,21 +37,15 @@ export function ProductMedia({ images, model, video, spots }: { images: { url: s
 }
 
 /** Scroll-led product presentation: the image settles while the benefits pass. */
-export function Showcase({ name, tagline, benefits, images }: { name: string; tagline: string; benefits: string[]; images: { url: string; alt: string }[] }) {
-  const ref = useRef<HTMLElement>(null), img = images[2] ?? images[0];
-  useScene(ref, (el) => {
-    if (matchMedia("(pointer: coarse)").matches) return;
-    gsap.fromTo(el.querySelector("[data-pic]"), { clipPath: "inset(16% 22% 16% 22% round 28px)" }, { clipPath: "inset(0% 0% 0% 0% round 28px)", ease: "none", scrollTrigger: { trigger: el, start: "top 80%", end: "top 10%", scrub: true } });
-    gsap.fromTo(el.querySelector("[data-pic] img"), { scale: 1.35, yPercent: -5 }, { scale: 1.08, yPercent: 5, ease: "none", scrollTrigger: { trigger: el, start: "top bottom", end: "bottom top", scrub: true } });
-    el.querySelectorAll("[data-b]").forEach((b) => gsap.from(b, { opacity: 0, x: 60, scrollTrigger: { trigger: b, start: "top 88%", end: "top 62%", scrub: true } }));
-  });
-  if (!img) return null;
+/** What a shopper reads after the price and the buttons. */
+export function Description({ tagline, text, facts }: { tagline: string; text: string[]; facts: { label: string; value: string }[] }) {
+  if (!tagline && !text.length && !facts.length) return null;
   return (
-    <section ref={ref} className="mt-24 overflow-x-clip bg-blush py-24 md:py-36">
-      <div className="shell grid items-center gap-12 md:grid-cols-2 md:gap-20">
-        <div data-pic className="relative aspect-4/5 overflow-hidden rounded-[28px]"><Image src={img.url} alt={`${name}, close view`} fill sizes="(min-width: 768px) 46vw, 94vw" className="object-cover" /></div>
-        <div><Reveal text={tagline || name} className="display-lg" /><ul className="mt-12 space-y-6 md:mt-16">{benefits.map((b) => <li key={b} data-b className="border-t border-ink/15 pt-5 font-serif text-2xl font-light tracking-tight md:text-3xl"><T>{b}</T></li>)}</ul></div>
-      </div>
+    <section aria-label="Description" data-description className="mt-10 border-t border-line pt-8">
+      <h2 className="font-serif text-2xl tracking-tight"><T>Description</T></h2>
+      {tagline && <p className="mt-4 font-serif text-xl font-light leading-snug tracking-tight"><T>{tagline}</T></p>}
+      <div className="mt-4 space-y-4 leading-relaxed text-smoke">{text.map((x) => <p key={x}><T>{x}</T></p>)}</div>
+      {facts.map((x) => { const all = x.value.split(/,\s*/); return <div key={x.label} className="mt-6"><p className="text-sm font-semibold"><T>{x.label}</T></p><ul className="mt-2.5 flex flex-wrap gap-2">{all.map((v) => <li key={v} className="rounded-full bg-ivory px-3.5 py-1.5 text-sm"><T>{v}</T></li>)}</ul></div>; })}
     </section>
   );
 }

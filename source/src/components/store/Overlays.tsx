@@ -147,8 +147,8 @@ function QuickView() {
           <div className="p-6 md:p-10">
             <p className="text-sm text-smoke">{p.brand}</p><h2 className="mt-1 pr-8 text-3xl leading-tight tracking-tight">{p.name}</h2>
             {p.reviews > 0 && <p className="mt-2 flex items-center gap-2 text-sm text-smoke"><Stars value={p.rating} />{p.rating} ({p.reviews})</p>}
-            <p className="mb-6 mt-4 leading-relaxed text-smoke">{p.description}</p>
-            <BuyBox p={p} onDone={close} />
+            <div className="mt-5"><BuyBox p={p} onDone={close} /></div>
+            {p.tagline && <p className="mt-6 leading-relaxed text-smoke"><T>{p.tagline}</T></p>}
             <Link href={`/product/${p.slug}`} onClick={close} className="link mt-6 inline-block text-sm font-semibold"><T>Full details</T></Link>
           </div>
         </div>

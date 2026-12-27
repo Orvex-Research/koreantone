@@ -4,7 +4,7 @@ import type { Permission } from "./permissions";
 export type Resource = {
   model: "category" | "brand" | "ingredient" | "coupon" | "banner" | "blogPost" | "shippingZone";
   label: string; one: string; about: string; perm: Permission; search: string[]; title: string; order: Record<string, "asc" | "desc">;
-  columns: { key: string; label: string; as?: "bool" | "image" | "date" | "taka" | "count" | "tags" }[]; count?: string; fields: Field[];
+  columns: { key: string; label: string; as?: "bool" | "image" | "logo" | "date" | "taka" | "count" | "tags" }[]; count?: string; fields: Field[];
 };
 const active: Field = { key: "active", label: "Active", kind: "bool", default: true };
 const slug = (from: string): Field => ({ key: "slug", label: "Web address", kind: "slug", from, required: true });
@@ -27,7 +27,7 @@ export const RESOURCES: Record<string, Resource> = {
   },
   brands: {
     model: "brand", label: "Brands", one: "brand", about: "Labels carried in the boutique.", perm: "catalog.manage", search: ["name"], title: "name", order: { name: "asc" }, count: "products",
-    columns: [{ key: "name", label: "Name" }, { key: "origin", label: "Origin" }, { key: "products", label: "Products", as: "count" }, { key: "active", label: "Active", as: "bool" }],
+    columns: [{ key: "logo", label: "Logo", as: "logo" }, { key: "name", label: "Name" }, { key: "origin", label: "Origin" }, { key: "products", label: "Products", as: "count" }, { key: "active", label: "Active", as: "bool" }],
     fields: [{ key: "name", label: "Name", kind: "text", required: true, max: 80 }, slug("name"), { key: "origin", label: "Origin", kind: "text", max: 80 }, { key: "description", label: "Description", kind: "textarea" }, { key: "logo", label: "Logo", kind: "image" }, active],
   },
   ingredients: {

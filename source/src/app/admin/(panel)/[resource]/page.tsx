@@ -23,6 +23,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     const v = row[c.key];
     if (c.as === "count") return row._count[r.count!];
     if (c.as === "image") return <span className="relative block size-12 overflow-hidden rounded-xl bg-ivory">{v && <Image src={v} alt="" fill sizes="48px" className="object-cover" />}</span>;
+    // Logos are wide: shown whole, never cut to a square.
+    if (c.as === "logo") return <span className="relative block h-12 w-20 overflow-hidden rounded-xl bg-ivory">{v && <Image src={v} alt="" fill sizes="80px" className="object-contain" />}</span>;
     if (c.as === "bool") return v ? "Yes" : <span className="text-smoke">No</span>;
     if (c.as === "date") return v ? date(v) : <span className="text-smoke">None</span>;
     if (c.as === "taka") return v == null ? <span className="text-smoke">None</span> : taka(v);
