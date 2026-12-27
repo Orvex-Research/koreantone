@@ -8,11 +8,15 @@ import { BadgeCheck, ClipboardList, House, PackageOpen, Truck } from "lucide-rea
 import { cx } from "@/lib/format";
 import { asset } from "../../web/url";
 import { T } from "../I18n";
+import { useBrand } from "../Brand";
+/** Where the shop's mark sits on a drawing, in hundredths of it: middle, width and how the surface leans. */
+const SPOT: Record<string, [number, number, number, string?]> = { package: [69, 65, 27, "skewY(-29deg)"], shopping: [35, 56, 34], delivery: [68, 42, 34] };
+const Mark = ({ n, flip }: { n: string; flip?: boolean }) => { const { icon } = useBrand(), s = SPOT[n]; return s && icon ? <img src={icon} alt="" draggable={false} data-mark className={cx("absolute aspect-square object-contain", n === "shopping" && "rounded-[22%] bg-white/90 p-[4%]")} style={{ left: `${s[0]}%`, top: `${s[1]}%`, width: `${s[2]}%`, transform: `translate(-50%,-50%) ${flip ? "scaleX(-1) " : ""}${s[3] ?? ""}` }} /> : null; };
 const STEPS = [["PENDING", "Placed", ClipboardList], ["CONFIRMED", "Confirmed", BadgeCheck], ["PROCESSING", "Processing", PackageOpen], ["SHIPPED", "Transferred", Truck], ["DELIVERED", "Delivered", House]] as const;
 const SAY: Record<string, string> = { PENDING: "We have your order", CONFIRMED: "Your order is confirmed", PROCESSING: "We’re packing it with care", SHIPPED: "It’s with the courier now", DELIVERED: "Delivered. Enjoy it!" };
 /** 3D cartoons from Microsoft's Fluent Emoji (MIT licence, see scenes/order/LICENSE.txt). `x` and `y` place the picture's middle in a scene of 100 by 100. */
 const P = ({ n, w, x, y, a, d = 0, z, flip }: { n: string; w: number; x: number; y: number; a?: string; d?: number; z?: number; flip?: boolean }) => (
-  <span className="absolute block -translate-x-1/2 -translate-y-1/2" style={{ left: `${x}%`, top: `${y}%`, width: `calc(${w}px * var(--j, 1))`, zIndex: z }}><img src={asset(`/scenes/order/${n}.webp`)} alt="" width={256} height={256} draggable={false} className={cx("block h-auto w-full", a)} style={{ animationDelay: `${d}s`, ...(flip && { scale: "-1 1" }) }} /></span>
+  <span className="absolute block -translate-x-1/2 -translate-y-1/2" style={{ left: `${x}%`, top: `${y}%`, width: `calc(${w}px * var(--j, 1))`, zIndex: z }}><span className={cx("relative block", a)} style={{ animationDelay: `${d}s`, ...(flip && { scale: "-1 1" }) }}><img src={asset(`/scenes/order/${n}.webp`)} alt="" width={256} height={256} draggable={false} className="block h-auto w-full" /><Mark n={n} flip={flip} /></span></span>
 );
 const Shadow = ({ w, x = 50, y = 90 }: { w: number; x?: number; y?: number }) => <span className="j-shadow absolute block h-3 -translate-x-1/2 rounded-[50%]" style={{ left: `${x}%`, top: `${y}%`, width: `calc(${w}px * var(--j, 1))` }} />;
 const Confetti = () => <>{Array.from({ length: 22 }, (_, i) => <i key={i} className="j-bit absolute block" style={{ left: "50%", top: "44%", width: i % 3 ? 7 : 9, height: i % 3 ? 11 : 9, borderRadius: i % 3 ? 2 : 9, background: ["#ffb72b", "#ff4f7b", "#3aa6ff", "#38c172", "#b07cff"][i % 5], animationDelay: `${0.35 + (i % 7) * 0.06}s`, "--dx": `${Math.cos(i * 0.93) * (90 + (i % 5) * 34)}px`, "--dy": `${-50 - Math.abs(Math.sin(i * 1.7)) * 95}px` } as CSSProperties} />)}</>;
@@ -29,7 +33,7 @@ function Scene({ status }: { status: string }) {
         {/* One story, told again and again: the courier walks up, hands the parcel over and leaves; the customer is delighted and goes inside. */}
         <span className="j-act j-courier"><img src={asset("/scenes/order/himwalk.webp")} alt="" className="j-a1 j-flip" /><img src={asset("/scenes/order/him.webp")} alt="" className="j-a2" /><img src={asset("/scenes/order/himwalk.webp")} alt="" className="j-a3" /></span>
         <span className="j-act j-customer"><img src={asset("/scenes/order/her.webp")} alt="" className="j-b1" /><img src={asset("/scenes/order/herwalk.webp")} alt="" className="j-b2 j-flip" /></span>
-        <img src={asset("/scenes/order/package.webp")} alt="" className="j-parcel absolute" />
+        <span className="j-parcel absolute"><img src={asset("/scenes/order/package.webp")} alt="" className="block size-full" /><Mark n="package" /></span>
         {[0, 1, 2].map((k) => <img key={k} src={asset("/scenes/order/pink.webp")} alt="" className="j-love absolute" style={{ "--lx": `${(k - 1) * 26}px`, animationDelay: `${k * 0.18}s` } as CSSProperties} />)}<P n="sparkles" w={46} x={83} y={16} a="j-home" z={3} /></>}
     </div>
   );
@@ -48,7 +52,7 @@ export function Journey({ status }: { status: string }) {
     <Film key={STEPS[at]![0]} status={STEPS[at]![0]} />
     <div className="grid items-center gap-x-14 gap-y-16 px-2 pb-6 pt-7 sm:px-6 sm:pb-8 lg:grid-cols-[auto_1fr] lg:px-8 lg:pt-12">
       <p key={`t${at}`} className="page-in text-center font-serif text-[1.75rem] font-light leading-tight tracking-tight sm:text-4xl lg:max-w-[9.5em] lg:text-left"><T>{SAY[STEPS[at]![0]]}</T></p>
-      <div className="relative"><div className="absolute inset-x-[10%] top-5 h-1 rounded-full bg-line"><motion.div className="h-full rounded-full bg-gold" initial={{ width: 0 }} animate={{ width: `${far}%` }} transition={{ duration: 1.4, ease: [0.22, 1, 0.36, 1] }} /><motion.img src={asset("/scenes/order/package.webp")} alt="" width={256} height={256} className="absolute -top-[3.4rem] size-8 -translate-x-1/2" initial={{ left: "0%" }} animate={{ left: `${far}%`, y: [0, -7, 0] }} transition={{ left: { duration: 1.4, ease: [0.22, 1, 0.36, 1] }, y: { duration: 1.6, repeat: Infinity, ease: "easeInOut" } }} /></div>
+      <div className="relative"><div className="absolute inset-x-[10%] top-5 h-1 rounded-full bg-line"><motion.div className="h-full rounded-full bg-gold" initial={{ width: 0 }} animate={{ width: `${far}%` }} transition={{ duration: 1.4, ease: [0.22, 1, 0.36, 1] }} /><motion.span className="absolute -top-[4.1rem] block size-12 -translate-x-1/2" initial={{ left: "0%" }} animate={{ left: `${far}%`, y: [0, -7, 0] }} transition={{ left: { duration: 1.4, ease: [0.22, 1, 0.36, 1] }, y: { duration: 1.6, repeat: Infinity, ease: "easeInOut" } }}><img src={asset("/scenes/order/package.webp")} alt="" width={256} height={256} className="block size-full" /><Mark n="package" /></motion.span></div>
         <ol className="relative grid grid-cols-5">{STEPS.map(([k, name, Icon], i) => <li key={k} aria-current={i === at ? "step" : undefined} className={cx("text-center text-[0.68rem] sm:text-sm", i > at && "text-smoke")}><span className={cx("relative mx-auto mb-2 grid size-11 place-items-center rounded-full border-4 border-white transition-colors duration-700", i <= at ? "bg-ink text-white" : "bg-line text-smoke", i === at && "pulse")}><Icon size={17} /></span><span className={cx(i === at && "font-semibold")}><T>{name}</T></span></li>)}</ol></div>
     </div>
   </section>;

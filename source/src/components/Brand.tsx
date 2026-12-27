@@ -5,7 +5,7 @@ import type { BrandView } from "@/lib/brand";
 import { cx } from "@/lib/format";
 import { DEFAULT_LABELS, type Labels } from "@/lib/labels";
 
-const Ctx = createContext<{ brand: BrandView; labels: Labels }>({ brand: { name: "", logo: null, logoLight: null, ratio: 0, ratioLight: 0, height: 30, line1: "", line2: "", v: "" }, labels: DEFAULT_LABELS });
+const Ctx = createContext<{ brand: BrandView; labels: Labels }>({ brand: { name: "", logo: null, icon: null, logoLight: null, ratio: 0, ratioLight: 0, height: 30, line1: "", line2: "", v: "" }, labels: DEFAULT_LABELS });
 export const BrandProvider = ({ brand, labels, children }: { brand: BrandView; labels: Labels; children: React.ReactNode }) => <Ctx value={{ brand, labels }}>{children}</Ctx>;
 export const useBrand = () => useContext(Ctx).brand;
 /** Button texts from the admin, in the reader's language. */
