@@ -6,7 +6,7 @@ import { getBrand } from "../lib/brand";
 import { getLang } from "../lib/i18n";
 import { BASE } from "../lib/mail";
 import { configured } from "../lib/sb";
-import { getSetting } from "../lib/settings";
+import { getSetting, getShopName, shopName } from "../lib/settings";
 import { head, Missing, refresh, Router, settle, type Build, type Meta } from "./router";
 import { match, paint, query, Trouble, uncover } from "./shared";
 import type { Spot } from "./url";
@@ -55,11 +55,11 @@ const build: Build = async (s: Spot) => {
   const p = { params: Promise.resolve(m.params), searchParams: Promise.resolve(query(s.search)) };
   const [seo, site] = await Promise.all([getSetting("seo"), getSetting("site")]);
   const [el, meta] = await Promise.all([m.page.default(p), m.page.generateMetadata ? m.page.generateMetadata(p) : m.page.metadata ?? {}]);
-  head(meta, { title: seo.title, template: seo.titleTemplate.includes("%s") ? seo.titleTemplate : `%s – ${site.name}`, description: seo.description, image: seo.ogImage, index: seo.index, site: site.name, canonical: BASE, verify: { "google-site-verification": seo.googleVerification, "msvalidate.01": seo.bingVerification, "facebook-domain-verification": seo.facebookVerification } });
+  head(meta, { title: seo.title, template: seo.titleTemplate.includes("%s") ? seo.titleTemplate : `%s – ${shopName(site, seo)}`, description: seo.description, image: seo.ogImage, index: seo.index, site: shopName(site, seo), canonical: BASE, verify: { "google-site-verification": seo.googleVerification, "msvalidate.01": seo.bingVerification, "facebook-domain-verification": seo.facebookVerification } });
   return view(m.group === "account" ? <AccountLayout.default>{el}</AccountLayout.default> : el, s.pathname);
 };
 function Broken({ e, again }: { e: unknown; again: () => void }) { console.error(e); return <Trouble title="We can’t open the shop right now" text={e instanceof Error ? e.message : "Please try again in a moment."} />; void again; }
-const fail = (e: unknown, again: () => void) => { if (e instanceof Missing) { document.title = "Page not found"; return <Late key="missing" make={() => view(<NotFound />, "404")} />; } console.error(e); return <Late key={Math.random()} make={() => view(<Fault error={e as Error} reset={again} />, "error")} or={<Broken e={e} again={again} />} />; };
+const fail = (e: unknown, again: () => void) => { if (e instanceof Missing) { void getShopName().then((n) => { document.title = `Page not found – ${n}`; }); return <Late key="missing" make={() => view(<NotFound />, "404")} />; } console.error(e); return <Late key={Math.random()} make={() => view(<Fault error={e as Error} reset={again} />, "error")} or={<Broken e={e} again={again} />} />; };
 function Late({ make, or }: { make: () => Promise<ReactNode>; or?: ReactNode }) { const [v, set] = useState<ReactNode>(null); useEffect(() => { make().then(set, () => set(or ?? null)); }, []); return v; } // eslint-disable-line react-hooks/exhaustive-deps
 
 const root = createRoot(document.getElementById("root")!);

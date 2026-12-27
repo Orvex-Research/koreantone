@@ -8,7 +8,7 @@ import { ipBlocked } from "@/lib/guard";
 import { ipOf } from "@/lib/net";
 import { sha256 } from "@/lib/crypto";
 import { getNav } from "@/lib/catalog";
-import { getSetting, stepWords } from "@/lib/settings";
+import { getSetting, shopName, stepWords } from "@/lib/settings";
 import { getBrand } from "@/lib/brand";
 import { storeLd } from "@/lib/seo";
 import { JsonLd } from "@/components/store/JsonLd";
@@ -46,7 +46,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
       <SmoothScroll />
       <Header announcement={site.announcement} menu={content.menu} langs={langs} themes={display.themeToggle} />
       <main id="main" className="min-h-[60svh]">{children}</main>
-      <Footer site={site} content={content} categories={cats} langs={langs} />
+      <Footer site={{ ...site, name: shopName(site, seo) }} content={content} categories={cats} langs={langs} />
       <Overlays />
       {offer && <OfferPoster key={lang} p={{ image: offer.style === "picture" ? offer.image : null, design: offer.style === "design", title: offer.title, text: offer.text, code: offer.code, button: offer.button, href: offer.href, where: offer.where, often: offer.often, delay: offer.delay, v: sha256(JSON.stringify([offer.style, offer.image, offer.title, offer.text, offer.code])).slice(0, 10) }} />}
       {alerts.push && alerts.ask && <PushAsk text={alerts.askText} delay={alerts.askDelay} />}

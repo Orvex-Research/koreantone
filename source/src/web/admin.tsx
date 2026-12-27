@@ -8,7 +8,7 @@ import type { Spot } from "./url";
 import { renew } from "../lib/boot";
 import { getBrand } from "../lib/brand";
 import { configured, server } from "../lib/sb";
-import { getSetting } from "../lib/settings";
+import { getSetting, getShopName } from "../lib/settings";
 import { match, paint, query, Trouble, uncover } from "./shared";
 import { Missing, refresh, Router, settle, type Build } from "./router";
 import Panel from "../app/admin/(panel)/layout";
@@ -51,7 +51,7 @@ let shell: ReactElement | null = null, wrap: ((n: ReactNode) => ReactNode) | nul
 /** The menu around every page. Its counts are kept up to date by the bell, so moving around doesn't wait for them again. */
 const panel = async (again: boolean) => { if (!shell || again) { const r = await settle(<Panel>{[]}</Panel>); if (isValidElement(r)) shell = r; } return shell!; };
 const frame = async (el: ReactNode | Promise<ReactNode>, bare = false, path = "", again = false) => {
-  await paint(); const [brand, labels, site, body, menu] = await Promise.all([getBrand(), getSetting("labels"), getSetting("site"), el, bare ? null : panel(again)]); document.title = `Admin – ${site.name}`;
+  await paint(); const [brand, labels, site, body, menu] = await Promise.all([getBrand(), getSetting("labels"), getShopName(), el, bare ? null : panel(again)]); document.title = `Admin – ${site}`;
   wrap = (n) => <BrandProvider brand={brand} labels={labels}>{n}<Toast /></BrandProvider>;
   return wrap(menu ? cloneElement(menu, {}, <div key={path} className="admin-in">{body}</div>) : body);
 };

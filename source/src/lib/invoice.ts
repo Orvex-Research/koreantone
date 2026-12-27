@@ -6,7 +6,7 @@ import fontkit from "@pdf-lib/fontkit";
 import type { Order, OrderItem } from "@prisma/client";
 import { date, METHOD_LABEL, taka, titleCase } from "./format";
 import { logoPng } from "./brand";
-import { getSetting } from "./settings";
+import { getSetting, getShopName } from "./settings";
 import { themeColors } from "./theme";
 import { appUrl } from "./mail";
 
@@ -16,7 +16,7 @@ const hex = (c: string) => rgb(...([1, 3, 5].map((i) => parseInt(c.slice(i, i + 
 
 /** An A4 invoice in the store's own logo and colours, with the parcel and payment facts a courier or customer looks for. */
 export async function invoicePdf(o: Order & { items: OrderItem[] }) {
-  const [site, brand, rules] = await Promise.all([getSetting("site"), getSetting("brand"), getSetting("checkout")]), c = themeColors(brand);
+  const [own, brand, rules] = await Promise.all([getSetting("site"), getSetting("brand"), getSetting("checkout")]), c = themeColors(brand), site = { ...own, name: await getShopName() };
   const pdf = await PDFDocument.create();
   pdf.registerFontkit(fontkit);
   // Hind Siliguri covers Latin, Bangla and the taka sign.

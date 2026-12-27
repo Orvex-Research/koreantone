@@ -42,7 +42,7 @@ const link = (o: Any) => `${SITE}/order.html?number=${o.number}&key=${o.accessTo
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 async function mail(to: string, subject: string, lines: string[], button?: { label: string; url: string }) {
   if (!to || !env("RESEND_API_KEY")) return;
-  const [brand, site] = await Promise.all([setting("brand"), setting("site")]), name = site.name ?? "Korean Tone", logo = brand.logo && /^https:/.test(brand.logo) ? `<img src="${esc(brand.logo)}" alt="${esc(name)}" height="40" style="display:block;margin:0 0 28px;border:0">` : `<p style="font-family:Georgia,serif;font-size:22px;margin:0 0 28px">${esc(name)}</p>`;
+  const [brand, site] = await Promise.all([setting("brand"), setting("site")]), name = site.name || "Korean Tone", logo = brand.logo && /^https:/.test(brand.logo) ? `<img src="${esc(brand.logo)}" alt="${esc(name)}" height="40" style="display:block;margin:0 0 28px;border:0">` : `<p style="font-family:Georgia,serif;font-size:22px;margin:0 0 28px">${esc(name)}</p>`;
   const html = `<div style="background:#f7f1ec;padding:32px 12px"><div style="max-width:540px;margin:auto;background:#fff;border-radius:18px;padding:36px;font:16px/1.65 Arial,sans-serif;color:#211517">${logo}${lines.map((l) => `<p style="margin:0 0 16px;white-space:pre-line">${esc(l)}</p>`).join("")}${button ? `<p style="margin:28px 0 0"><a href="${esc(button.url)}" style="background:#211517;color:#fff;text-decoration:none;padding:13px 26px;border-radius:99px;display:inline-block">${esc(button.label)}</a></p>` : ""}</div></div>`;
   let error = "";
   try {
@@ -202,7 +202,7 @@ async function announce(o: Any) {
   const site = await setting("site"), lines = o.items.map((i: Any) => `${i.quantity} × ${i.name} (${i.variantName}): ${taka(i.unitPrice * i.quantity)}`).join("\n");
   await Promise.all([
     push("adminId=not.is.null", { title: `New order ${o.number}`, body: `${o.customerName}, ${taka(o.total)}, ${LABEL[o.paymentMethod]}`, href: `${SITE}/admin.html?p=/orders/${o.id}`, ring: true }),
-    mail(o.email, `Your ${site.name ?? "Korean Tone"} order ${o.number}`, [`Dear ${o.customerName},`, `Thank you. We've received your order ${o.number}.`, lines, `Delivery: ${taka(o.shipping)}\n${o.discount ? `Discount: −${taka(o.discount)}\n` : ""}Total: ${taka(o.total)} (${o.paymentStatus === "PAID" ? "paid" : LABEL[o.paymentMethod]})`], { label: "View your order", url: link(o) }),
+    mail(o.email, `Your ${site.name || "Korean Tone"} order ${o.number}`, [`Dear ${o.customerName},`, `Thank you. We've received your order ${o.number}.`, lines, `Delivery: ${taka(o.shipping)}\n${o.discount ? `Discount: −${taka(o.discount)}\n` : ""}Total: ${taka(o.total)} (${o.paymentStatus === "PAID" ? "paid" : LABEL[o.paymentMethod]})`], { label: "View your order", url: link(o) }),
     mail(site.orderEmail ?? "", `New order ${o.number}`, [`${o.customerName}, ${o.phone}`, lines, `Total: ${taka(o.total)}`], { label: "Open order", url: `${SITE}/admin.html?p=/orders/${o.id}` }),
     meta(o),
   ]);

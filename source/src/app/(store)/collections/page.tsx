@@ -4,9 +4,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { getNav, searchProducts } from "@/lib/catalog";
 import { Crumbs } from "@/components/store/ShopView";
-import { getSetting } from "@/lib/settings";
+import { getSetting, getShopName } from "@/lib/settings";
 import { Empty } from "@/components/ui";
-export const generateMetadata = async (): Promise<Metadata> => ({ title: (await getSetting("content")).collectionsTitle, description: `Korean skincare and makeup edits chosen by ${(await getSetting("site")).name}, from best sellers to new arrivals.`, alternates: { canonical: "/collections" } });
+export const generateMetadata = async (): Promise<Metadata> => ({ title: (await getSetting("content")).collectionsTitle, description: `Korean skincare and makeup edits chosen by ${await getShopName()}, from best sellers to new arrivals.`, alternates: { canonical: "/collections" } });
 export default async function Page() {
   const { categories } = await getNav(), { collectionsTitle } = await getSetting("content");
   const cols = await Promise.all(categories.filter((c) => c.kind === "COLLECTION").map(async (c) => ({ ...c, r: await searchProducts({ category: c.slug }, 3) })));

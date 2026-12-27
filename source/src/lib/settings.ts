@@ -95,3 +95,4 @@ export const stepWords = (a: SettingValue<"alerts">): Record<string, string | nu
 
 /** The shop's name for search engines and screen readers. With the name field left empty it is the one in the page titles ("%s – Korean Tone"). */
 export const shopName = (site: { name: string }, seo: { titleTemplate: string }) => site.name.trim() || seo.titleTemplate.replace("%s", "").replace(/^[\s|–—:·-]+|[\s|–—:·-]+$/g, "");
+export const getShopName = async () => { const [site, seo] = await Promise.all([getSetting("site"), getSetting("seo")]); return shopName(site, seo); };
