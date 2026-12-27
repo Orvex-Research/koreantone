@@ -8,7 +8,7 @@
 import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 import { forAssistants, inStock, methods, zoneText } from "./ai.mjs";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 const dir = new URL(`${process.env.SITE_DIR ?? "../site"}/`, import.meta.url), env = (k) => (process.env[k] ?? "").trim().replace(/^["']|["']$/g, "");
 const stop = (m) => { console.error(`\n${process.env.GITHUB_ACTIONS ? "::error::" : ""}${m}\n`); process.exit(1); };
 const url = env("SUPABASE_URL").replace(/\/+$/, "").replace(/\/rest\/v1$/, ""), key = env("SUPABASE_KEY");
@@ -29,12 +29,20 @@ edit("404.html", (s) => s.replace("<head>\n", `<head>\n<base href="${site ? new 
 
 // ───── one real page for every product, category, brand, ingredient and article, so search engines and shared links see them without running anything ─────
 const esc = (v) => String(v ?? "").replace(/[<>&"]/g, (c) => `&#${c.charCodeAt(0)};`), taka = (n) => `৳${Number(n).toLocaleString("en-IN")}`, clip = (v, n = 158) => { const t = String(v).replace(/\s+/g, " ").trim(); return t.length <= n ? t : `${t.slice(0, n - 1).replace(/\s+\S*$/, "")}…`; };
-const fill = (t, v) => t.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? "").replace(/\s+/g, " ").replace(/\s+([.,:])/g, "$1").trim(), full = (u) => (/^https?:/.test(u ?? "") ? u : site && u ? site + u.replace(/^\//, "") : ""), urls = [], pages = {}; let saved;
+const fill = (t, v) => t.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? "").replace(/\s+/g, " ").replace(/\s+([.,:])/g, "$1").trim(), full = (u) => (/^https?:/.test(u ?? "") ? u : site && u ? site + u.replace(/^\//, "") : ""), urls = [], pages = {}, cards = []; let saved, made = "";
+// Photographs of the invented first products. They never stand for the shop when a link is shared.
+const SAMPLE = /^\/?(products\/|scenes\/(?!bloom\/|order\/))[^?#]*\.(webp|png|jpe?g|mp4)$/;
 /** Google looks for a plain picture on the shop's own address, square and well filled. So the icon from the admin is cut to its content and saved as PNG and favicon.ico. */
+const sharp = [process.env.SHARP_DIR, new URL("../source", import.meta.url).pathname].filter(Boolean).map((d) => { try { return createRequire(`${d}/x.js`)("sharp"); } catch { return null; } }).find(Boolean);
+const picture = async (src) => { if (!/^https?:/.test(src)) return readFileSync(new URL(src.replace(/^\//, ""), dir)); const r = await fetch(src, { signal: AbortSignal.timeout(20_000) }); if (!r.ok) throw new Error(`${src} answered ${r.status}`); return Buffer.from(await r.arrayBuffer()); };
+/** The photo people see when a link is sent to them is the photo itself, nothing added and nothing cut. Only the file becomes JPG, which every messenger can read. */
+async function asJpg(src) { const o = await sharp(await picture(src)).rotate().flatten({ background: "#ffffff" }).resize(1200, 1200, { fit: "inside", withoutEnlargement: true }).jpeg({ quality: 88, mozjpeg: true }).toBuffer({ resolveWithObject: true }); return { data: o.data, w: o.info.width, h: o.info.height }; }
+/** The shop's logo as it was uploaded, whole, on plain white: a logo without a background would vanish on the dark screens of many messengers. */
+async function logoJpg(src) { const l = await sharp(await sharp(await picture(src), { density: 300 }).ensureAlpha().trim().toBuffer()).resize(900, 420, { fit: "inside" }).toBuffer(); const o = await sharp({ create: { width: 1200, height: 630, channels: 3, background: "#ffffff" } }).composite([{ input: l, gravity: "centre" }]).jpeg({ quality: 90, mozjpeg: true }).toBuffer({ resolveWithObject: true }); return { data: o.data, w: 1200, h: 630 }; }
 async function makeIcons(src) {
   try {
-    const at = [process.env.SHARP_DIR, new URL("../source", import.meta.url).pathname].filter(Boolean), load = (d) => { try { return createRequire(`${d}/x.js`)("sharp"); } catch { return null; } }, sharp = at.map(load).find(Boolean); if (!sharp) throw new Error("sharp is not installed");
-    const file = /^https?:/.test(src) ? Buffer.from(await (await fetch(src, { signal: AbortSignal.timeout(20_000) })).arrayBuffer()) : readFileSync(new URL(src.replace(/^\//, ""), dir));
+    if (!sharp) throw new Error("sharp is not installed");
+    const file = await picture(src);
     const cut = await sharp(file, { density: 300 }).ensureAlpha().trim().toBuffer(), clear = { r: 255, g: 255, b: 255, alpha: 0 };
     const make = async (n, solid) => { const pad = Math.round(n * (solid ? 0.1 : 0.03)), p = sharp(cut).resize(n - pad * 2, n - pad * 2, { fit: "contain", background: clear }).extend({ top: pad, bottom: pad, left: pad, right: pad, background: clear }); return (solid ? p.flatten({ background: "#ffffff" }) : p).png().toBuffer(); };
     const small = await make(48), out = [[48, small], [180, await make(180, true)], [192, await make(192, true)], [512, await make(512, true)]]; for (const [n, b] of out) { mkdirSync(new URL("icons/", dir), { recursive: true }); writeFileSync(new URL(`icons/icon-${n}.png`, dir), b); }
@@ -46,8 +54,12 @@ const get = async (path, body) => { const r = await fetch(`${url}/rest/v1/${path
 const all = async (path) => { const out = []; for (let at = 0; ; at += 500) { const r = await get(`${path}&limit=500&offset=${at}`); out.push(...r); if (r.length < 500) return out; } };
 try {
   const [boot, products, posts] = await Promise.all([get("rpc/kt_boot", {}), all("Products?select=slug,name,tagline,description,benefits,howToUse,skinTypes,price,effectivePrice,updatedAt,seoTitle,seoDescription,brand:Brands(name,slug),images:ProductImages(url,alt,sort),categories:Categories(name,slug,kind,parentId),variants:ProductVariants(sku,name,priceDelta,active,inventory:Inventory(quantity)),ingredients:ProductIngredient(ingredient:Ingredients(name,slug))&status=eq.PUBLISHED&order=id"), all(`BlogPosts?select=slug,title,excerpt,body,cover,publishedAt,updatedAt,seoTitle,seoDescription&status=eq.PUBLISHED&publishedAt=lte.${new Date().toISOString()}&order=id`)]);
-  saved = boot.settings?.tracking;
+  // What this site was made from. A look every few minutes compares it, and only something new makes the site again.
+  { const { ip, country, ...rest } = boot; made = createHash("sha256").update(JSON.stringify([rest, products, posts])).digest("hex").slice(0, 32); }
+  if (process.argv.includes("--look")) { let before = ""; try { const r = await fetch(`${site}made.txt?${Date.now()}`, { signal: AbortSignal.timeout(15_000) }); if (r.ok) before = (await r.text()).trim(); } catch { /* not online yet */ } const news = before !== made; console.log(news ? "Something changed in the shop." : "Nothing changed in the shop."); if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `changed=${news}\n`); process.exit(0); }
   const seo = { title: "", description: "", productTitle: "{name} by {brand}: Price in Bangladesh", productDescription: "Buy {name} by {brand} in Bangladesh for {price}. {text}", categoryTitle: "Korean {name} in Bangladesh", ...boot.settings?.seo }, shop = boot.settings?.site?.name?.trim() || "Korean Tone", tpl = seo.titleTemplate?.includes("%s") ? seo.titleTemplate : `%s – ${shop}`;
+  // A title that already names the shop does not get the name a second time.
+  const named = (x) => (x.toLowerCase().includes(shop.toLowerCase()) ? x : tpl.replace("%s", x));
   const listed = seo.index !== false && !boot.settings?.site?.maintenance, link = (k, slug, t) => `<a href="${k}/${encodeURIComponent(slug)}">${esc(t)}</a>`, list = (r) => `<ul>${r.map((p) => `<li>${link("product", p.slug, p.name)} ${taka(p.effectivePrice)}</li>`).join("")}</ul>`;
   // Text written with "## " and "- " becomes headings and lists.
   const prose = (t) => { const out = []; let items = []; const flush = () => { if (items.length) out.push(`<ul>${items.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`); items = []; }; for (const l of String(t ?? "").split(/\n+/).map((x) => x.trim()).filter(Boolean)) { if (l.startsWith("- ")) { items.push(l.slice(2)); continue; } flush(); out.push(l.startsWith("## ") ? `<h2>${esc(l.slice(3))}</h2>` : `<p>${esc(l)}</p>`); } flush(); return out.join(""); };
@@ -55,22 +67,22 @@ try {
   /** The way to a page and what is on it, in the form search engines read. */
   const shelf = (kind, slug, name, r) => ({ "@context": "https://schema.org", "@graph": [{ "@type": "BreadcrumbList", itemListElement: [["Home", site], ["Shop", `${site}shop.html`], [name, `${site}${kind}/${slug}`]].map(([n, u], i) => ({ "@type": "ListItem", position: i + 1, name: n, item: u })) }, { "@type": "ItemList", name, numberOfItems: r.length, itemListElement: r.slice(0, 40).map((p, i) => ({ "@type": "ListItem", position: i + 1, name: p.name, url: `${site}product/${p.slug}` })) }] });
   const ld = (d) => `<script type="application/ld+json">${JSON.stringify(d).replace(/</g, "\\u003c")}</script>`;
-  const make = (kind, slug, { title, about, image, at, body, data, images = [] }) => {
+  const make = (kind, slug, { title, about, image, at, body, data, images = [], say = title, tell = about }) => {
     if (!/^[\w-]+$/.test(slug)) return; // anything else keeps its ?p= address
-    const t = tpl.replace("%s", title), here = site ? `${site}${kind}/${slug}` : "", img = full(image);
+    const t = named(title), here = site ? `${site}${kind}/${slug}` : "", img = full(image);
     let h = readFileSync(new URL(`${kind}.html`, dir), "utf8").replace(/\r\n/g, "\n");
     const put = (re, v) => { h = h.replace(re, () => v); };
     put(/<base [^>]*>\n/, ""); put("<head>\n", '<head>\n<base href="../">\n'); put(/<title>.*?<\/title>/, `<title>${esc(t)}</title>`); put(/<meta name="description"[^>]*>/, `<meta name="description" content="${esc(about)}">`);
-    put(/<meta property="og:title"[^>]*>/, `<meta property="og:title" content="${esc(t)}">`); put(/<meta property="og:description"[^>]*>/, `<meta property="og:description" content="${esc(about)}">`); if (img) put(/<meta property="og:image"[^>]*>/, `<meta property="og:image" content="${esc(img)}">`);
+    put(/<meta property="og:title"[^>]*>/, `<meta property="og:title" content="${esc(say)}">${here ? `\n<meta property="og:url" content="${esc(here)}">` : ""}\n<meta property="og:site_name" content="${esc(shop)}">`); put(/<meta property="og:description"[^>]*>/, `<meta property="og:description" content="${esc(tell)}">`); if (img) put(/<meta property="og:image"[^>]*>/, `<meta property="og:image" content="${esc(img)}">`);
     if (here) put("</title>\n", `</title>\n<link rel="canonical" href="${esc(here)}">\n`); if (!listed) put("</title>\n", '</title>\n<meta name="robots" content="noindex">\n');
     put(/<div id="root">[^]*?<\/div>\n<div id="wait"/, `<div id="root"><main class="shell"><h1>${esc(title.split(":")[0])}</h1>${image ? `<img src="${esc(/^https?:/.test(image) ? image : image.replace(/^\//, ""))}" alt="${esc(title)}" width="600" loading="lazy">` : ""}${body}<p><a href="shop.html">All products</a></p></main>${data ? ld(data) : ""}</div>\n<div id="wait"`);
-    mkdirSync(new URL(`${kind}/`, dir), { recursive: true }); writeFileSync(new URL(`${kind}/${slug}.html`, dir), h); (pages[kind] ??= []).push(slug); if (here) urls.push({ u: here, at, images: images.map(full).filter(Boolean) });
+    mkdirSync(new URL(`${kind}/`, dir), { recursive: true }); writeFileSync(new URL(`${kind}/${slug}.html`, dir), h); cards.push({ file: `${kind}/${slug}.html`, key: `${kind}-${slug}`, image: image && !SAMPLE.test(image) ? image : "" }); (pages[kind] ??= []).push(slug); if (here) urls.push({ u: here, at, images: images.map(full).filter(Boolean) });
   };
   // Delivery, payment and returns, as the admin has them, on every product: people ask assistants for exactly this.
   const zones = (boot.zones ?? []).filter((z) => z.active !== false), pay = methods(boot.settings), back = Number(seo.returnDays) || 0, terms = `<h2>Delivery and payment in Bangladesh</h2><ul>${zones.map((z) => `<li>${esc(zoneText(z))}</li>`).join("")}${pay.length ? `<li>Payment: ${esc(pay.join(", "))}</li>` : ""}${back ? `<li>Damaged, wrong or faulty? Tell us within ${back} days. <a href="policies/returns">Returns</a></li>` : ""}</ul>`;
   for (const p of products) {
     const pics = [...p.images].sort((a, b) => a.sort - b.sort).map((i) => i.url), v = { name: p.name, brand: p.brand?.name ?? "", price: taka(p.effectivePrice), text: p.description || p.tagline }, on = p.variants.filter((x) => x.active);
-    make("product", p.slug, { title: p.seoTitle || fill(seo.productTitle, v), about: p.seoDescription || clip(fill(seo.productDescription, v)), image: pics[0], images: pics, at: p.updatedAt,
+    make("product", p.slug, { title: p.seoTitle || fill(seo.productTitle, v), about: p.seoDescription || clip(fill(seo.productDescription, v)), image: pics[0], images: pics, at: p.updatedAt, say: p.name, tell: clip([v.price, p.tagline || v.text].filter(Boolean).join(" · ")),
       body: `<p>${esc(v.brand)}, ${v.price}</p><p>${inStock(p) ? "In stock" : "Sold out"}</p><p>${esc(v.text)}</p>${p.skinTypes?.length ? `<p>Skin types: ${esc(p.skinTypes.join(", "))}</p>` : ""}${p.ingredients?.length ? `<p>Key ingredients: ${p.ingredients.filter((x) => x.ingredient).map((x) => link("ingredient", x.ingredient.slug, x.ingredient.name)).join(", ")}</p>` : ""}${p.benefits?.length ? `<ul>${p.benefits.map((b) => `<li>${esc(b)}</li>`).join("")}</ul>` : ""}${p.howToUse ? `<h2>How to use</h2><p>${esc(p.howToUse)}</p>` : ""}<p>${p.categories.filter((c) => c.kind === "CATEGORY").map((c) => link("category", c.slug, c.name)).join(", ")}</p>${terms}`,
       data: { "@context": "https://schema.org", "@type": "Product", name: p.name, description: v.text || p.name, sku: on[0]?.sku, brand: { "@type": "Brand", name: v.brand }, image: pics.map(full).filter(Boolean), offers: on.map((x) => ({ "@type": "Offer", sku: x.sku, name: x.name, priceCurrency: "BDT", price: p.effectivePrice + x.priceDelta, availability: `https://schema.org/${((Array.isArray(x.inventory) ? x.inventory[0] : x.inventory)?.quantity ?? 0) > 0 ? "InStock" : "OutOfStock"}`, itemCondition: "https://schema.org/NewCondition", ...(site && { url: `${site}product/${p.slug}` }) })) } });
   }
@@ -110,6 +122,17 @@ try {
     const row = ({ u, at, images = [] }) => `<url><loc>${esc(u)}</loc>${at ? `<lastmod>${new Date(at).toISOString().slice(0, 10)}</lastmod>` : ""}${images.map((i) => `<image:image><image:loc>${esc(i)}</image:loc></image:image>`).join("")}</url>`;
     writeFileSync(new URL("sitemap.xml", dir), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${[...["", "shop.html", "collections.html", "about.html", "contact.html", "faq.html", "journal.html"].map((u) => ({ u: site + u })), ...urls].map(row).join("\n")}\n</urlset>\n`);
   }
+  // The pictures for shared links. Pages for something that isn't online yet show the shop, never a sample.
+  if (site) {
+    const save = (key, buf) => { mkdirSync(new URL("share/", dir), { recursive: true }); writeFileSync(new URL(`share/${key}.jpg`, dir), buf); return `${site}share/${key}.jpg?v=${createHash("sha256").update(buf).digest("hex").slice(0, 8)}`; };
+    const show = (f, { u, w, h }) => edit(f, (x) => x.replace(/<meta property="og:image"[^>]*>/, () => `<meta property="og:image" content="${esc(u)}">${w ? `\n<meta property="og:image:width" content="${w}">\n<meta property="og:image:height" content="${h}">` : ""}\n<meta name="twitter:card" content="summary_large_image">`));
+    const ready = async (key, src, read = asJpg) => { if (sharp) try { const o = await read(src); return { u: save(key, o.data), w: o.w, h: o.h }; } catch (e) { console.log(`${key} is shared with its photo as it is stored: ${e.message}`); } return { u: full(src) }; };
+    // Everything else shows the shop: the picture chosen under SEO, or its logo.
+    const logo = boot.settings?.brand?.logo || boot.settings?.brand?.icon, home = seo.ogImage && !SAMPLE.test(seo.ogImage) ? await ready("shop", seo.ogImage) : logo ? await ready("shop", logo, logoJpg) : await ready("shop", "scenes/bloom/wide.webp"), plainTitle = /property="og:title" content="([^"]*)"/.exec(readFileSync(new URL("index.html", dir), "utf8"))?.[1] ?? "", front = seo.title ? esc(named(seo.title)) : plainTitle;
+    for (const n of names) { show(`${n}.html`, home); if (front && ["index", "product", "category", "brand", "ingredient"].includes(n)) edit(`${n}.html`, (h) => h.replace(/<meta property="og:title"[^>]*>/, () => `<meta property="og:title" content="${front}">`).replace(/<meta property="og:description"[^>]*>/, (x) => (seo.description ? `<meta property="og:description" content="${esc(seo.description)}">` : x))); }
+    const todo = [...cards], work = async () => { for (let c; (c = todo.shift()); ) show(c.file, c.image ? await ready(c.key, c.image) : home); }; await Promise.all(Array.from({ length: 6 }, work));
+  }
+  writeFileSync(new URL("made.txt", dir), `${made}\n`);
   // Pages that changed lately, for the search engines that take a note (IndexNow: Bing, Yandex, Seznam, Naver). Google reads the sitemap instead.
   if (site && listed) { const lately = Date.now() - 2 * 86400e3; writeFileSync(new URL("../deploy/changed.json", import.meta.url), JSON.stringify([site, ...urls.filter((x) => x.at && +new Date(x.at) > lately).map((x) => x.u)])); }
   console.log(`Pages written: ${Object.entries(pages).map(([k, v]) => `${v.length} ${k}`).join(", ")}.`);
@@ -127,6 +150,6 @@ for (const f of [...names.map((n) => `${n}.html`), ...Object.entries(pages).flat
 // Addresses go without .html: GitHub Pages and Cloudflare find shop.html under /shop. Old links keep working, and lose the ending as soon as they are opened.
 const plain = (h) => { const root = site.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), all = names.join("|"), kinds = Object.keys(pages).join("|") || "-"; let o = h.replace(new RegExp(`((?:href|content)="|"(?:item|url|@id|mainEntityOfPage)":"|<loc>|\\(|: )(${root || "(?!)"})?(${kinds})\\.html\\?p=([\\w-]+)`, "g"), (m, a, r = "", k, p) => (pages[k]?.includes(p) ? `${a}${r}${k}/${p}` : m)); o = o.replace(new RegExp(`(href=")(${all})\\.html`, "g"), (_, a, n) => a + (n === "index" ? "./" : n)); return site ? o.replace(new RegExp(`${root}(${all})\\.html`, "g"), (_, n) => site + (n === "index" ? "" : n)) : o; };
 for (const f of [...names.map((n) => `${n}.html`), "sitemap.xml", "llms.txt", "llms-full.txt", ...Object.entries(pages).flatMap(([k, v]) => v.map((x) => `${k}/${x}.html`))]) edit(f, plain);
-const TIDY = `(function (l) { var p = l.pathname; if (/\\.html$/.test(p) && !/\\/404\\.html$/.test(p)) try { history.replaceState(history.state, "", p.replace(/(index)?\\.html$/, "") + l.search + l.hash); } catch (e) {} })(location);\n`;
+const TIDY = `(function (l) { var p = l.pathname; if (/\\.html$/.test(p) && !/\\/404\\.html$/.test(p)) try { history.replaceState(history.state, "", p.replace(/(index)?\\.html$/, "") + l.search + l.hash); } catch (e) {} })(location);\n(function (l) { try { var m = /^(.*\\/)(${Object.keys(pages).join("|") || "-"})$/.exec(l.pathname), q = new URLSearchParams(l.search), p = q.get("p"); if (m && p && window.KT_CONFIG.pages[m[2]].indexOf(p) >= 0) { q.delete("p"); q = q.toString(); l.replace(m[1] + m[2] + "/" + p + (q ? "?" + q : "") + l.hash); } } catch (e) {} })(location);\n`;
 writeFileSync(new URL("config.js", dir), `window.KT_CONFIG = ${JSON.stringify({ url, key, site: site.replace(/\/$/, ""), tag, pages, short: true })};\n${TIDY}`);
 console.log(`config.js is ready${site ? ` for ${site}` : ""}.`);
