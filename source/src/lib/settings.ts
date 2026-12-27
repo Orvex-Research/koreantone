@@ -36,7 +36,7 @@ export const SETTINGS = {
     description: s("Shop Korean skincare and makeup in Bangladesh: serums, toners, sunscreen and more. Cash on delivery, bKash and Nagad, delivered to every district."),
     ogImage: s("/scenes/hero.webp"), googleVerification: s(), bingVerification: s(), facebookVerification: s(), lang: z.enum(["en", "bn"]).default("en"),
     productTitle: s("{name} by {brand}: Price in Bangladesh", 160), productDescription: s("Buy {name} by {brand} in Bangladesh for {price}. {text}", 300),
-    categoryTitle: s("Korean {name} in Bangladesh", 160), returnDays: z.coerce.number().int().min(0).max(365).default(3), index: z.boolean().default(true),
+    categoryTitle: s("Korean {name} in Bangladesh", 160), returnDays: z.coerce.number().int().min(0).max(365).default(3), returnFees: z.enum(["free", "customer"]).default("free"), index: z.boolean().default(true),
   }),
   checkout: z.object({
     guest: z.boolean().default(true), emailRequired: z.boolean().default(false), phoneTracking: z.boolean().default(true),

@@ -105,6 +105,8 @@ try {
   if (s.aboutBody) into("about.html", prose(s.aboutBody));
   for (const n of ["index", "shop"]) edit(`${n}.html`, (h) => h.replace(/<\/main>/, () => `${front}</main>`).replace(...(n === "index" && seo.title ? [/<title>.*?<\/title>/, () => `<title>${esc(seo.title)}</title>`] : ["\u0000", ""])).replace(...(n === "index" && seo.description ? [/<meta name="description"[^>]*>/, () => `<meta name="description" content="${esc(seo.description)}">`] : ["\u0000", ""])));
   if (site) {
+    // The main pages name their one true address from the start, not only once the page has run.
+    for (const u of ["index", "shop", "collections", "about", "contact", "faq", "journal"]) edit(`${u}.html`, (h) => h.replace("</title>\n", `</title>\n<link rel="canonical" href="${esc(site)}${u === "index" ? "" : `${u}.html`}">\n`));
     const row = ({ u, at, images = [] }) => `<url><loc>${esc(u)}</loc>${at ? `<lastmod>${new Date(at).toISOString().slice(0, 10)}</lastmod>` : ""}${images.map((i) => `<image:image><image:loc>${esc(i)}</image:loc></image:image>`).join("")}</url>`;
     writeFileSync(new URL("sitemap.xml", dir), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${[...["", "shop.html", "collections.html", "about.html", "contact.html", "faq.html", "journal.html"].map((u) => ({ u: site + u })), ...urls].map(row).join("\n")}\n</urlset>\n`);
   }

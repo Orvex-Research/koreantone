@@ -23,7 +23,7 @@ type Cat = { name: string; slug: string; description: string; image: string | nu
 export const categoryMeta = (c: Cat, s: Seo) => ({ title: c.seoTitle || fill(s.categoryTitle, { name: c.name }), description: c.seoDescription || clip(`${c.description} Shop ${c.name.toLowerCase()} online with delivery across Bangladesh.`) });
 
 const zoneRows = cached("zones", () => db.shippingZone.findMany({ where: { active: true }, orderBy: { sort: "asc" } }));
-const returns = (s: Seo) => (s.returnDays ? { "@type": "MerchantReturnPolicy", applicableCountry: "BD", returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow", merchantReturnDays: s.returnDays, returnMethod: "https://schema.org/ReturnByMail", merchantReturnLink: appUrl("/policies/returns") } : undefined);
+const returns = (s: Seo) => (s.returnDays ? { "@type": "MerchantReturnPolicy", applicableCountry: "BD", returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow", merchantReturnDays: s.returnDays, returnMethod: "https://schema.org/ReturnByMail", returnFees: `https://schema.org/${s.returnFees === "free" ? "FreeReturn" : "ReturnFeesCustomerResponsibility"}`, merchantReturnLink: appUrl("/policies/returns") } : undefined);
 const shipping = (zones: any[], price: number) => zones.map((z) => {
   const d = z.eta.match(/\d+/g)?.map(Number) ?? [];
   return {
