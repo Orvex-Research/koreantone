@@ -1,3 +1,4 @@
+import { Boundary } from "@/components/three/Safe3D";
 import { T } from "@/components/I18n";
 import type { ReactNode } from "react";
 import { Later } from "@/components/home/Later";
@@ -86,8 +87,8 @@ export default async function Home() {
 async function below(sections: Awaited<ReturnType<typeof getHome>>, render: (s: any) => Promise<ReactNode>) {
   const [text, zones, pay, seo, nav] = await Promise.all([getSetting("content"), getZones(), getSetting("payments"), getSetting("seo"), getNav()]), shelf = text.shelf ? await getFeatured(9) : [];
   const film = sections[0]?.type === "HERO" && (sections[0].content as { film?: boolean }).film !== false;
-  const top = <div key="top"><Later id="top">{text.trust && <Trust zones={zones} cod={pay.COD !== false} days={seo.returnDays} />}{shelf.length > 0 && (film ? <Pieces title={text.shelfTitle} items={shelf.slice(0, 8)} /> : <Shelf title={text.shelfTitle} items={shelf} />)}</Later></div>;
-  const guide = text.guide && <Later key="guide" id="guide"><Guide title={text.guideTitle} text={text.guideText} cats={nav.categories.filter((c) => c.kind === "CATEGORY" && c.description.length > 3)} faq={text.faq.slice(0, 5)} /></Later>;
+  const top = <div key="top"><Boundary fallback={null}><Later id="top">{text.trust && <Trust zones={zones} cod={pay.COD !== false} days={seo.returnDays} />}{shelf.length > 0 && (film ? <Pieces title={text.shelfTitle} items={shelf.slice(0, 8)} /> : <Shelf title={text.shelfTitle} items={shelf} />)}</Later></Boundary></div>;
+  const guide = text.guide && <Boundary key="guide" fallback={null}><Later id="guide"><Guide title={text.guideTitle} text={text.guideText} cats={nav.categories.filter((c) => c.kind === "CATEGORY" && c.description.length > 3)} faq={text.faq.slice(0, 5)} /></Later></Boundary>;
   const nodes = await Promise.all(sections.map(async (s) => ({ id: s.id, el: await render(s) })));
-  return nodes.length ? [...nodes.flatMap((n, i) => [<div key={n.id}>{i === 0 ? n.el : n.el && <Later id={n.id} awake={sections[i]?.type === "HERO"}>{n.el}</Later>}</div>, ...(i === 0 ? [top] : [])]), guide] : <div className="shell pt-40"><Empty title="The homepage has no visible sections" body="Turn sections on in Admin, Homepage builder."><Link href="/shop" className="btn btn-ink"><T>Visit the shop</T></Link></Empty></div>;
+  return nodes.length ? [...nodes.flatMap((n, i) => [<div key={n.id}><Boundary fallback={null}>{i === 0 ? n.el : n.el && <Later id={n.id} awake={sections[i]?.type === "HERO"}>{n.el}</Later>}</Boundary></div>, ...(i === 0 ? [top] : [])]), guide] : <div className="shell pt-40"><Empty title="The homepage has no visible sections" body="Turn sections on in Admin, Homepage builder."><Link href="/shop" className="btn btn-ink"><T>Visit the shop</T></Link></Empty></div>;
 }

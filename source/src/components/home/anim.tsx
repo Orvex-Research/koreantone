@@ -13,8 +13,10 @@ export const MOTION = "(prefers-reduced-motion: no-preference)";
 /** Runs GSAP only for visitors who allow motion, scoped to one element and cleaned up with it. */
 export function useScene(ref: RefObject<HTMLElement | null>, fn: (el: HTMLElement, wide: boolean) => void, deps: unknown[] = []) {
   useIso(() => {
+    // A section without anything to show draws nothing, so there is nothing to move either.
+    if (!ref.current) return;
     gsap.registerPlugin(ScrollTrigger);
-    const mm = gsap.matchMedia(ref.current!);
+    const mm = gsap.matchMedia(ref.current);
     mm.add({ motion: MOTION, wide: "(min-width: 1024px)" }, (c) => { if (c.conditions!.motion) fn(ref.current!, !!c.conditions!.wide); });
     return () => mm.revert();
   }, deps); // eslint-disable-line react-hooks/exhaustive-deps

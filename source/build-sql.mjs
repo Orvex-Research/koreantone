@@ -48,6 +48,24 @@ insert into "Settings" (key, value) values ('reviews', '{"guest": true}') on con
 notify pgrst, 'reload schema';
 select 'Ready: open Reviews in the admin' as result;
 `);
+/** Everything invented for the first look goes. A sample the owner made into a product of their own has another name, and stays. */
+const names = at("demo-raw.sql").match(/INSERT INTO "Products"[^]*?;\n(?=INSERT|$)/)[0].match(/^\t\('[a-z0-9]+', '[a-z0-9-]+', '(?:[^']|'')*'/gm).map((x) => x.replace(/^\t\('[a-z0-9]+', '[a-z0-9-]+', /, "")); if (names.length !== 24) throw new Error(`Sample products: ${names.length}`);
+const made = at("demo-raw.sql").match(/INSERT INTO "Brands"[^]*?;\n/)[0].match(/^\t\('([a-z0-9]+)'/gm).map((x) => x.trim().slice(1)); if (made.length !== 5) throw new Error("Sample brands");
+const guests = r(new URL("../supabase/7-guest-reviews.sql", import.meta.url), "utf8").replace(/^--.*\n/, "").replace(/select 'Ready[^\n]*\n$/, "");
+w(new URL("../supabase/8-remove-demo.sql", import.meta.url), `-- KOREAN TONE: deletes the sample products, reviews, orders and brands, and turns on reviews without signing in. Paste into Supabase > SQL Editor > New query and press Run.
+-- This cannot be undone. Products you added yourself, real orders, customers, categories, pages and settings stay. It can be run again without harm.
+update "Products" set "isDemo" = false where "isDemo" and name <> all (array[${names.join(", ")}]);
+delete from "Reviews" where "isDemo";
+delete from "Orders" where "isDemo";
+delete from "Products" where "isDemo";
+-- What was typed while trying things out, and only where no product uses it.
+delete from "Products" where slug = 'korean-skincare-cosmetics-in-bangladesh-korean-tone' and "brandId" in (select id from "Brands" where slug = 'dsgfdsgfgf');
+delete from "Categories" c where slug = 'dsfds' and name = 'dsfds' and not exists (select 1 from "_CategoryToProduct" x where x."A" = c.id) and not exists (select 1 from "Categories" k where k."parentId" = c.id);
+delete from "Ingredients" i where slug = 'zsdfgdsgg' and not exists (select 1 from "ProductIngredient" x where x."ingredientId" = i.id);
+delete from "Brands" b where (id in (${made.join(", ")}) or name = 'dsgfdsgfgf') and not exists (select 1 from "Products" p where p."brandId" = b.id);
+select kt_rating(id) from "Products";
+${guests}select 'Sample content removed' as result, (select count(*) from "Products") as your_products, (select count(*) from "Products" where status = 'PUBLISHED') as shown_in_the_shop, (select count(*) from "Brands") as brands, (select count(*) from "Orders") as orders;
+`);
 /** The Google tag for this shop, and the sentence about it on the privacy page. */
 w(new URL("../supabase/5-google-facebook.sql", import.meta.url), `-- KOREAN TONE: Google tag and privacy text. Paste into Supabase > SQL Editor > New query and press Run. It can be run again without harm, and never changes an ID you saved in the admin page.
 insert into "Settings" (key, value) values ('tracking', '{"googleTag": "GTM-WTL8JMV8", "metaPixelId": "", "metaTestCode": ""}')

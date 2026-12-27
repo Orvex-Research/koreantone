@@ -33,7 +33,8 @@ export function canRender3D(asked = false) {
   if (cached) known.set(asked, true);
   return cached;
 }
-class Boundary extends Component<{ fallback: ReactNode; children: ReactNode }, { bad: boolean }> {
+/** What breaks inside disappears alone, the rest of the page stays. */
+export class Boundary extends Component<{ fallback: ReactNode; children: ReactNode }, { bad: boolean }> {
   state = { bad: false };
   static getDerivedStateFromError() { return { bad: true }; }
   render() { return this.state.bad ? this.props.fallback : this.props.children; }
