@@ -39,6 +39,15 @@ grant execute on function kt_countries(int, text) to authenticated, service_role
 notify pgrst, 'reload schema';
 select 'Ready: open Visitors in the admin' as result;
 `);
+/** Reviews without signing in, for a shop that is already running. */
+w(new URL("../supabase/7-guest-reviews.sql", import.meta.url), `-- KOREAN TONE: reviews without signing in, with a switch in the admin under Reviews. Paste into Supabase > SQL Editor > New query and press Run. No review, order or product is changed or deleted, and it can be run again without harm.
+${fn("kt_save_setting")}${fn("kt_review")}revoke all on function kt_save_setting(text, jsonb), kt_review(jsonb) from public, anon;
+grant execute on function kt_save_setting(text, jsonb) to authenticated, service_role;
+grant execute on function kt_review(jsonb) to anon, authenticated, service_role;
+insert into "Settings" (key, value) values ('reviews', '{"guest": true}') on conflict (key) do nothing;
+notify pgrst, 'reload schema';
+select 'Ready: open Reviews in the admin' as result;
+`);
 /** The Google tag for this shop, and the sentence about it on the privacy page. */
 w(new URL("../supabase/5-google-facebook.sql", import.meta.url), `-- KOREAN TONE: Google tag and privacy text. Paste into Supabase > SQL Editor > New query and press Run. It can be run again without harm, and never changes an ID you saved in the admin page.
 insert into "Settings" (key, value) values ('tracking', '{"googleTag": "GTM-WTL8JMV8", "metaPixelId": "", "metaTestCode": ""}')

@@ -62,16 +62,17 @@ export function RatingInput({ value, onChange }: { value: number; onChange: (n: 
   const t = useT();
   return <div role="radiogroup" aria-label={t("Rating")} className="-ml-2 flex">{[1, 2, 3, 4, 5].map((n) => <button key={n} type="button" role="radio" aria-checked={value === n} aria-label={`${n} stars`} onClick={() => onChange(n)} className="grid size-11 place-items-center text-clay-deep transition active:scale-90"><Star size={24} fill={n <= value ? "currentColor" : "none"} strokeWidth={1.4} /></button>)}</div>;
 }
-export function ReviewForm({ productId, slug }: { productId: string; slug: string }) {
+export function ReviewForm({ productId, slug, guest }: { productId: string; slug: string; /** the shop takes reviews without an account */ guest: boolean }) {
   const user = useUi((s) => s.user), [open, setOpen] = useState(false), [rating, setRating] = useState(0), [done, setDone] = useState(false);
   const f = useForm(async (d) => { if (!rating) throw new ApiError("Choose a star rating.", 422, { rating: "Choose a rating" }); await api("/api/reviews", "POST", { ...d, rating, productId }); setDone(true); });
   if (done) return <p role="status" className="mt-8 max-w-xs rounded-2xl bg-ivory p-5"><T>{"Thank you. Your review will appear once we’ve read it."}</T></p>;
   if (user === undefined) return null;
-  if (!user) return <Link href={`/login?next=${encodeURIComponent(`/product/${slug}#reviews`)}`} className="btn btn-line mt-8"><T>Sign in to write a review</T></Link>;
+  if (!user && !guest) return <Link href={`/login?next=${encodeURIComponent(`/product/${slug}#reviews`)}`} className="btn btn-line mt-8"><T>Sign in to write a review</T></Link>;
   if (!open) return <button className="btn btn-line mt-8" onClick={() => setOpen(true)}><T>Write a review</T></button>;
   return (
     <form {...f.form} className="mt-8 space-y-4">
       <RatingInput value={rating} onChange={setRating} />
+      {!user && <TextField label="Name" name="name" required maxLength={60} autoComplete="name" error={f.fields.name} />}
       <TextField label="Title" name="title" maxLength={120} error={f.fields.title} />
       <Labelled label="Your review" required error={f.fields.body}>{(a) => <textarea {...a} name="body" rows={5} maxLength={2000} className="field" />}</Labelled>
       <FormError>{f.error}</FormError><Submit busy={f.busy}><T>Send review</T></Submit>

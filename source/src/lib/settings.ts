@@ -64,6 +64,8 @@ export const SETTINGS = {
     codLimit: z.number().int().min(0).default(20000), holdMinutes: z.number().int().min(10).max(1440).default(30),
     codNote: s("Pay the courier in cash when your parcel arrives."),
   }),
+  /** Empty until the database knows how to take a review without an account. */
+  reviews: z.object({ guest: z.boolean().nullable().default(null) }),
   tracking: z.object({
     /** Whole codes may be pasted: only the ID is kept. The first value comes from the file written when the site is published. */
     googleTag: z.string().trim().transform((s) => googleId(s) ?? s).pipe(z.string().regex(/^((GTM|GT|G)-[A-Z0-9]{4,14}|AW-\d{6,14})?$/, "No Google ID found in this text")).default(() => (typeof window === "undefined" ? "" : (window as unknown as { KT_CONFIG?: { tag?: string } }).KT_CONFIG?.tag) ?? ""),
@@ -88,7 +90,7 @@ export const getSetting = async <K extends SettingKey>(key: K): Promise<SettingV
 };
 
 /** Who may edit each group. Everything not listed needs settings.manage. */
-export const SETTING_PERMISSION: Partial<Record<SettingKey, Permission>> = { content: "content.manage", labels: "content.manage", i18n: "content.manage", popup: "marketing.manage", alerts: "marketing.manage" };
+export const SETTING_PERMISSION: Partial<Record<SettingKey, Permission>> = { content: "content.manage", labels: "content.manage", i18n: "content.manage", popup: "marketing.manage", alerts: "marketing.manage", reviews: "reviews.manage" };
 
 /** The words sent for each step of an order, or nothing where the owner switched that step off. */
 export const stepWords = (a: SettingValue<"alerts">): Record<string, string | null> => ({ CONFIRMED: a.onConfirmed ? a.textConfirmed : null, PROCESSING: a.onProcessing ? a.textProcessing : null, SHIPPED: a.onShipped ? a.textShipped : null, DELIVERED: a.onDelivered ? a.textDelivered : null, CANCELLED: a.onCancelled ? a.textCancelled : null, REFUNDED: a.onRefunded ? a.textRefunded : null });
