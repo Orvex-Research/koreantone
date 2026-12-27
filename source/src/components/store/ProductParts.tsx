@@ -45,7 +45,7 @@ export function Description({ tagline, text, facts }: { tagline: string; text: s
       <h2 className="font-serif text-2xl tracking-tight"><T>Description</T></h2>
       {tagline && <p className="mt-4 font-serif text-xl font-light leading-snug tracking-tight"><T>{tagline}</T></p>}
       <div className="mt-4 space-y-4 leading-relaxed text-smoke">{text.map((x) => <p key={x}><T>{x}</T></p>)}</div>
-      {facts.map((x) => { const all = x.value.split(/,\s*/); return <div key={x.label} className="mt-6"><p className="text-sm font-semibold"><T>{x.label}</T></p><ul className="mt-2.5 flex flex-wrap gap-2">{all.map((v) => <li key={v} className="rounded-full bg-ivory px-3.5 py-1.5 text-sm"><T>{v}</T></li>)}</ul></div>; })}
+      {facts.map((x) => { const all = x.value.split(/,\s+/); return <div key={x.label} className="mt-6"><p className="text-sm font-semibold"><T>{x.label}</T></p><ul className="mt-2.5 flex flex-wrap gap-2">{all.map((v) => <li key={v} className="rounded-full bg-ivory px-3.5 py-1.5 text-sm"><T>{v}</T></li>)}</ul></div>; })}
     </section>
   );
 }

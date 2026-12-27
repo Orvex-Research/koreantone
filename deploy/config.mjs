@@ -36,7 +36,10 @@ const SAMPLE = /^\/?(products\/|scenes\/(?!bloom\/|order\/))[^?#]*\.(webp|png|jp
 const sharp = [process.env.SHARP_DIR, new URL("../source", import.meta.url).pathname].filter(Boolean).map((d) => { try { return createRequire(`${d}/x.js`)("sharp"); } catch { return null; } }).find(Boolean);
 const picture = async (src) => { if (!/^https?:/.test(src)) return readFileSync(new URL(src.replace(/^\//, ""), dir)); const r = await fetch(src, { signal: AbortSignal.timeout(20_000) }); if (!r.ok) throw new Error(`${src} answered ${r.status}`); return Buffer.from(await r.arrayBuffer()); };
 /** The photo people see when a link is sent to them is the photo itself, nothing added and nothing cut. Only the file becomes JPG, which every messenger can read. */
-async function asJpg(src) { const o = await sharp(await picture(src)).rotate().flatten({ background: "#ffffff" }).resize(1200, 1200, { fit: "inside", withoutEnlargement: true }).jpeg({ quality: 88, mozjpeg: true }).toBuffer({ resolveWithObject: true }); return { data: o.data, w: o.info.width, h: o.info.height }; }
+async function asJpg(src) {
+  const file = await picture(src); let o; /* WhatsApp leaves out pictures that are too heavy */ for (const [n, quality] of [[1200, 88], [1200, 78], [1000, 74], [800, 70]]) { o = await sharp(file).rotate().flatten({ background: "#ffffff" }).resize(n, n, { fit: "inside", withoutEnlargement: true }).jpeg({ quality, mozjpeg: true }).toBuffer({ resolveWithObject: true }); if (o.data.length < 280_000) break; }
+  return { data: o.data, w: o.info.width, h: o.info.height };
+}
 /** The shop's logo as it was uploaded, whole, on plain white: a logo without a background would vanish on the dark screens of many messengers. */
 async function logoJpg(src) { const l = await sharp(await sharp(await picture(src), { density: 300 }).ensureAlpha().trim().toBuffer()).resize(900, 420, { fit: "inside" }).toBuffer(); const o = await sharp({ create: { width: 1200, height: 630, channels: 3, background: "#ffffff" } }).composite([{ input: l, gravity: "centre" }]).jpeg({ quality: 90, mozjpeg: true }).toBuffer({ resolveWithObject: true }); return { data: o.data, w: 1200, h: 630 }; }
 async function makeIcons(src) {

@@ -10,8 +10,8 @@ export function describe(d: string): Described {
     if (at >= 0) { for (const s of sentences(line.slice(at).replace(/^FAQs?\s*:\s*/i, ""))) { const last = out.faq.at(-1); if (s.endsWith("?")) out.faq.push({ q: s, a: "" }); else if (last) last.a = `${last.a} ${s}`.trim(); else out.text.push(s); } line = line.slice(0, at).trim(); if (!line) continue; }
     const f = LINE.exec(line);
     if (f && /^(full )?ingredients?$|^উপাদান$/i.test(f[1]!)) out.ingredients = f[2]!;
-    // Tags are search words for the shop itself, not something to read.
-    else if (f && /^(tags?|keywords?)$/i.test(f[1]!)) continue;
+    // Tags are search words for the shop itself, and the price stands at the top, always the one set in the admin.
+    else if (f && /^((product )?(tags?|keywords?)|(product |regular |sale )?price|দাম|মূল্য)$/i.test(f[1]!)) continue;
     else if (f && f[2]!.length < 160) out.facts.push({ label: f[1]!, value: f[2]! });
     // English and Bangla that follow each other in one block become paragraphs of their own.
     else { let run = ""; for (const s of sentences(line)) { if (run && bangla(run) !== bangla(s)) { out.text.push(run); run = ""; } run = run ? `${run} ${s}` : s; } if (run) out.text.push(run); }
