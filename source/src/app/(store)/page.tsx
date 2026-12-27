@@ -80,7 +80,7 @@ export default async function Home() {
   const first = lazy && sections[0]?.type === "HERO" && document.getElementById("wait") ? render(sections[0]) : null, rest = below(sections, render);
   if (first) {
     const el = await first, all = rest.then(() => true, () => true);
-    if (el && !(await Promise.race([all, new Promise<boolean>((r) => setTimeout(() => r(false), 40))]))) { void all.then(() => afterOpening(() => refresh(true))); return page([<div key={sections[0]!.id}>{el}</div>, <div key="soon" className="min-h-svh" />]); }
+    if (el && !(await Promise.race([all, new Promise<boolean>((r) => setTimeout(() => r(false), 40))]))) { void all.then(() => afterOpening(() => refresh(true))); return page([<div key={sections[0]!.id}>{/* the same frame as below, or the opening scene would be built a second time */}<Boundary fallback={null}>{el}</Boundary></div>, <div key="soon" className="min-h-svh" />]); }
   }
   return page(await rest);
 }
