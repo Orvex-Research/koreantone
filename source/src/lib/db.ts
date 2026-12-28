@@ -47,7 +47,9 @@ const table = (name: string) => {
     const b: Any = filter(sb.from(m.t).select(columns(o, m)), o, m); nested(b, o, m);
     for (const [c, d] of list(o.orderBy)) b.order(c, { ascending: d === "asc" });
     if (o.take != null || o.skip) b.range(o.skip ?? 0, (o.skip ?? 0) + (o.take ?? 1000) - 1);
-    const { data, error, status } = await b; if (error) { if (status === 416) return []; fail(error, status); } return data.map((r: Any) => revive(r, m));
+    const { data, error, status } = await b; if (error) { if (status === 416) return []; fail(error, status); }
+    if (o.take == null && !o.skip && data.length === 1000) { for (let at = 1000; ; at += 1000) { const more = await findMany({ ...o, skip: at, take: 1000 }); data.push(...more); if (more.length < 1000) break; } }
+    return data.map((r: Any) => revive(r, m));
   };
   const first = async (o: Any) => (await findMany({ ...o, take: 1 }))[0] ?? null;
   const done = ({ error, status }: Any) => { if (error) fail(error, status); };

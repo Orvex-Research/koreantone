@@ -26,8 +26,8 @@ export function Story({ c }: { c: Copy & { image?: string | null } }) {
   });
   return (
     <section ref={ref} className="shell py-5 md:py-8">
-      <div className="grid overflow-hidden rounded-[28px] bg-blush md:rounded-[40px] lg:min-h-[40rem] lg:grid-cols-[1fr_1.1fr]">
-        <div className="flex flex-col items-start justify-center px-6 py-11 sm:px-10 lg:px-16 lg:py-20"><Reveal text={c.title} className="font-serif text-[clamp(2.5rem,5vw,5.2rem)] font-light leading-[1] tracking-[-0.045em]" />{c.body && <Fade className="mt-5 max-w-md text-lg leading-relaxed text-smoke lg:mt-8"><T>{c.body}</T></Fade>}<Cta c={c} className="mt-7 lg:mt-10" /></div>
+      <div className={cx("grid overflow-hidden rounded-[28px] bg-blush md:rounded-[40px]", c.image && "lg:min-h-[40rem] lg:grid-cols-[1fr_1.1fr]")}>
+        <div className={cx("flex flex-col justify-center px-6 py-11 sm:px-10 lg:px-16 lg:py-20", c.image ? "items-start" : "items-center text-center lg:py-28")}><Reveal text={c.title} className="font-serif text-[clamp(2.5rem,5vw,5.2rem)] font-light leading-[1] tracking-[-0.045em]" />{c.body && <Fade className="mt-5 max-w-md text-lg leading-relaxed text-smoke lg:mt-8"><T>{c.body}</T></Fade>}<Cta c={c} className="mt-7 lg:mt-10" /></div>
         {c.image && <div className="relative aspect-square overflow-hidden sm:aspect-4/3 lg:aspect-auto"><Image data-img src={c.image} alt={c.title ?? ""} fill sizes="(min-width: 1024px) 54vw, 100vw" className="object-cover" /></div>}
       </div>
     </section>
@@ -133,7 +133,7 @@ export function Detail({ c }: { c: Copy & { image?: string | null; image2?: stri
     <section ref={ref} className="shell py-5 md:py-8">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-12 md:gap-5">
         {pic(c.image, "col-span-2 aspect-4/3 md:col-span-7 md:row-span-2 md:aspect-auto md:min-h-[40rem]", "(min-width: 768px) 58vw, 94vw")}
-        <div className="lacquer col-span-2 flex flex-col justify-between gap-8 rounded-[24px] p-7 text-white md:col-span-5 md:rounded-[32px] md:p-10 lg:p-12"><Reveal text={c.title} className="display-md text-gold-soft" /><p className="max-w-sm text-lg leading-relaxed text-white/80"><T>{c.body ?? ""}</T></p></div>
+        <div className={cx("lacquer col-span-2 flex rounded-[24px] p-7 text-white md:rounded-[32px] md:p-10 lg:p-12", !c.image && !c.image2 && !c.image3 ? "flex-col gap-6 md:col-span-12 md:flex-row md:items-end md:justify-between lg:p-16" : cx("flex-col justify-between gap-8", c.image ? "md:col-span-5" : "md:col-span-12 lg:col-span-7"))}><Reveal text={c.title} className="display-md text-gold-soft" /><p className="max-w-sm text-lg leading-relaxed text-white/80"><T>{c.body ?? ""}</T></p></div>
         {pic(c.image2, "aspect-square md:col-span-2 md:aspect-auto lg:col-span-2", "(min-width: 768px) 18vw, 46vw")}
         {pic(c.image3, "aspect-square md:col-span-3 md:aspect-auto lg:col-span-3", "(min-width: 768px) 26vw, 46vw")}
       </div>

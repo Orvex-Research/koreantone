@@ -1,4 +1,5 @@
 "use client";
+import { SAMPLES } from "@/lib/photos";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -24,7 +25,7 @@ function Scene({ title }: { title: string }) {
   return <div aria-hidden className="offer-scene relative h-60 overflow-hidden sm:h-auto sm:min-h-[29rem]">
     <span className="offer-sun absolute left-1/2 top-1/2 size-64 -translate-x-1/2 -translate-y-1/2 rounded-full sm:size-80" /><span className="offer-ring absolute left-1/2 top-1/2 size-52 rounded-full border border-dashed sm:size-72" />
     {n && <span className="offer-num absolute inset-x-0 top-1/2 text-center font-serif font-light leading-none tracking-[-0.05em]" style={{ fontSize: `clamp(5rem, ${n.length > 4 ? 22 : 34}vw, ${n.length > 4 ? 7 : 10.5}rem)` }}>{n}</span>}
-    <span className="offer-bottle absolute left-1/2 top-1/2 block aspect-[985/1000] h-[152%] sm:h-[118%]"><span className="offer-float absolute inset-0 block"><Image src="/scenes/hero-bottle.webp" alt="" fill sizes="34rem" className="object-contain" /></span></span>
+    {SAMPLES && <span className="offer-bottle absolute left-1/2 top-1/2 block aspect-[985/1000] h-[152%] sm:h-[118%]"><span className="offer-float absolute inset-0 block"><Image src="/scenes/hero-bottle.webp" alt="" fill sizes="34rem" className="object-contain" /></span></span>}
     {PETALS.map(([x, d, t, w]) => <i key={x} className="offer-petal absolute -top-5" style={{ left: `${x}%`, width: w, height: w * 1.35, animationDelay: `${d - 4}s`, animationDuration: `${t}s` }} />)}
   </div>;
 }

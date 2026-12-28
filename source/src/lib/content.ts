@@ -1,3 +1,4 @@
+import { SAMPLES } from "./photos";
 import { z } from "zod";
 import { DEFAULT_LABELS as D, type Labels } from "./labels";
 import { FAQ, fieldSchema, LINKS, type Field } from "./fields";
@@ -23,7 +24,7 @@ export const CONTENT_GROUPS: Group[] = [
   },
   {
     title: "About page", about: "The headline and main text are under Website settings.", fields: [
-      { key: "aboutImage", label: "Photograph", kind: "image", default: "/scenes/ritual.webp" }, T("aboutHeading", "Text heading", "Why we started"), T("aboutButton", "Button text", "Browse the shop", { max: 40 }), T("brandsHeading", "Brand list heading", "The labels we carry"),
+      { key: "aboutImage", label: "Photograph", kind: "image", default: SAMPLES ? "/scenes/ritual.webp" : "" }, T("aboutHeading", "Text heading", "Why we started"), T("aboutButton", "Button text", "Browse the shop", { max: 40 }), T("brandsHeading", "Brand list heading", "The labels we carry"),
     ],
   },
   { title: "Homepage extras", about: "These sit around the sections of the homepage builder.", fields: [

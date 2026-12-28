@@ -46,8 +46,15 @@ jobs:
       - name: Tool that turns the shop's icon into the sizes Google wants
         continue-on-error: true
         run: npm install --prefix "$RUNNER_TEMP/pic" --no-audit --no-fund sharp@0.35
+      - name: Photos for shared links that were made before
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/share
+          key: share-${{ github.run_id }}
+          restore-keys: share-
       - name: Put the project address and key in place
         env:
+          SHARE_CACHE: ${{ runner.temp }}/share
           SHARP_DIR: ${{ runner.temp }}/pic
           SUPABASE_URL: ${{ secrets.SUPABASE_URL || vars.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_KEY || vars.SUPABASE_KEY }}

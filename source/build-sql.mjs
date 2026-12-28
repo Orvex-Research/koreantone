@@ -66,6 +66,12 @@ delete from "Brands" b where (id in (${made.join(", ")}) or name = 'dsgfdsgfgf')
 select kt_rating(id) from "Products";
 ${guests}select 'Sample content removed' as result, (select count(*) from "Products") as your_products, (select count(*) from "Products" where status = 'PUBLISHED') as shown_in_the_shop, (select count(*) from "Brands") as brands, (select count(*) from "Orders") as orders;
 `);
+/** The first answer of the database without the long list of ingredients, for a shop that is already running. */
+const sqlFn = (n) => new RegExp(`create or replace function ${n}\\([^]*?\\$\\$;\\n`).exec(at("functions.sql"))[0];
+w(new URL("../supabase/9-faster.sql", import.meta.url), `-- KOREAN TONE: every page opens with less to load. Paste into Supabase > SQL Editor > New query and press Run. Nothing is changed or deleted, and it can be run again without harm.
+${sqlFn("kt_boot")}notify pgrst, 'reload schema';
+select 'Ready: pages load less now' as result, pg_size_pretty(length(kt_boot()::text)::bigint) as first_answer;
+`);
 /** The Google tag for this shop, and the sentence about it on the privacy page. */
 w(new URL("../supabase/5-google-facebook.sql", import.meta.url), `-- KOREAN TONE: Google tag and privacy text. Paste into Supabase > SQL Editor > New query and press Run. It can be run again without harm, and never changes an ID you saved in the admin page.
 insert into "Settings" (key, value) values ('tracking', '{"googleTag": "GTM-WTL8JMV8", "metaPixelId": "", "metaTestCode": ""}')

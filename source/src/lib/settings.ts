@@ -34,7 +34,7 @@ export const SETTINGS = {
     title: s("Korean Skincare & Cosmetics in Bangladesh – Korean Tone"),
     titleTemplate: s("%s – Korean Tone"),
     description: s("Shop Korean skincare and makeup in Bangladesh: serums, toners, sunscreen and more. Cash on delivery, bKash and Nagad, delivered to every district."),
-    ogImage: s("/scenes/hero.webp"), googleVerification: s(), bingVerification: s(), facebookVerification: s(), lang: z.enum(["en", "bn"]).default("en"),
+    ogImage: s("/scenes/bloom/wide.webp"), googleVerification: s(), bingVerification: s(), facebookVerification: s(), lang: z.enum(["en", "bn"]).default("en"),
     productTitle: s("{name} by {brand}: Price in Bangladesh", 160), productDescription: s("Buy {name} by {brand} in Bangladesh for {price}. {text}", 300),
     categoryTitle: s("Korean {name} in Bangladesh", 160), returnDays: z.coerce.number().int().min(0).max(365).default(3), returnFees: z.enum(["free", "customer"]).default("free"), index: z.boolean().default(true),
   }),

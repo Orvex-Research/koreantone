@@ -81,7 +81,6 @@ create or replace function kt_boot() returns jsonb language sql stable security 
     'home', (select coalesce(jsonb_agg(to_jsonb(h) order by h.sort), '[]') from (select id, type, label, content, sort from "HomepageSections" where enabled) h),
     'banners', (select coalesce(jsonb_agg(to_jsonb(b) order by b.sort), '[]') from "Banners" b where active),
     'zones', (select coalesce(jsonb_agg(to_jsonb(z) order by z.sort), '[]') from "ShippingZone" z where active),
-    'ingredients', (select coalesce(jsonb_agg(to_jsonb(i) order by i.name), '[]') from "Ingredients" i),
     'settings', (select coalesce(jsonb_object_agg(key, case when key = 'site' then value - 'orderEmail' else value end), '{}') from "Settings" where key <> 'gateways'),
     'categories', (select coalesce(jsonb_agg(to_jsonb(c) order by c.sort, c.name), '[]') from (select id, kind, name, slug, description, image, sort, "parentId", featured, "seoTitle", "seoDescription", guide, faq from "Categories" where active) c),
     'brands', (select coalesce(jsonb_agg(to_jsonb(b) order by b.name), '[]') from (select id, name, slug from "Brands" where active) b)) $$;

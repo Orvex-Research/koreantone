@@ -8,7 +8,7 @@
 import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 import { forAssistants, inStock, methods, zoneText } from "./ai.mjs";
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 const dir = new URL(`${process.env.SITE_DIR ?? "../site"}/`, import.meta.url), env = (k) => (process.env[k] ?? "").trim().replace(/^["']|["']$/g, "");
 const stop = (m) => { console.error(`\n${process.env.GITHUB_ACTIONS ? "::error::" : ""}${m}\n`); process.exit(1); };
 const url = env("SUPABASE_URL").replace(/\/+$/, "").replace(/\/rest\/v1$/, ""), key = env("SUPABASE_KEY");
@@ -29,7 +29,7 @@ edit("404.html", (s) => s.replace("<head>\n", `<head>\n<base href="${site ? new 
 
 // ───── one real page for every product, category, brand, ingredient and article, so search engines and shared links see them without running anything ─────
 const esc = (v) => String(v ?? "").replace(/[<>&"]/g, (c) => `&#${c.charCodeAt(0)};`), taka = (n) => `৳${Number(n).toLocaleString("en-IN")}`, clip = (v, n = 158) => { const t = String(v).replace(/\s+/g, " ").trim(); return t.length <= n ? t : `${t.slice(0, n - 1).replace(/\s+\S*$/, "")}…`; };
-const fill = (t, v) => t.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? "").replace(/\s+/g, " ").replace(/\s+([.,:])/g, "$1").trim(), full = (u) => (/^https?:/.test(u ?? "") ? u : site && u ? site + u.replace(/^\//, "") : ""), urls = [], pages = {}, cards = []; let saved, made = "";
+const fill = (t, v) => t.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? "").replace(/\s+/g, " ").replace(/\s+([.,:])/g, "$1").trim(), full = (u) => (/^https?:/.test(u ?? "") ? u : site && u ? site + u.replace(/^\//, "") : ""), urls = [], pages = {}, cards = []; let saved, made = "", samples = true;
 // Photographs of the invented first products. They never stand for the shop when a link is shared.
 const SAMPLE = /^\/?(products\/|scenes\/(?!bloom\/|order\/))[^?#]*\.(webp|png|jpe?g|mp4)$/;
 /** Google looks for a plain picture on the shop's own address, square and well filled. So the icon from the admin is cut to its content and saved as PNG and favicon.ico. */
@@ -58,8 +58,16 @@ const all = async (path) => { const out = []; for (let at = 0; ; at += 500) { co
 try {
   const [boot, products, posts] = await Promise.all([get("rpc/kt_boot", {}), all("Products?select=slug,name,tagline,description,benefits,howToUse,skinTypes,price,effectivePrice,updatedAt,seoTitle,seoDescription,brand:Brands(name,slug),images:ProductImages(url,alt,sort),categories:Categories(name,slug,kind,parentId),variants:ProductVariants(sku,name,priceDelta,active,inventory:Inventory(quantity)),ingredients:ProductIngredient(ingredient:Ingredients(name,slug))&status=eq.PUBLISHED&order=id"), all(`BlogPosts?select=slug,title,excerpt,body,cover,publishedAt,updatedAt,seoTitle,seoDescription&status=eq.PUBLISHED&publishedAt=lte.${new Date().toISOString()}&order=id`)]);
   // What this site was made from. A look every few minutes compares it, and only something new makes the site again.
-  { const { ip, country, ...rest } = boot; made = createHash("sha256").update(JSON.stringify([rest, products, posts])).digest("hex").slice(0, 32); }
+  { const { ip, country, ...rest } = boot; made = createHash("sha256").update(JSON.stringify([rest, products.map((p) => ({ ...p, /* sold out or not is on the page, the number is not */ variants: p.variants.map((v) => ({ ...v, inventory: ((Array.isArray(v.inventory) ? v.inventory[0] : v.inventory)?.quantity ?? 0) > 0 })) })), posts])).digest("hex").slice(0, 32); }
   if (process.argv.includes("--look")) { let before = ""; try { const r = await fetch(`${site}made.txt?${Date.now()}`, { signal: AbortSignal.timeout(15_000) }); if (r.ok) before = (await r.text()).trim(); } catch { /* not online yet */ } const news = before !== made; console.log(news ? "Something changed in the shop." : "Nothing changed in the shop."); if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `changed=${news}\n`); process.exit(0); }
+  if (!boot.ingredients) boot.ingredients = await all("Ingredients?select=name,slug,description,image&order=name");
+  // The shop has its own products now: the photographs of the invented ones are not put online any more, wherever they were used.
+  samples = (await get("Products?select=slug&isDemo=eq.true&limit=1").catch(() => [1])).length > 0;
+  if (!samples) {
+    for (const x of [boot, products, posts]) (function clean(o) { for (const [k, v] of Object.entries(o)) { if (typeof v === "string") { if (!Array.isArray(o) && SAMPLE.test(v)) o[k] = ""; } else if (v && typeof v === "object") clean(v); } })(x);
+    for (const f of ["products", "scenes/s", ...readdirSync(new URL("scenes/", dir)).filter((n) => /\.(webp|mp4)$/.test(n)).map((n) => `scenes/${n}`)]) rmSync(new URL(f, dir), { recursive: true, force: true });
+    edit("index.html", (h) => h.replace(/<template id="bottle">[^]*?<\/template>\n/, ""));
+  }
   const seo = { title: "", description: "", productTitle: "{name} by {brand}: Price in Bangladesh", productDescription: "Buy {name} by {brand} in Bangladesh for {price}. {text}", categoryTitle: "Korean {name} in Bangladesh", ...boot.settings?.seo }, shop = boot.settings?.site?.name?.trim() || "Korean Tone", tpl = seo.titleTemplate?.includes("%s") ? seo.titleTemplate : `%s – ${shop}`;
   // A title that already names the shop does not get the name a second time.
   const named = (x) => (x.toLowerCase().includes(shop.toLowerCase()) ? x : tpl.replace("%s", x));
@@ -129,11 +137,13 @@ try {
   if (site) {
     const save = (key, buf) => { mkdirSync(new URL("share/", dir), { recursive: true }); writeFileSync(new URL(`share/${key}.jpg`, dir), buf); return `${site}share/${key}.jpg?v=${createHash("sha256").update(buf).digest("hex").slice(0, 8)}`; };
     const show = (f, { u, w, h }) => edit(f, (x) => x.replace(/<meta property="og:image"[^>]*>/, () => `<meta property="og:image" content="${esc(u)}">${w ? `\n<meta property="og:image:width" content="${w}">\n<meta property="og:image:height" content="${h}">` : ""}\n<meta name="twitter:card" content="summary_large_image">`));
-    const ready = async (key, src, read = asJpg) => { if (sharp) try { const o = await read(src); return { u: save(key, o.data), w: o.w, h: o.h }; } catch (e) { console.log(`${key} is shared with its photo as it is stored: ${e.message}`); } return { u: full(src) }; };
+    // A photo that was made ready once is kept between runs, so it is not fetched from the database's storage again and again.
+    const keep = env("SHARE_CACHE"), kept = async (src, read) => { if (!keep || !/^https?:/.test(src)) return read(src); const f = `${keep}/${createHash("sha256").update(`1 ${read.name} ${src}`).digest("hex").slice(0, 32)}`; try { return { ...JSON.parse(readFileSync(`${f}.json`, "utf8")), data: readFileSync(`${f}.jpg`) }; } catch { /* the first time */ } const o = await read(src); mkdirSync(keep, { recursive: true }); writeFileSync(`${f}.jpg`, o.data); writeFileSync(`${f}.json`, JSON.stringify({ w: o.w, h: o.h })); return o; };
+    const ready = async (key, src, read = asJpg) => { if (sharp) try { const o = await kept(src, read); return { u: save(key, o.data), w: o.w, h: o.h }; } catch (e) { console.log(`${key} is shared with its photo as it is stored: ${e.message}`); } return { u: full(src) }; };
     // Everything else shows the shop: the picture chosen under SEO, or its logo.
     const logo = boot.settings?.brand?.logo || boot.settings?.brand?.icon, home = seo.ogImage && !SAMPLE.test(seo.ogImage) ? await ready("shop", seo.ogImage) : logo ? await ready("shop", logo, logoJpg) : await ready("shop", "scenes/bloom/wide.webp"), plainTitle = /property="og:title" content="([^"]*)"/.exec(readFileSync(new URL("index.html", dir), "utf8"))?.[1] ?? "", front = seo.title ? esc(named(seo.title)) : plainTitle;
     for (const n of names) { show(`${n}.html`, home); if (front && ["index", "product", "category", "brand", "ingredient"].includes(n)) edit(`${n}.html`, (h) => h.replace(/<meta property="og:title"[^>]*>/, () => `<meta property="og:title" content="${front}">`).replace(/<meta property="og:description"[^>]*>/, (x) => (seo.description ? `<meta property="og:description" content="${esc(seo.description)}">` : x))); }
-    const todo = [...cards], work = async () => { for (let c; (c = todo.shift()); ) show(c.file, c.image ? await ready(c.key, c.image) : home); }; await Promise.all(Array.from({ length: 6 }, work));
+    const todo = [...cards], work = async () => { for (let c; (c = todo.shift()); ) show(c.file, !c.image ? home : /* there can be a thousand of these, and hardly anyone sends one */ c.file.startsWith("ingredient/") ? { u: full(c.image) } : await ready(c.key, c.image)); }; await Promise.all(Array.from({ length: 6 }, work));
   }
   writeFileSync(new URL("made.txt", dir), `${made}\n`);
   // Pages that changed lately, for the search engines that take a note (IndexNow: Bing, Yandex, Seznam, Naver). Google reads the sitemap instead.
@@ -154,5 +164,5 @@ for (const f of [...names.map((n) => `${n}.html`), ...Object.entries(pages).flat
 const plain = (h) => { const root = site.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), all = names.join("|"), kinds = Object.keys(pages).join("|") || "-"; let o = h.replace(new RegExp(`((?:href|content)="|"(?:item|url|@id|mainEntityOfPage)":"|<loc>|\\(|: )(${root || "(?!)"})?(${kinds})\\.html\\?p=([\\w-]+)`, "g"), (m, a, r = "", k, p) => (pages[k]?.includes(p) ? `${a}${r}${k}/${p}` : m)); o = o.replace(new RegExp(`(href=")(${all})\\.html`, "g"), (_, a, n) => a + (n === "index" ? "./" : n)); return site ? o.replace(new RegExp(`${root}(${all})\\.html`, "g"), (_, n) => site + (n === "index" ? "" : n)) : o; };
 for (const f of [...names.map((n) => `${n}.html`), "sitemap.xml", "llms.txt", "llms-full.txt", ...Object.entries(pages).flatMap(([k, v]) => v.map((x) => `${k}/${x}.html`))]) edit(f, plain);
 const TIDY = `(function (l) { var p = l.pathname; if (/\\.html$/.test(p) && !/\\/404\\.html$/.test(p)) try { history.replaceState(history.state, "", p.replace(/(index)?\\.html$/, "") + l.search + l.hash); } catch (e) {} })(location);\n(function (l) { try { var m = /^(.*\\/)(${Object.keys(pages).join("|") || "-"})$/.exec(l.pathname), q = new URLSearchParams(l.search), p = q.get("p"); if (m && p && window.KT_CONFIG.pages[m[2]].indexOf(p) >= 0) { q.delete("p"); q = q.toString(); l.replace(m[1] + m[2] + "/" + p + (q ? "?" + q : "") + l.hash); } } catch (e) {} })(location);\n`;
-writeFileSync(new URL("config.js", dir), `window.KT_CONFIG = ${JSON.stringify({ url, key, site: site.replace(/\/$/, ""), tag, pages, short: true })};\n${TIDY}`);
+writeFileSync(new URL("config.js", dir), `window.KT_CONFIG = ${JSON.stringify({ url, key, site: site.replace(/\/$/, ""), tag, pages, short: true, ...(!samples && { samples: false }) })};\n${TIDY}`);
 console.log(`config.js is ready${site ? ` for ${site}` : ""}.`);

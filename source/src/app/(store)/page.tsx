@@ -5,7 +5,6 @@ import { Later } from "@/components/home/Later";
 import Link from "next/link";
 import { lazy, refresh } from "@/web/router";
 import { cached } from "@/lib/cache";
-import { boot } from "@/lib/boot";
 import { db } from "@/lib/db";
 import { getBanners, getFeatured, getHome, getModel, getNav, getPosts, getProductsByIds, type ProductCard } from "@/lib/catalog";
 import { getSetting } from "@/lib/settings";
@@ -24,8 +23,13 @@ import { Empty } from "@/components/ui";
 import { getZones } from "@/lib/seo";
 import { Guide, Shelf, Trust } from "@/components/home/Extras";
 
-const ingredientRows = cached("ingredients", () => db.ingredient.findMany({ orderBy: { name: "asc" } }));
-const getIngredients = async () => (await boot()).ingredients ?? ingredientRows();
+/** The list under Products can hold a thousand names, down to water and thickeners. The homepage shows seven that people ask for, one of each kind, and asks for those alone. */
+const KNOWN = [["Niacinamide"], ["Centella Asiatica", "Centella Asiatica Extract"], ["Hyaluronic Acid", "Sodium Hyaluronate"], ["Snail Mucin", "Snail Secretion Filtrate"], ["Rice Extract", "Oryza Sativa (Rice) Extract", "Rice Bran Oil"], ["Propolis", "Propolis Extract"], ["Ginseng", "Panax Ginseng Extract", "Panax Ginseng Root Extract"], ["Panthenol"], ["Ceramide NP"], ["Salicylic Acid"], ["Retinal", "Retinol"], ["Tranexamic Acid"]];
+const getIngredients = cached("known-ingredients", async () => {
+  type I = { id: string; name: string; korean: string; slug: string; description: string; image: string | null }; const ok = (x?: I) => !!x?.image && !!x.description, rows = (await db.ingredient.findMany({ where: { name: { in: KNOWN.flat() } } })) as I[];
+  const best = KNOWN.map((k) => k.map((n) => rows.find((r) => r.name === n)).find(ok)).filter((x): x is I => !!x).slice(0, 7); if (best.length > 2) return best;
+  return ((await db.ingredient.findMany({ orderBy: { name: "asc" }, take: 40 })) as I[]).filter(ok).slice(0, 7);
+});
 const pick = async (ids: string[] | undefined, n: number) => { const r = ids?.length ? await getProductsByIds(ids) : []; return (r.length ? r : await getFeatured(n)).slice(0, Math.max(n, ids?.length ?? 0)); };
 /** A product set to "No 3D", or an empty shop, still gets the house bottle in the opening scene. */
 const solid = (m?: ProductCard["model"]): ProductCard["model"] => (m && m.shape !== "none" ? m : { shape: "dropper", tint: "#dc927c", cap: "#c08a6a", url: null, name: "Radiance Serum", brand: "Korean Tone" } as ProductCard["model"]);
@@ -56,7 +60,7 @@ export default async function Home() {
       case "STORY": return <Story c={c} />;
       case "VIDEO": return <VideoBlock c={c} />;
       case "SLIDES": { const items = await getBanners("SLIDER"); return items.length ? <Slides items={items} effect={c.effect || "coverflow"} seconds={Math.max(3, Number(c.seconds) || 6)} label={s.label} /> : null; }
-      case "INGREDIENTS": { const items = (await getIngredients()).filter((x: { image: string | null; description: string }) => x.image && x.description); return items.length ? <Ingredients c={c} items={items} /> : null; }
+      case "INGREDIENTS": { const items = await getIngredients(); return items.length ? <Ingredients c={c} items={items} /> : null; }
       case "GLOW": return <Glow c={c} />;
       case "GALLERY": { const items = await pick(c.products, 8); return items.length ? <Gallery c={c} items={items} /> : null; }
       case "DETAIL": return <Detail c={c} />;

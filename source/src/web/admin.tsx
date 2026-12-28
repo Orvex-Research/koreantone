@@ -70,4 +70,4 @@ function Fail({ e, again }: { e: unknown; again: () => void }) {
 }
 const root = createRoot(document.getElementById("root")!);
 if (!configured) { uncover(); root.render(<Trouble title="One step left: connect Supabase" text="Open config.js in a text editor and put in your project’s address and public key." />); }
-else root.render(<Router build={build} wait={wait} fail={(e, again) => <Fail key={Math.random()} e={e} again={again} />} first={() => { uncover(); void renew().then((c) => { if (c) refresh(); }).catch(() => {}); setTimeout(() => void server({ do: "sweep" }).catch(() => {}), 4000); }} />);
+else root.render(<Router build={build} wait={wait} fail={(e, again) => <Fail key={Math.random()} e={e} again={again} />} first={() => { uncover(); void renew(false).then((c) => { if (c) refresh(); }).catch(() => {}); setTimeout(() => void server({ do: "sweep" }).catch(() => {}), 4000); }} />);

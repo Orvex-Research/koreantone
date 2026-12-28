@@ -64,4 +64,4 @@ function Late({ make, or }: { make: () => Promise<ReactNode>; or?: ReactNode }) 
 
 const root = createRoot(document.getElementById("root")!);
 if (!configured) { uncover(); root.render(<Trouble title="One step left: connect Supabase" text="Open config.js in a text editor and put in your project’s address and public key. The guide shows where to find both." />); }
-else root.render(<Router build={build} fail={fail} first={() => { uncover(); void renew().then((changed) => { if (changed) refresh(); }).catch(() => {}); }} />);
+else root.render(<Router build={build} fail={fail} first={() => { uncover(); void renew(false).then((changed) => { if (changed) refresh(); }).catch(() => {}); }} />);

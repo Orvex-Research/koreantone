@@ -1,14 +1,16 @@
 import { createClient } from "@supabase/supabase-js";
 import { ApiError } from "./client";
 import { IS_ADMIN } from "../web/url";
+import { SAMPLES, unsample } from "./photos";
 type Config = { url: string; key: string; site?: string; geocode?: string };
 export const CONFIG: Config = { ...(window as unknown as { KT_CONFIG?: Config }).KT_CONFIG } as Config;
 export const configured = /^https?:\/\/.+/.test(CONFIG.url ?? "") && !/YOUR-/.test(`${CONFIG.url}${CONFIG.key}`);
 // Read before the login library tidies the address bar.
 export const RECOVERY = /type=recovery/.test(location.hash), LINK_ERROR = new URLSearchParams(location.hash.slice(1)).get("error_description");
 const url = configured ? CONFIG.url.replace(/\/+$/, "") : "http://localhost", key = configured ? CONFIG.key : "none";
+const reads: typeof fetch = async (u, o) => { const r = await fetch(u, o); if (!/\/rest\//.test(String(u instanceof Request ? u.url : u)) || !/json/.test(r.headers.get("content-type") ?? "")) return r; return new Response(unsample(await r.text()), { status: r.status, statusText: r.statusText, headers: r.headers }); };
 /** The shop and the admin page keep separate logins, so signing out of one leaves the other alone. */
-export const sb = createClient(url, key, { auth: { storageKey: IS_ADMIN ? "kt-admin" : "kt-user", flowType: "implicit" } });
+export const sb = createClient(url, key, { auth: { storageKey: IS_ADMIN ? "kt-admin" : "kt-user", flowType: "implicit" }, ...(!SAMPLES && { global: { fetch: reads } }) });
 /** A second connection that remembers nothing, for checking a password or creating someone else's login. */
 export const guest = () => createClient(url, key, { auth: { storageKey: "kt-once", persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
 export function fail(e: { message?: string; details?: string | null; code?: string }, status = 0): never {
