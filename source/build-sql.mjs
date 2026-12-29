@@ -72,6 +72,11 @@ w(new URL("../supabase/9-faster.sql", import.meta.url), `-- KOREAN TONE: every p
 ${sqlFn("kt_boot")}notify pgrst, 'reload schema';
 select 'Ready: pages load less now' as result, pg_size_pretty(length(kt_boot()::text)::bigint) as first_answer;
 `);
+/** New products reach shared links and Google by themselves: the database tells GitHub to make the site again. */
+w(new URL("../supabase/10-auto-publish.sql", import.meta.url), `-- KOREAN TONE: after a change in the admin the site is made again by itself. Paste into Supabase > SQL Editor > New query and press Run. No product or order is touched, and it can be run again without harm.
+-- It starts working once the GitHub key is saved, see the message this file came with.
+${at("auto-publish.sql")}select 'Ready. Now save the GitHub key' as result;
+`);
 /** The Google tag for this shop, and the sentence about it on the privacy page. */
 w(new URL("../supabase/5-google-facebook.sql", import.meta.url), `-- KOREAN TONE: Google tag and privacy text. Paste into Supabase > SQL Editor > New query and press Run. It can be run again without harm, and never changes an ID you saved in the admin page.
 insert into "Settings" (key, value) values ('tracking', '{"googleTag": "GTM-WTL8JMV8", "metaPixelId": "", "metaTestCode": ""}')
