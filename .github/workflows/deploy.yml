@@ -38,7 +38,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.done.outputs.page_url }}
+      url: ${{ steps.first.outputs.page_url || steps.again.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
       - id: pages
@@ -64,7 +64,14 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site
-      - id: done
+      - id: first
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+      - name: GitHub was busy, so wait a minute
+        if: steps.first.outcome == 'failure'
+        run: sleep 60
+      - id: again
+        if: steps.first.outcome == 'failure'
         uses: actions/deploy-pages@v5
       - name: Tell search engines what changed
         if: github.event_name != 'workflow_dispatch'
