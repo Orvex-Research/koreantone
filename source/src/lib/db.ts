@@ -23,6 +23,18 @@ const columns = (o: Any, m: Model): string => {
   const inc = { ...o.include, ...o.select }, own = o.select ? Object.keys(o.select).filter((k) => !m.r[k] && k !== "_count") : ["*"], count = inc._count?.select ?? {};
   return [...own, ...Object.entries(inc).filter(([k, v]) => v && m.r[k]).map(([k, v]) => { const [t, h] = m.r[k]!; return `${k}:${M[t]!.t}!${h}(${columns(v === true ? {} : v, M[t]!)})`; }), ...Object.keys(count).map((k) => { const [t, h] = m.r[k]!; return `_n_${k}:${M[t]!.t}!${h}(count)`; })].join(",");
 };
+const linked = (v: Any) => v?.some ?? v?.is ?? v;
+/** Conditions on something linked ("in this category", "with this SKU") are not columns. On their own they become a join. Inside "or" the matching rows are looked up first. */
+async function links(where: Any, m: Model): Promise<{ where: Any; select: string; filters: [string, string][] }> {
+  const own: Any = {}, filters: [string, string][] = []; let select = "";
+  const join = (k: string, v: Any) => { const [t, h] = m.r[k]!, a = `_f_${k}`; return { select: `,${a}:${M[t]!.t}!${h}!inner(${t === "Setting" ? "key" : "id"})`, filters: parts(linked(v), M[t]!).map((c): [string, string] => { const [, f, r] = /^(\w+)\.(.*)$/s.exec(c)!; return [`${a}.${f}`, bare(r!)]; }) }; };
+  for (const [k, v] of Object.entries(where ?? {}) as [string, Any][]) {
+    if (k === "OR") own.OR = await Promise.all(v.map(async (x: Any) => { const out: Any = {}; for (const [c, y] of Object.entries(x)) { if (!m.r[c]) { out[c] = y; continue; } const j = join(c, y), b: Any = sb.from(m.t).select(`id${j.select}`).limit(300); for (const [f, r] of j.filters) b.url.searchParams.append(f, r); const { data, error, status } = await b; if (error) fail(error, status); out.id = { in: data.length ? data.map((r: Any) => r.id) : ["-"] }; } return out; }));
+    else if (m.r[k] && v !== undefined) { const j = join(k, v); select += j.select; filters.push(...j.filters); }
+    else own[k] = v;
+  }
+  return { where: own, select, filters };
+}
 const list = (o: Any) => (o ? (Array.isArray(o) ? o : [o]) : []).flatMap((x: Any) => Object.entries(x)) as [string, "asc" | "desc"][];
 function nested(b: Any, o: Any, m: Model, at = "") {
   for (const [k, v] of Object.entries({ ...o.include, ...o.select }) as [string, Any][]) {
@@ -36,15 +48,15 @@ function nested(b: Any, o: Any, m: Model, at = "") {
 const revive = (row: Any, m: Model): Any => {
   if (!row) return row;
   for (const k of m.d) if (typeof row[k] === "string") row[k] = new Date(row[k]);
-  for (const k of Object.keys(row)) { if (k.startsWith("_n_")) { (row._count ??= {})[k.slice(3)] = row[k][0]?.count ?? 0; delete row[k]; } else if (m.r[k] && row[k]) { const t = M[m.r[k]![0]]!; row[k] = Array.isArray(row[k]) ? row[k].map((x: Any) => revive(x, t)) : revive(row[k], t); } }
+  for (const k of Object.keys(row)) { if (k.startsWith("_f_")) delete row[k]; else if (k.startsWith("_n_")) { (row._count ??= {})[k.slice(3)] = row[k][0]?.count ?? 0; delete row[k]; } else if (m.r[k] && row[k]) { const t = M[m.r[k]![0]]!; row[k] = Array.isArray(row[k]) ? row[k].map((x: Any) => revive(x, t)) : revive(row[k], t); } }
   return row;
 };
-const filter = (b: Any, o: Any, m: Model) => { for (const c of parts(o.where, m)) { if (c.startsWith("or(")) b.url.searchParams.append("or", c.slice(2)); else { const [, f, r] = /^(\w+)\.(.*)$/s.exec(c)!; b.url.searchParams.append(f!, bare(r!)); } } return b; };
+const filter = (b: Any, l: Awaited<ReturnType<typeof links>>, m: Model) => { for (const [f, r] of l.filters) b.url.searchParams.append(f, r); for (const c of parts(l.where, m)) { if (c.startsWith("or(")) b.url.searchParams.append("or", c.slice(2)); else { const [, f, r] = /^(\w+)\.(.*)$/s.exec(c)!; b.url.searchParams.append(f!, bare(r!)); } } return b; };
 const table = (name: string) => {
   const m = M[name]!;
   const findMany = async (o: Any = {}): Promise<Any[]> => {
     if (o.where && Object.values(o.where).some((v: Any) => v && typeof v === "object" && Array.isArray(v.in) && !v.in.length)) return [];
-    const b: Any = filter(sb.from(m.t).select(columns(o, m)), o, m); nested(b, o, m);
+    const l = await links(o.where, m), b: Any = filter(sb.from(m.t).select(columns(o, m) + l.select), l, m); nested(b, o, m);
     for (const [c, d] of list(o.orderBy)) b.order(c, { ascending: d === "asc" });
     if (o.take != null || o.skip) b.range(o.skip ?? 0, (o.skip ?? 0) + (o.take ?? 1000) - 1);
     const { data, error, status } = await b; if (error) { if (status === 416) return []; fail(error, status); }
@@ -55,7 +67,7 @@ const table = (name: string) => {
   const done = ({ error, status }: Any) => { if (error) fail(error, status); };
   return {
     findMany, findFirst: first, findUnique: first,
-    count: async (o: Any = {}): Promise<number> => { const { count, error, status } = await filter(sb.from(m.t).select("*", { count: "exact", head: true }), o, m); if (error || count == null) fail(error ?? {}, status); return count; },
+    count: async (o: Any = {}): Promise<number> => { const l = await links(o.where, m), { count, error, status } = await filter(sb.from(m.t).select(`*${l.select}`, { count: "exact", head: true }), l, m); if (error || count == null) fail(error ?? {}, status); return count; },
     create: async ({ data }: Any): Promise<Any> => { const r = await sb.from(m.t).insert(data).select().single(); done(r); return r.data; },
     update: async ({ where, data }: Any): Promise<Any> => { const r = await sb.from(m.t).update(data).eq("id", where.id).select().single(); done(r); return r.data; },
     delete: async ({ where }: Any): Promise<Any> => { const r = await sb.from(m.t).delete().eq("id", where.id).select().single(); done(r); return r.data; },
