@@ -116,6 +116,8 @@ try {
   if (!boot.settings?.site?.announcement) edit("index.html", (h) => h.replaceAll('<u class="lacquer"></u>', "").replace("fog film strip", "fog film"));
   // The blurred first picture shows the shop's own headline and photograph.
   const hero = (boot.home ?? []).find((x) => x.type === "HERO")?.content;
+  // Without the 3D bottle the homepage has no use for the 3D program, so it is not fetched in advance.
+  if (hero && hero.film !== false) edit("index.html", (h) => h.replace(/<link rel="preload" as="script" fetchpriority="low" href="js\/3d\.js[^>]*>\n/, ""));
   if (hero?.film === false) edit("index.html", (h) => { const b = /<template id="bottle">([^]*?)<\/template>/.exec(h)?.[1]; return b ? h.replace(/(<div id="wait" aria-hidden="true">)[^]*?(<\/div>\n<script>)/, (_, x, y) => x + b + y) : h; });
   else if (hero?.title) edit("index.html", (h) => { const lines = hero.title.split("\n"); let k = 0; h = h.replace(/(<span data-tl [^>]*>)[^<]*/g, (_, a) => a + esc(lines[k++] ?? "")); for (const [x, v] of [["b", hero.body], ["c", hero.ctaLabel], ["d", hero.cta2Label]]) h = h.replace(new RegExp(`<(p|span)( class="[^"]*") data-t${x}>[^<]*</\\1>`), (_, n, c) => (v ? `<${n}${c} data-t${x}>${esc(v)}</${n}>` : "")); return h; });
   if (hero?.title) edit("index.html", (h) => { const lines = hero.title.split("\n"); let k = 0; return h.replace(/(<span data-t [^>]*>)[^<]*/g, (_, a) => { k %= 4; const w = (lines[k >> 1] ?? "").split(" "), n = Math.max(1, w.length - Math.floor(w.length / 2)), v = (k % 2 ? w.slice(n) : w.slice(0, n)).join(" "); k++; return a + esc(v); }).replace(/(<div class="fog aurora">[^]*?<img src=")[^"]*/, (m, a) => (hero.image ? a + esc(/^https?:/.test(hero.image) ? hero.image : hero.image.replace(/^\//, "")) : m)); });

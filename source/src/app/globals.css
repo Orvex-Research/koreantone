@@ -28,7 +28,7 @@
   --color-warn: #8a5a12;
   --color-bad: #a3322f;
   --font-serif: "Playfair Display Variable", "Hahmlet Variable", "Hind Siliguri", "Nanum Myeongjo", Batang, serif;
-  --font-sans: "Hanken Grotesk Variable", "Hind Siliguri", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+  --font-sans: "Hanken Grotesk Variable", "Hind Siliguri", "Hanken Stand-in", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
   --ease-silk: cubic-bezier(0.22, 1, 0.36, 1);
   --shadow-soft: 0 24px 60px -28px color-mix(in srgb, var(--color-clay-deep) 38%, transparent);
   --breakpoint-xs: 26rem;

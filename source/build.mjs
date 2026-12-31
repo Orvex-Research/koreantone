@@ -60,6 +60,11 @@ for (const [p, f] of [["@fontsource-variable/playfair-display", "index.css"], ["
   const css = readFileSync(path.join(nm, p, f), "utf8").replace(/,\s*url\([^)]*\.woff\)\s*format\(['"]woff['"]\)/g, "");
   faces += css.replace(/url\(\.\/files\/([^)]+)\)/g, (_, n) => { cpSync(path.join(nm, p, "files", n), path.join(out, "fonts", n)); return `url(../fonts/${n})`; });
 }
+// The sign of the taka stands on every price. Alone it takes 1 KB, so an English page need not fetch the whole Bangla typeface for it.
+for (const w of [400, 600]) { const n = `hind-siliguri-taka-${w}.woff2`; cpSync(path.join(here, "fonts", n), path.join(out, "fonts", n)); faces += `@font-face { font-family: 'Hind Siliguri'; font-style: normal; font-display: swap; font-weight: ${w}; src: url(../fonts/${n}) format('woff2'); unicode-range: U+09F3; }`; }
+// Until the typeface of the text is there, the phone's own letters stand in at the same width and height, so nothing moves when it arrives.
+faces += `@font-face { font-family: "Hanken Stand-in"; src: local("Arial"), local("Roboto"), local("Liberation Sans"); size-adjust: 101.2%; ascent-override: 98.8%; descent-override: 29.9%; line-gap-override: 0%; }`;
+{ let n = 0; faces = faces.replace(/@font-face\s*\{[^}]*hind-siliguri-bengali[^}]*\}/g, (x) => { n++; return x.replace(/;?\s*\}$/, "; unicode-range: U+0951-0952,U+0964-0965,U+0980-09F2,U+09F4-09FE,U+1CD0-1CF9,U+200C-200D,U+25CC; }"); }); if (n !== 2) throw new Error("The Bangla typeface looks different than before"); }
 writeFileSync(path.join(here, ".in.css"), readFileSync(S("app/globals.css"), "utf8").replace('@import "tailwindcss";', `@import "tailwindcss" source(none);\n@source "./src";`));
 execFileSync(process.execPath, [path.join(nm, "@tailwindcss/cli/dist/index.mjs"), "-i", ".in.css", "-o", "../site/css/style.css", "--minify"], { cwd: here, stdio: ["ignore", "ignore", "inherit"] }); rmSync(path.join(here, ".in.css"));
 writeFileSync(path.join(out, "css/style.css"), `${readFileSync(path.join(nm, "leaflet/dist/leaflet.css"), "utf8").replace(/url\(images[^)]*\)/g, "none").replace(/\s+/g, " ")}\n${faces.replace(/\/\*[^]*?\*\//g, "").replace(/\s+/g, " ")}\n${readFileSync(path.join(out, "css/style.css"), "utf8")}\n@property --clear{syntax:"<length-percentage>";inherits:false;initial-value:0%}#wait{position:fixed;inset:0;z-index:95;overflow:hidden;background:var(--color-blush,#f6e0da)}#wait[data-plain]>*{display:none}
@@ -106,8 +111,8 @@ ${PRIVATE.has(n) ? '<meta name="robots" content="noindex">\n' : ""}<meta propert
 <link rel="icon" href="data:,">
 <script>/* The icon saved last in the admin wins over the one this page was made with, before the browser shows any. */(function (l) { try { var i = JSON.parse(localStorage.getItem("kt-boot")).settings.brand.icon; if (i && i !== l.dataset.of) { l.removeAttribute("type"); l.removeAttribute("sizes"); l.href = i.replace(/^\\/(?!\\/)/, ""); } } catch (e) {} })(document.querySelector("link[rel=icon]"));</script>
 <link rel="manifest" href="manifest.json">
-<link rel="preload" as="script" href="js/${admin ? "admin" : "store"}.js?v=${ver}">
-${n === "index" ? `<link rel="preload" as="script" fetchpriority="low" href="js/3d.js?v=${ver}">\n` : ""}${admin ? "" : ["normal", "italic"].map((x) => `<link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/playfair-display-latin-wght-${x}.woff2">\n`).join("")}<link rel="stylesheet" href="css/style.css?v=${ver}">
+<link rel="preload" as="script"${admin ? "" : ' fetchpriority="low"'} href="js/${admin ? "admin" : "store"}.js?v=${ver}">
+${n === "index" ? `<link rel="preload" as="script" fetchpriority="low" href="js/3d.js?v=${ver}">\n` : ""}${admin ? "" : ["hanken-grotesk-latin-wght-normal", "playfair-display-latin-wght-normal", "playfair-display-latin-wght-italic"].map((x) => `<link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/${x}.woff2">\n`).join("")}<link rel="stylesheet" href="css/style.css?v=${ver}">
 ${admin ? "" : "<!--colours-->\n"}<script>
 /* Runs before the first paint: the saved colours and dark mode, so the page never flashes. */
 (function () {

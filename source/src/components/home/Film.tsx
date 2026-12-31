@@ -55,8 +55,10 @@ export function Film({ c, shop, strip }: { /** There is a line of news above the
     const io = new IntersectionObserver(([e]) => { seen = e!.isIntersecting; wake(); }, { rootMargin: "20%" }), ro = new ResizeObserver(size); io.observe(el); ro.observe(el); size();
     addEventListener("scroll", wake, { passive: true }); addEventListener("resize", size); addEventListener("kt:arrived", size);
     // It is fetched right away, while the opening effect plays, so it is there for the first scroll. People who save data keep the photograph.
-    if (!(navigator as { connection?: { saveData?: boolean } }).connection?.saveData) reel.load().catch(() => {});
-    return () => { gone = true; cv.parentElement?.style.removeProperty("transform"); cancelAnimationFrame(id); clearTimeout(calm); reel.close(); io.disconnect(); ro.disconnect(); removeEventListener("scroll", wake); removeEventListener("resize", size); removeEventListener("kt:arrived", size); };
+    // Several megabytes: they come once the opening is over, so the page itself is there sooner. Someone who scrolls gets them at once.
+    let asked = false, wait: ReturnType<typeof setTimeout> | undefined; const fetchFilm = () => { if (asked || gone || (navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return; asked = true; clearTimeout(wait); reel.load().catch(() => {}); }, soon = () => { clearTimeout(wait); wait = setTimeout(fetchFilm, 250); };
+    const HURRY = ["scroll", "wheel", "touchstart", "pointerdown", "keydown"]; if (document.getElementById("wait") || document.getElementById("drop")) { wait = setTimeout(fetchFilm, 9000); addEventListener("kt:arrived", soon, { once: true }); HURRY.forEach((e) => addEventListener(e, fetchFilm, { passive: true, once: true })); } else fetchFilm();
+    return () => { gone = true; clearTimeout(wait); removeEventListener("kt:arrived", soon); HURRY.forEach((e) => removeEventListener(e, fetchFilm)); cv.parentElement?.style.removeProperty("transform"); cancelAnimationFrame(id); clearTimeout(calm); reel.close(); io.disconnect(); ro.disconnect(); removeEventListener("scroll", wake); removeEventListener("resize", size); removeEventListener("kt:arrived", size); };
   }, [still, tall]);
   const text = "film-say absolute inset-x-0 top-0";
   return (
