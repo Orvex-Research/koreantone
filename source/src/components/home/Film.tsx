@@ -8,7 +8,8 @@ import { Reel } from "./reel";
 
 export type Step = { title: string; text: string };
 export type FilmContent = { title: string; body: string; ctaLabel?: string; ctaHref?: string | null; cta2Label?: string; cta2Href?: string | null; steps?: Step[] };
-const TALL = "(max-width: 767px), (orientation: portrait)";
+/** Pictures in the film, as film.mjs packs it. */
+const COUNT = 195, TALL = "(max-width: 599px) and (max-aspect-ratio: 5/4)";
 /** The end of a sentence is set in italics: the last two words, or the last of two. */
 const ends = (s: string) => { const w = s.trim().split(/\s+/), k = w.length > 2 ? 2 : 1; return w.length < 2 ? s : <>{w.slice(0, -k).join(" ")} <i>{w.slice(-k).join(" ")}</i></>; };
 /** Which texts stand where: a step is fully there between the inner two numbers of how far one has scrolled. */
@@ -37,6 +38,8 @@ export function Film({ c, shop, strip }: { /** There is a line of news above the
       ctx.drawImage(pic, (cv.width - w) * (tall ? 0.5 : 0.78), (cv.height - h) * (tall ? 0.62 : 0.5), w, h); };
     const scale = (most: number) => { const d = Math.min(devicePixelRatio || 1, most), w = Math.round(cv.clientWidth * d), h = Math.round(cv.clientHeight * d); if (w && (cv.width !== w || cv.height !== h)) { cv.width = w; cv.height = h; shown = null; } };
     const size = () => { top = el.getBoundingClientRect().top + scrollY; len = Math.max(1, el.offsetHeight - innerHeight); scale(tall ? (weak ? 1.75 : 3) : 2); wake(); };
+    /** Once it rests, the picture in full quality. */
+    const settle = (i: number) => { const top = sharp.current; clearTimeout(calm); if (fine !== i && top) calm = setTimeout(() => { const src = asset(`/scenes/bloom/full/${tall ? "tall" : "wide"}${String(i / 2).padStart(3, "0")}.webp?v=4`); if (top.getAttribute("src") !== src) top.src = src; top.decode().then(() => { if (gone || id || top.getAttribute("src") !== src || Math.abs(place() - now) > 0.002 && now > 0 && now < 1) return; fine = i; top.style.transition = "opacity .22s"; top.style.opacity = "1"; top.dataset.full = String(i); }, () => {}); }, 160); };
     function draw(t = performance.now()) {
       id = 0; const goal = Math.min(1, Math.max(0, place())), before = now;
       // The wheel of a mouse jumps, so the film glides after it. A finger is followed directly.
@@ -48,9 +51,12 @@ export function Film({ c, shop, strip }: { /** There is a line of news above the
         const spot = film(now) * (reel.count - 1), rest = now === goal, i = Math.min(reel.count - 1, rest ? Math.round(spot / 2) * 2 : Math.round(spot)), pic = reel.at(i, now >= before ? 1 : -1, Math.abs(film(now) - film(Math.max(0, before))) * (reel.count - 1));
         if (pic && pic !== shown) { shown = pic; paint(pic); setLive(true); }
         const top = sharp.current; clearTimeout(calm); if (!rest && fine >= 0 && top) { fine = -1; top.style.transition = "none"; top.style.opacity = "0"; }
-        if (rest && fine !== i && top) calm = setTimeout(() => { const src = asset(`/scenes/bloom/full/${tall ? "tall" : "wide"}${String(i / 2).padStart(3, "0")}.webp?v=4`); if (top.getAttribute("src") !== src) top.src = src; top.decode().then(() => { if (gone || id || top.getAttribute("src") !== src || Math.abs(place() - now) > 0.002 && now > 0 && now < 1) return; fine = i; top.style.transition = "opacity .22s"; top.style.opacity = "1"; top.dataset.full = String(i); }, () => {}); }, 160);
+        if (rest) settle(i);
         if (!rest || !reel.done(i)) wake();
-      } else if (now !== goal) wake();
+      } else {
+        // The film is still on its way, as after making the window wider or narrower: where one stops, the single picture of that place stands in.
+        if (now !== goal) { clearTimeout(calm); if (sharp.current && fine >= 0) { fine = -1; sharp.current.style.opacity = "0"; } wake(); } else if (now > 0) settle(Math.round((film(now) * (COUNT - 1)) / 2) * 2);
+      }
     }
     const io = new IntersectionObserver(([e]) => { seen = e!.isIntersecting; wake(); }, { rootMargin: "20%" }), ro = new ResizeObserver(size); io.observe(el); ro.observe(el); size();
     addEventListener("scroll", wake, { passive: true }); addEventListener("resize", size); addEventListener("kt:arrived", size);
@@ -58,7 +64,9 @@ export function Film({ c, shop, strip }: { /** There is a line of news above the
     // Several megabytes: they come once the opening is over, so the page itself is there sooner. Someone who scrolls gets them at once.
     let asked = false, wait: ReturnType<typeof setTimeout> | undefined; const fetchFilm = () => { if (asked || gone || (navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return; asked = true; clearTimeout(wait); reel.load().catch(() => {}); }, soon = () => { clearTimeout(wait); wait = setTimeout(fetchFilm, 250); };
     const HURRY = ["scroll", "wheel", "touchstart", "pointerdown", "keydown"]; if (document.getElementById("wait") || document.getElementById("drop")) { wait = setTimeout(fetchFilm, 9000); addEventListener("kt:arrived", soon, { once: true }); HURRY.forEach((e) => addEventListener(e, fetchFilm, { passive: true, once: true })); } else fetchFilm();
-    return () => { gone = true; clearTimeout(wait); removeEventListener("kt:arrived", soon); HURRY.forEach((e) => removeEventListener(e, fetchFilm)); cv.parentElement?.style.removeProperty("transform"); cancelAnimationFrame(id); clearTimeout(calm); reel.close(); io.disconnect(); ro.disconnect(); removeEventListener("scroll", wake); removeEventListener("resize", size); removeEventListener("kt:arrived", size); };
+    // The full-quality picture belongs to this film. Left standing, it would cover the other one.
+    const last = sharp.current;
+    return () => { gone = true; if (last) { last.style.transition = "none"; last.style.opacity = "0"; last.removeAttribute("src"); delete last.dataset.full; } clearTimeout(wait); removeEventListener("kt:arrived", soon); HURRY.forEach((e) => removeEventListener(e, fetchFilm)); cv.parentElement?.style.removeProperty("transform"); cancelAnimationFrame(id); clearTimeout(calm); reel.close(); io.disconnect(); ro.disconnect(); removeEventListener("scroll", wake); removeEventListener("resize", size); removeEventListener("kt:arrived", size); };
   }, [still, tall]);
   const text = "film-say absolute inset-x-0 top-0";
   return (
